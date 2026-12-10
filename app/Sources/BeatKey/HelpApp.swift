@@ -63,19 +63,17 @@ extension HelpText {
     static let settingsShortcuts = HelpTip(title: "SHORTCUTS", body: "Quick Keys: every shortcut. Click one, type new keys.")
 
     // Permissions guide
-    static let permissionGuide = HelpTip(title: "SET UP PERMISSIONS", body: "Asked only when you first use what needs it.")
+    static let permissionGuide = HelpTip(title: "SET UP PERMISSIONS", body: "Each Mac permission, on or off. Skip any you don't want.")
     static func permission(_ k: PermissionKind) -> HelpTip {
         let body: String
         switch k {
-        case .screen: body = "Hear Mac audio. Allow Beat Key in System Settings."
+        case .audioCapture, .screen: body = "Hear Mac audio. Allow Beat Key in System Settings."
         case .microphone: body = "Hear a mic or interface. Allow Beat Key in System Settings."
         case .accessibility: body = "Type BPM/key in your DAW. Allow Beat Key in System Settings."
+        case .songNames: body = "Optional. Names the song playing in Spotify or a browser."
         }
         return HelpTip(title: k.title.uppercased(), body: body)
     }
-    static let permissionScreen = permission(.screen)
-    static let permissionMicrophone = permission(.microphone)
-    static let permissionAccessibility = permission(.accessibility)
 
     // Doctor
     static let runDoctor = HelpTip(title: "RUN DOCTOR", body: "Check and repair downloader, ffmpeg, analyzer.")
@@ -108,7 +106,7 @@ extension HelpText {
                     tips: [settingsHighContrast, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
                            settingsShortcuts]),
         HelpSection(title: "Permissions guide",
-                    tips: [permissionGuide, permissionScreen, permissionMicrophone, permissionAccessibility]),
+                    tips: [permissionGuide] + PermissionKind.needed.map(permission)),
         HelpSection(title: "Doctor", tips: [runDoctor, doctorResult]),
         HelpSection(title: "Keys and shortcuts",
                     tips: [keysOctave, keysMode, keysPaging, keysAutoTune, keysAdvanced, keysHelp]),

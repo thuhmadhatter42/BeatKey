@@ -10,32 +10,13 @@ struct AudioApp: Equatable {
     let pid: pid_t
 }
 
-/// A client process Core Audio knows about, as reported while it plays out (helpers included:
-/// a browser's sound comes from a helper process, not the app).
 struct AudioProcess: Equatable {
+    let object: AudioObjectID
     let pid: pid_t
     let bundleID: String?
+    let isPlaying: Bool
 }
 
-/// The one chair for "which apps are open and which are playing right now".
-///
-/// Contract. Inputs: the open regular apps (NSWorkspace) and, where the OS can say, the processes
-/// outputting audio (Core Audio process objects). Output: the apps in menu order, apps playing
-/// now first, then everyone else, each group A-Z ignoring case. Callers: `SourceMenu` (the menu),
-/// `LiveController` (is the chosen app still open). It never captures anything; the filter an
-/// app choice makes lives in `SystemAudioCapture`. It refuses nothing: with no playing-now answer
-/// the list is plain A-Z and the gap is logged once.
-///
-/// "Playing now" API: `kAudioHardwarePropertyProcessObjectList` (the system object's list of
-/// process objects) and, per process, `kAudioProcessPropertyIsRunningOutput`, `...PID`,
-/// `...BundleID`, all in Core Audio's AudioHardware.h:
-/// https://developer.apple.com/documentation/coreaudio/kaudioprocesspropertyisrunningoutput
-/// https://developer.apple.com/documentation/coreaudio/kaudiohardwarepropertyprocessobjectlist
-/// Apple's symbol pages state no OS version; the process objects arrive with Core Audio taps, which
-/// Apple documents as macOS 14.2 or later
-/// (https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps).
-/// So the lookup is gated `#available(macOS 14.2, *)`, and on any older Mac, or if Core Audio
-/// refuses the list, the menu is plain A-Z.
 enum AudioApps {
     struct Listing: Equatable {
         let apps: [AudioApp]
@@ -55,36 +36,37 @@ enum AudioApps {
         return on + off
     }
 
-    /// Which open apps own the processes that are outputting audio: the process is the app
-    /// (same pid), a helper named after it ("com.brave.Browser.helper" under "com.brave.Browser"),
-    /// or a descendant of it (`parentOf` = a pid's parent; the walk stops after a few steps).
-    static func playingIDs(outputProcesses: [AudioProcess], apps: [AudioApp],
-                           parentOf: (pid_t) -> pid_t?) -> Set<String> {
-        var out = Set<String>()
-        for proc in outputProcesses {
-            if let hit = apps.first(where: { $0.pid == proc.pid }) { out.insert(hit.bundleID); continue }
-            if let id = proc.bundleID,
-               let hit = apps.first(where: { id.hasPrefix($0.bundleID + ".") }) { out.insert(hit.bundleID); continue }
-            var pid = proc.pid
-            for _ in 0..<8 {
-                guard let parent = parentOf(pid), parent > 1 else { break }
-                if let hit = apps.first(where: { $0.pid == parent }) { out.insert(hit.bundleID); break }
-                pid = parent
-            }
+    static func owner(of proc: AudioProcess, among apps: [AudioApp], parentOf: (pid_t) -> pid_t?) -> AudioApp? {
+        if let hit = apps.first(where: { $0.pid == proc.pid }) { return hit }
+        if let id = proc.bundleID,
+           let hit = apps.first(where: { id == $0.bundleID || id.hasPrefix($0.bundleID + ".") }) { return hit }
+        var pid = proc.pid
+        for _ in 0..<8 {
+            guard let parent = parentOf(pid), parent > 1 else { return nil }
+            if let hit = apps.first(where: { $0.pid == parent }) { return hit }
+            pid = parent
         }
-        return out
+        return nil
     }
 
-    /// The menu's list. `outputProcesses` nil = the OS can't say what is playing: plain A-Z.
-    static func listing(apps: [AudioApp], outputProcesses: [AudioProcess]?,
+    static func playingIDs(processes: [AudioProcess], apps: [AudioApp], parentOf: (pid_t) -> pid_t?) -> Set<String> {
+        Set(processes.filter(\.isPlaying).compactMap { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID })
+    }
+
+    static func objects(of bundleID: String, processes: [AudioProcess], apps: [AudioApp],
+                        parentOf: (pid_t) -> pid_t?) -> [AudioObjectID] {
+        processes.filter { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID == bundleID }.map(\.object).sorted()
+    }
+
+    static func listing(apps: [AudioApp], processes: [AudioProcess]?,
                         parentOf: (pid_t) -> pid_t?) -> Listing {
-        guard let procs = outputProcesses else {
+        guard let procs = processes else {
             noteUnavailable()
             let l = Listing(apps: ordered(apps, playing: []), playingCount: 0)
             AppLog.log("add app: list built, \(l.apps.count) apps, playing-now unknown (A-Z only)")
             return l
         }
-        let playing = playingIDs(outputProcesses: procs, apps: apps, parentOf: parentOf)
+        let playing = playingIDs(processes: procs, apps: apps, parentOf: parentOf)
         let l = Listing(apps: ordered(apps, playing: playing), playingCount: apps.filter { playing.contains($0.bundleID) }.count)
         AppLog.log("add app: list built, \(l.apps.count) apps, \(l.playingCount) playing")
         return l
@@ -92,9 +74,8 @@ enum AudioApps {
 
     // MARK: the system
 
-    /// The list for the menu right now.
     static func current() -> Listing {
-        listing(apps: openApps(), outputProcesses: outputProcesses(), parentOf: parentPID)
+        listing(apps: openApps(), processes: processes(), parentOf: parentPID)
     }
 
     /// Every open regular (Dock) app with a bundle id, one per bundle id; Beat Key itself is left
@@ -120,54 +101,26 @@ enum AudioApps {
         return bundleID
     }
 
-    /// Processes outputting audio now; nil = this Mac can't say (macOS before 14.2, or Core Audio
-    /// refused the list). Never throws, never blocks beyond the Core Audio calls.
-    static func outputProcesses() -> [AudioProcess]? {
+    static func processes() -> [AudioProcess]? {
         guard #available(macOS 14.2, *) else { return nil }
-        let sys = AudioObjectID(kAudioObjectSystemObject)
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,
-                                              mScope: kAudioObjectPropertyScopeGlobal,
-                                              mElement: kAudioObjectPropertyElementMain)
-        var size: UInt32 = 0
-        let st = AudioObjectGetPropertyDataSize(sys, &addr, 0, nil, &size)
-        guard st == noErr else {
-            AppLog.log("add app: Core Audio process list refused (OSStatus \(st))")
+        let ids: [AudioObjectID]
+        do { ids = try HAL.objects(HAL.system, kAudioHardwarePropertyProcessObjectList) }
+        catch {
+            AppLog.log("ERROR read the Core Audio process list: \((error as? HALFault).map { HAL.text($0.status) } ?? "\(error)")")
             return nil
         }
-        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        var got = size
-        let st2 = AudioObjectGetPropertyData(sys, &addr, 0, nil, &got, &ids)
-        guard st2 == noErr else {
-            AppLog.log("add app: Core Audio process list unreadable (OSStatus \(st2))")
-            return nil
-        }
-        var unreadable = 0
         let out: [AudioProcess] = ids.compactMap { obj in
-            guard let running = value(UInt32.self, obj, kAudioProcessPropertyIsRunningOutput) else { unreadable += 1; return nil }
-            guard running != 0, let pid = value(pid_t.self, obj, kAudioProcessPropertyPID) else { return nil }
-            return AudioProcess(pid: pid, bundleID: bundleID(obj))
+            guard let running = try? HAL.value(UInt32.self, obj, kAudioProcessPropertyIsRunningOutput),
+                  let pid = try? HAL.value(pid_t.self, obj, kAudioProcessPropertyPID) else { return nil }
+            return AudioProcess(object: obj, pid: pid, bundleID: try? HAL.string(obj, kAudioProcessPropertyBundleID),
+                                isPlaying: running != 0)
         }
-        if unreadable > 0 { AppLog.log("add app: \(unreadable) of \(ids.count) audio processes could not be read") }
+        if out.count < ids.count { AppLog.log("audio processes: \(ids.count - out.count) of \(ids.count) could not be read") }
         return out
     }
 
-    private static func value<T>(_ type: T.Type, _ obj: AudioObjectID, _ selector: AudioObjectPropertySelector) -> T? {
-        var addr = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
-                                              mElement: kAudioObjectPropertyElementMain)
-        let raw = UnsafeMutableRawPointer.allocate(byteCount: MemoryLayout<T>.size, alignment: MemoryLayout<T>.alignment)
-        defer { raw.deallocate() }
-        var size = UInt32(MemoryLayout<T>.size)
-        guard AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, raw) == noErr else { return nil }
-        return raw.load(as: T.self)
-    }
-
-    private static func bundleID(_ obj: AudioObjectID) -> String? {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyBundleID, mScope: kAudioObjectPropertyScopeGlobal,
-                                              mElement: kAudioObjectPropertyElementMain)
-        var cf: Unmanaged<CFString>?
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(obj, &addr, 0, nil, &size, &cf) == noErr, let s = cf else { return nil }
-        return s.takeRetainedValue() as String
+    static func objects(of bundleID: String) -> [AudioObjectID] {
+        objects(of: bundleID, processes: processes() ?? [], apps: openApps(), parentOf: parentPID)
     }
 
     static func parentPID(_ pid: pid_t) -> pid_t? {

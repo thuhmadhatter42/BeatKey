@@ -223,7 +223,7 @@ final class HelpTests: XCTestCase {
 
     func testSettingsPermissionsAndDoctorHaveEntries() throws {
         let titles = Set(HelpText.all.map { $0.title })
-        for k in PermissionKind.allCases { XCTAssertTrue(titles.contains(k.title.uppercased()), k.title) }
+        for k in PermissionKind.needed { XCTAssertTrue(titles.contains(k.title.uppercased()), k.title) }
         for t in [HelpText.settingsListenTo, HelpText.settingsStartOver, HelpText.settingsOpenAtLogin, HelpText.settingsShortcuts,
                   HelpText.settingsHighContrast, HelpText.permissionGuide, HelpText.runDoctor, HelpText.doctorResult] {
             XCTAssertTrue(HelpText.all.contains(t), t.title)

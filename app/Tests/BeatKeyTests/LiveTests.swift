@@ -197,7 +197,6 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(Double(total), 44100, accuracy: 600)                      // 1 s in, ~1 s out
     }
 
-    @available(macOS 13.0, *)
     func testSystemAudioBuffersToMono() {
         let list = AudioBufferList.allocate(maximumBuffers: 2)
         defer { free(list.unsafeMutablePointer) }
@@ -206,7 +205,7 @@ final class LiveTests: XCTestCase {
             r.withUnsafeMutableBytes { rp in
                 list[0] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 16, mData: lp.baseAddress)
                 list[1] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 16, mData: rp.baseAddress)
-                XCTAssertEqual(SystemAudioCapture.mono(list), [0.5, 0.5, 1, 1])
+                XCTAssertEqual(PCM.mono(list), [0.5, 0.5, 1, 1])
             }
         }
         let one = AudioBufferList.allocate(maximumBuffers: 1)
@@ -214,7 +213,7 @@ final class LiveTests: XCTestCase {
         var inter: [Float] = [1, 0, 1, 0, 1, 1]          // L R interleaved, 3 frames
         inter.withUnsafeMutableBytes { p in
             one[0] = AudioBuffer(mNumberChannels: 2, mDataByteSize: 24, mData: p.baseAddress)
-            XCTAssertEqual(SystemAudioCapture.mono(one), [0.5, 0.5, 1])
+            XCTAssertEqual(PCM.mono(one), [0.5, 0.5, 1])
         }
     }
 
@@ -223,7 +222,7 @@ final class LiveTests: XCTestCase {
         let declined = NSError(domain: SCStreamErrorDomain, code: SCStreamError.userDeclined.rawValue)
         XCTAssertEqual(SystemAudioCapture.text(declined), SystemAudioCapture.permissionText)
         XCTAssertTrue(SystemAudioCapture.permissionText.hasPrefix("ALLOW BEAT KEY IN SYSTEM SETTINGS"))
-        XCTAssertTrue(LiveController.realCapture(.system) is SystemAudioCapture)
+        XCTAssertTrue(MacAudio.screen.capture(app: nil) is SystemAudioCapture)
         XCTAssertTrue(LiveController.realCapture(.input(uid: nil, channel: 0)) is InputCapture)
     }
 

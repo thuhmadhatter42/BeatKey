@@ -25,13 +25,13 @@ let package = Package(
                           dependencies: ["BeatKeyShared", "CBeatKey", .product(name: "Sparkle", package: "Sparkle")],
                           path: "Sources/BeatKey",
                           resources: [.process("Resources")],
-                          // build.sh puts Sparkle.framework in Contents/Frameworks.
-                          // ScreenCaptureKit (system audio, macOS 13+) is weak: macOS 12.0-12.2 has none.
                           linkerSettings: [.unsafeFlags(["-L", coreLibDir,
                                                          "-Xlinker", "-rpath",
                                                          "-Xlinker", "@executable_path/../Frameworks",
                                                          "-Xlinker", "-weak_framework",
-                                                         "-Xlinker", "ScreenCaptureKit"])]),
+                                                         "-Xlinker", "ScreenCaptureKit",
+                                                         "-Xlinker", "-weak_framework",
+                                                         "-Xlinker", "CoreAudio"])]),
         .testTarget(name: "BeatKeyTests", dependencies: ["BeatKey", "BeatKeyShared", "CBeatKey"], path: "Tests/BeatKeyTests"),
     ]
 )

@@ -21,10 +21,7 @@
     <key>NSDesktopFolderUsageDescription</key><string>Beat Key reads the audio files you choose to find their BPM and key.</string>
     <key>NSDocumentsFolderUsageDescription</key><string>Beat Key reads the audio files you choose to find their BPM and key.</string>
     <!-- Listen (plan §3). Inputs: AVAudioEngine, needs the audio-input entitlement too
-         (entitlements-app.plist). System audio is ScreenCaptureKit: macOS asks for Screen (& System
-         Audio) Recording with its own fixed text, no Info.plist key exists for it.
-         NSAudioCaptureUsageDescription is the macOS 14.2+ system-audio string (Core Audio taps),
-         here so a later move to taps or a future SCK prompt has the sentence ready. -->
+         (entitlements-app.plist). -->
     <key>NSMicrophoneUsageDescription</key><string>Beat Key listens to the input you choose to find the key and BPM of what is playing. Nothing is recorded or saved.</string>
     <!-- Live listening's new-song detection (Live/SongBoundary.swift) reads, never controls, Spotify's
          current track and the titles of browser tabs in Brave / Chrome / Safari. Needs the
