@@ -247,7 +247,7 @@ final class BeatKeyTests: XCTestCase {
         let key = try XCTUnwrap(plist["SUPublicEDKey"] as? String)
         XCTAssertEqual(Data(base64Encoded: key)?.count, 32)               // an ed25519 public key
         XCTAssertEqual(plist["SUEnableAutomaticChecks"] as? Bool, true)   // no "check automatically?" prompt
-        XCTAssertEqual(plist["SUScheduledCheckInterval"] as? Int, 86400)  // once a day
+        XCTAssertEqual(plist["SUScheduledCheckInterval"] as? Int, 3600)
         XCTAssertNil(plist["SUEnableInstallerLauncherService"])           // not sandboxed: no XPC services
         XCTAssertEqual(Brand.checkForUpdates, "Check for Updates…")
     }

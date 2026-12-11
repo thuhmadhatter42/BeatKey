@@ -76,6 +76,6 @@
     <key>SUFeedURL</key><string>https://github.com/thuhmadhatter42/Orion/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key><string>ss+JogewI0vocoCCYnKwn4VuDrcU1APzhm4A4RDF9Ik=</string>
     <key>SUEnableAutomaticChecks</key><true/>
-    <key>SUScheduledCheckInterval</key><integer>86400</integer>
+    <key>SUScheduledCheckInterval</key><integer>3600</integer>
 </dict>
 </plist>
