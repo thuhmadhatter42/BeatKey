@@ -23,9 +23,6 @@ enum HouseGlow {
     /// `--amber-glow` is `rgba(255,176,32,.6)` (shared.css:6), so each layer is opacity .6 unless the CSS says otherwise.
     /// A CSS box-shadow/text-shadow blur of B px is a SwiftUI shadow radius of B/2 (the spread is not drawn).
     enum Full {
-        /// Lit text or a readout (a meter value): faceplate.css:143 `.lcd-hero .value`,
-        /// `text-shadow: 0 0 6px var(--amber-glow), 0 0 16px rgba(var(--amber-rgb),.4)`.
-        static let litText: [Layer] = [Layer(radius: 3, opacity: 0.6), Layer(radius: 8, opacity: 0.4)]
         /// An LED / lit meter segment: faceplate.css:302 `.meter-h .seg.lit-amber`,
         /// `box-shadow: 0 0 3px 1px var(--amber-glow)`. (faceplate.css:333 `.bay.drop-*` marker is 6px, same colour.)
         static let led: [Layer] = [Layer(radius: 1.5, opacity: 0.6)]
@@ -89,11 +86,10 @@ struct AccentButtonStyle: ButtonStyle {
             .font(.body.weight(.semibold))
             .foregroundColor(theme.ink.color)
             .padding(.horizontal, 12).padding(.vertical, 4)
-            .background(shape.fill(theme.color))
+            .background(shape.fill(theme.color).accentGlow(HouseGlow.Full.litButton, active: enabled))
             .overlay(shape.fill(theme.ink.color.opacity(configuration.isPressed ? 0.18 : 0)))
             .overlay(shape.strokeBorder(theme.ink.color.opacity(0.12), lineWidth: 1))
             .contentShape(shape)
-            .accentGlow(HouseGlow.Full.litButton, active: enabled)
             .opacity(enabled ? 1 : 0.4)
     }
 }
@@ -110,9 +106,9 @@ struct CrispButtonStyle: ButtonStyle {
             .foregroundColor(theme.color)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(shape.fill(theme.color.opacity(configuration.isPressed ? 0.22 : 0.08)))
+            .background(shape.strokeBorder(theme.color.opacity(0.85), lineWidth: 1).accentGlow(HouseGlow.Full.litChip, active: enabled))
             .overlay(shape.strokeBorder(theme.color.opacity(0.85), lineWidth: 1))
             .contentShape(shape)
-            .accentGlow(HouseGlow.Full.litChip, active: enabled)
             .opacity(enabled ? 1 : 0.4)
     }
 }

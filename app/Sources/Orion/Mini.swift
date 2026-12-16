@@ -469,7 +469,6 @@ struct MiniView: View {
             Crossfade(scale.map { "\($0.tonicName) \($0.minor ? "minor" : "major")" } ?? "No key", alignment: .leading) { name in
                 Text(name)
                     .font(Theme.T.title).foregroundColor(scale == nil ? palette.a3 : palette.a1)
-                    .modifier(PocketGlow(on: scale != nil))
             }
             .helpTip(HelpText.miniPanel)
             Text(state.midiReady ? "MIDI out: \(MidiOut.sourceName)" : "MIDI unavailable: see the log")

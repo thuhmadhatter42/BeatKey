@@ -13,7 +13,7 @@ struct QuickKeysView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("QUICK KEYS").font(.system(size: 12, weight: .bold)).tracking(1.4)
-                    .foregroundColor(theme.color).accentGlow(HouseGlow.Full.litText)
+                    .foregroundColor(theme.color)
                 Spacer()
                 Button { keys.close() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
                     .buttonStyle(.plain).foregroundColor(.secondary)
