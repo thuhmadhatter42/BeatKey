@@ -163,30 +163,14 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(rt(arch: "x86_64", os: 11).binDir.path, "/R/runtime/x86_64/bin")
     }
 
-    func testBundledDenoOnMacos12AndUp() {
-        // deno lives in bin/ even when ffmpeg comes from bin-legacy, and only from macOS 12
-        XCTAssertEqual(rt(os: 12).deno.path, "/R/runtime/arm64/bin/deno")
-        XCTAssertEqual(rt(arch: "x86_64", os: 12).deno.path, "/R/runtime/x86_64/bin/deno")
+    func testToolsLiveInAppSupportAndDenoOnlyFromMacos12() {
+        XCTAssertEqual(rt(os: 12).ytdlp.path, "/S/Orion/bin/yt-dlp")
+        XCTAssertEqual(rt(os: 12).deno.path, "/S/Orion/bin/deno")
+        XCTAssertEqual(rt(arch: "x86_64", os: 12).deno.path, "/S/Orion/bin/deno")
         XCTAssertTrue(rt(os: 27).hasJSRuntime)
         XCTAssertFalse(rt(os: 11).hasJSRuntime)
         XCTAssertFalse(rt(arch: "x86_64", os: 11).hasJSRuntime)
-    }
-
-    func testSeedCopiesBundledYtDlp() throws {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("orion-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        let bin = tmp.appendingPathComponent("runtime/arm64/bin")
-        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        let src = bin.appendingPathComponent("yt-dlp")
-        try "#!/bin/sh\necho 2099.01.01\n".write(to: src, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: src.path)
-        let r = Runtime(root: tmp.appendingPathComponent("runtime"), arch: "arm64",
-                        support: tmp.appendingPathComponent("support"), osMajor: 14)
-        XCTAssertTrue(r.needsWeeklyUpgrade)
-        try r.seedYtDlp()
-        XCTAssertFalse(r.needsWeeklyUpgrade)     // a fresh seed is as new as the build
-        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: r.ytdlp.path))
-        _ = try r.repairYtDlp()
-        XCTAssertFalse(r.needsWeeklyUpgrade)
+        XCTAssertEqual(rt(os: 14).neededTools, [.ytdlp, .deno])
+        XCTAssertEqual(rt(os: 11).neededTools, [.ytdlp])
     }
 }

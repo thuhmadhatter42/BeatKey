@@ -55,7 +55,7 @@ final class PluginAnalyzeTests: XCTestCase {
 
     private func make(_ jobs: FileJobs, _ w: PluginDownloadTests.Wire,
                       selection: @escaping (DAW, @escaping (SendOutcome, [URL]) -> Void) -> Void = { _, _ in XCTFail("no selection here") }) -> PluginDownloadListener {
-        let l = PluginDownloadListener(transport: w.transport, jobs: { jobs }, prepare: {}, savedLogin: { nil }, dropLogin: {},
+        let l = PluginDownloadListener(transport: w.transport, jobs: { jobs }, tools: nil, savedLogin: { nil }, dropLogin: {},
                                        downloadsProbe: { self.probes += 1; return false },
                                        importer: { _, _ in XCTFail("no import here"); return .imported },
                                        reveal: { _ in XCTFail("nothing to show in Finder") }, selection: selection)

@@ -6,8 +6,8 @@
 
 name     Beat Key
 
-# The tools Beat Key downloaded and the copy of them it keeps: the yt-dlp it seeds from the app's bundled runtime
-# and updates weekly (Runtime.swift: bin/, .last-ytdlp-upgrade). Always removed.
+# The tools Beat Key downloaded when asked: yt-dlp and Deno from their GitHub releases, and yt-dlp's weekly
+# update stamp (Runtime.swift: bin/, .last-ytdlp-upgrade). Always removed.
 user     Library/Application Support/Orion/bin
 user     Library/Application Support/Orion/.last-ytdlp-upgrade
 

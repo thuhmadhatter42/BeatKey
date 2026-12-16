@@ -4,8 +4,6 @@
 # Public name Beat Key; the executable (Orion), bundle ID and code stay Orion.
 #   app/build.sh                  -> app/build/Beat Key.app, Beat-Key-<VERSION>.pkg (notarized), appcast.xml
 #   app/build.sh --no-notarize    same, stops after signing the pkg (no appcast.xml)
-# Signing is inside-out and never --deep: runtime.sh signs every Mach-O of the tool runtime
-# (yt-dlp and deno with their own entitlements), then the app itself is signed. --deep is for verify only.
 # Nothing is written into the bundle after it is signed.
 # Log: every run is appended with timestamps to app/build/build-<VERSION>.log; a failure prints the stage it stopped in.
 set -euo pipefail
@@ -61,8 +59,6 @@ ARCHS="$(lipo -archs "$PROD/Orion")"
 case "$ARCHS" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "binary is not universal: $ARCHS"; exit 1 ;; esac
 
 stage "runtime"
-# The tools (ffmpeg, ffprobe, yt-dlp, deno; no Python since plug-in plan step 19) are rebuilt when what they are made from
-# changes, not merely when its folder is missing: the stamp is a hash of vendor/ and runtime.sh.
 RUNTIME_HASH="$(cd "$ROOT" && git ls-files -z vendor app/runtime.sh | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)"
 [ -n "$RUNTIME_HASH" ] || { echo "could not hash the runtime inputs"; exit 1; }
 if [ ! -d "$B/runtime/arm64" ] || [ ! -d "$B/runtime/x86_64" ] || [ -d "$B/runtime/scripts" ] \
@@ -166,17 +162,8 @@ codesign -d --entitlements - "$OUTAPP" 2>/dev/null | grep -q com.apple.security.
   || { echo "Beat Key has no apple-events entitlement (song titles would be refused)"; exit 1; }
 /usr/libexec/PlistBuddy -c "Print :NSAppleEventsUsageDescription" "$OUTAPP/Contents/Info.plist" >/dev/null \
   || { echo "Info.plist lacks NSAppleEventsUsageDescription"; exit 1; }
-# the yt-dlp entitlements survived (the app sign must not have re-signed nested code)
-for a in arm64 x86_64; do
-  ents="$(codesign -d --entitlements - "$OUTAPP/Contents/Resources/runtime/$a/bin/yt-dlp" 2>/dev/null)"
-  for k in disable-library-validation allow-unsigned-executable-memory; do
-    grep -q "$k" <<<"$ents" || { echo "yt-dlp ($a) lost its $k entitlement"; exit 1; }
-  done
-  ents="$(codesign -d --entitlements - "$OUTAPP/Contents/Resources/runtime/$a/bin/deno" 2>/dev/null)"
-  for k in allow-jit allow-unsigned-executable-memory; do
-    grep -q "$k" <<<"$ents" || { echo "deno ($a) lost its $k entitlement"; exit 1; }
-  done
-done
+shipped_tools="$(find "$OUTAPP" \( -iname '*yt-dlp*' -o -iname '*yt_dlp*' -o -iname 'deno*' \) -print)"
+[ -z "$shipped_tools" ] || { echo "Beat Key must not ship yt-dlp or deno: $shipped_tools"; exit 1; }
 
 stage "spotlight metadata"
 bplist_hex() {  # $1 = an XML plist body (<string>/<array>); prints it as binary-plist hex
