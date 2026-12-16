@@ -19,7 +19,6 @@ enum Theme {
     static let capTop = hex(0x3b3a38)
     static let capMid = hex(0x2a2928)
     static let capLow = hex(0x201f1e)
-    static let capLegend = hex(0xd8cfbd)
     static let stopCap: (top: Color, mid: Color, bottom: Color, legend: Color) =
         (rgb(240, 84, 70), red, rgb(166, 30, 24), rgb(255, 245, 242))
     static let facePlate = PlateGrey.color
@@ -264,11 +263,11 @@ struct Palette: Equatable {
 
     var cardFill: Color { Theme.rgb(12 + accent.r * 0.08, 12 + accent.g * 0.08, 14 + accent.b * 0.08) }
 
-    /// The white of every white button: pure white leaned toward the display colour by the one
-    /// amount `CapWhite.tint` (J 2026-11-19). High Contrast: pure white.
     var capWhite: Color { Theme.rgb(capRGB.0, capRGB.1, capRGB.2) }
-    /// The cap's gradient and legend, all from `capWhite`'s one tint.
-    var cap: CapWhite.Face { CapWhite.face(accent: accent, highContrast: highContrast) }
+    func capLegend(hover: Bool = false) -> Color {
+        let c = CapWhite.legend(accent: accent, highContrast: highContrast, hover: hover)
+        return Theme.rgb(c.0, c.1, c.2)
+    }
     private var capRGB: (Double, Double, Double) { CapWhite.rgb(accent: accent, highContrast: highContrast) }
 
     /// A Manual Key Selection's white (ManualLook, and the menu-bar key): the cap white, so it leans toward

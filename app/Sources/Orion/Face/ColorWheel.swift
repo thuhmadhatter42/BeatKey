@@ -46,6 +46,7 @@ struct WheelColor: Equatable {
 struct ColorWheelPanel: View {
     let pick: (Accent, Bool) -> Void
     let dismiss: () -> Void
+    @Environment(\.palette) private var palette
     @State private var color: WheelColor
 
     static let side: CGFloat = 176
@@ -61,10 +62,10 @@ struct ColorWheelPanel: View {
         let shape = RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
         VStack(spacing: Theme.S.m) {
             HStack {
-                Text("COLOR").captionStyle().foregroundColor(Theme.capLegend)
+                Text("COLOR").captionStyle().foregroundColor(palette.capLegend())
                 Spacer(minLength: 0)
                 Button(action: dismiss) {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundColor(Theme.capLegend)
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundColor(palette.capLegend())
                         .frame(width: 20, height: 20).contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())

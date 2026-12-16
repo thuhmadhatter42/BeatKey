@@ -242,8 +242,8 @@ private struct CapBody<Label: View>: View {
         if style.stop { return Theme.stopCap.legend }
         if style.lit { return palette.accent.litCap.legend.color }
         if style.on { return palette.a1 }
-        guard style.ready else { return Theme.capLegend.opacity(palette.highContrast ? 0.7 : 0.45) }
-        return hover || palette.highContrast ? .white : Theme.capLegend
+        guard style.ready else { return palette.capLegend().opacity(palette.highContrast ? 0.7 : 0.45) }
+        return palette.capLegend(hover: hover)
     }
 
     private var fill: LinearGradient {

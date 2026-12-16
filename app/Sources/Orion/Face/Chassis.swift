@@ -105,7 +105,7 @@ private struct FaceNavButton: View {
                         .foregroundColor(item.enabled ? palette.a2 : palette.a4)
                 }
             }
-            .foregroundColor(!item.enabled ? Theme.textFaint : item.on || hover ? palette.a1 : Theme.hex(0xa5a39e))
+            .foregroundColor(!item.enabled ? Theme.textFaint : item.on || hover ? palette.a1 : palette.capLegend())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
