@@ -20,6 +20,9 @@ const double kBgateMajor[12] = {1.00, 0.00, 0.42, 0.00, 0.53, 0.37, 0.00, 0.77, 
 const double kBgateMinor[12] = {1.00, 0.00, 0.36, 0.39, 0.00, 0.38, 0.00, 0.74, 0.27, 0.00, 0.42, 0.23};
 
 const float kPcpThreshold = 0.2f;        // PCP_THRESHOLD, compared in float32 as numpy does
+const double kDecisiveMargin = 0.20;
+const double kFifthNoteAbsent = 0.20;
+const double kFifthNotePresent = 0.35;
 const int kSegmentFrames = 107;          // int(SEGMENT_SECS * KEY_SR / HOP) = int(10 * 44100 / 4096)
 const double kRetuneCents = 5.0;         // TUNING_RETUNE_CENTS
 const double kTuningMinConf = 50.0;      // TUNING_MIN_CONF
@@ -38,8 +41,7 @@ HpcpFrame mean_frames(const std::vector<HpcpFrame> &H, size_t a, size_t b) {
     return sum;
 }
 
-// hpcp_to_pcp12: normalise, gate, detuning shift, fold 36 -> 12, rotate so bin 0 = C
-std::array<float, 12> hpcp_to_pcp12(const HpcpFrame &avg) {
+std::array<float, 12> hpcp_to_pcp12(const HpcpFrame &avg, bool gated) {
     float top = avg[0];
     for (float v : avg) top = std::max(top, v);
     const float div = (float)((double)top + 1e-12);
@@ -47,13 +49,13 @@ std::array<float, 12> hpcp_to_pcp12(const HpcpFrame &avg) {
     int peak = 0;
     for (int i = 0; i < kHpcpSize; i++) {
         p[i] = avg[(size_t)i] / div;
-        if (p[i] < kPcpThreshold) p[i] = 0.0f;
+        if (gated && p[i] < kPcpThreshold) p[i] = 0.0f;
     }
     for (int i = 1; i < kHpcpSize; i++)
         if (p[i] > p[peak]) peak = i;
     const int res = kHpcpSize / 12;
     const int i = peak % res;
-    const int shift = i <= res / 2 ? -i : res - i;       // np.roll(p, shift)
+    const int shift = i <= res / 2 ? -i : res - i;
     float r[kHpcpSize];
     for (int k = 0; k < kHpcpSize; k++) r[((k + shift) % kHpcpSize + kHpcpSize) % kHpcpSize] = p[k];
     std::array<float, 12> p12, out;
@@ -62,7 +64,7 @@ std::array<float, 12> hpcp_to_pcp12(const HpcpFrame &avg) {
         for (int j = k * res - res / 2; j < k * res - res / 2 + res; j++) s += r[((j % kHpcpSize) + kHpcpSize) % kHpcpSize];
         p12[(size_t)k] = s;
     }
-    for (int k = 0; k < 12; k++) out[(size_t)((k + 9) % 12)] = p12[(size_t)k];   // np.roll(p12, 9)
+    for (int k = 0; k < 12; k++) out[(size_t)((k + 9) % 12)] = p12[(size_t)k];
     return out;
 }
 
@@ -88,17 +90,39 @@ int winner(const Scores &s) {             // max(scores, key=scores.get): the fi
     return best;
 }
 
-// top3_with_confidence
-void top3(const Scores &scores, double agree, KeyGuess out[3]) {
-    int order[24];
+void ranked(const Scores &scores, int order[24]) {
     for (int i = 0; i < 24; i++) order[i] = i;
     std::stable_sort(order, order + 24, [&](int a, int b) { return -scores[(size_t)a] < -scores[(size_t)b]; });
+}
+
+int audio_winner(const Scores &scores, const std::array<float, 12> &ungated) {
+    int order[24];
+    ranked(scores, order);
+    const int k1 = order[0], k2 = order[1];
+    const double r1 = scores[(size_t)k1], r2 = scores[(size_t)k2];
+    const int interval = ((k2 / 2 - k1 / 2) % 12 + 12) % 12;
+    if ((r1 - r2) / std::max(r1, 1e-6) >= kDecisiveMargin || k1 % 2 != k2 % 2 || (interval != 5 && interval != 7))
+        return k1;
+    const int dom = interval == 5 ? k1 : k2, sub = interval == 5 ? k2 : k1;
+    const bool minor = dom % 2 == 1;
+    float top = ungated[0];
+    for (float v : ungated) top = std::max(top, v);
+    const double dom_note = (double)ungated[(size_t)((dom / 2 + (minor ? 2 : 11)) % 12)];
+    const double sub_note = (double)ungated[(size_t)((dom / 2 + (minor ? 1 : 10)) % 12)];
+    if (sub_note >= kFifthNotePresent * (double)top && dom_note <= kFifthNoteAbsent * (double)top) return sub;
+    if (dom_note >= kFifthNotePresent * (double)top && sub_note <= kFifthNoteAbsent * (double)top) return dom;
+    return k1;
+}
+
+void top3(const Scores &scores, int win, double agree, KeyGuess out[3]) {
+    int order[24];
+    ranked(scores, order);
+    std::rotate(order, std::find(order, order + 24, win), std::find(order, order + 24, win) + 1);
     const double r1 = scores[(size_t)order[0]], r2 = scores[(size_t)order[1]];
     const double margin = (r1 - r2) / std::max(r1, 1e-6);
-    double conf1 = 0.65 + 0.25 * agree + (margin >= 0.20 ? 0.08 : 0.0);
-    if (order[0] % 2 == 0) conf1 = std::min(conf1, 0.85);           // majors capped
+    double conf1 = 0.65 + 0.25 * agree + (margin >= kDecisiveMargin ? 0.08 : 0.0);
+    if (order[0] % 2 == 0) conf1 = std::min(conf1, 0.85);
     if (r1 < 0.5 || agree < 0.4) conf1 = std::min(conf1, 0.40);
-    // softmax_probs: softmax over the z-scored correlations
     std::vector<double> v(24), tmp(24);
     for (int i = 0; i < 24; i++) v[(size_t)i] = scores[(size_t)order[i]];
     const double mean = np::mean(v);
@@ -150,7 +174,7 @@ bool estimate_tuning(const std::vector<Peaks> &peaks, double &cents_out) {
 
 KeyScores key_scores_f64(const double pcp[12]) { return key_scores(pcp); }
 int key_winner(const KeyScores &s) { return winner(s); }
-void key_top3(const KeyScores &s, double agree, KeyGuess out[3]) { top3(s, agree, out); }
+void key_top3(const KeyScores &s, int win, double agree, KeyGuess out[3]) { top3(s, win, agree, out); }
 
 namespace {
 // The 24 names, built once at load from kMajor / kMinor (never at first use: no guard lock, so the
@@ -174,7 +198,6 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
     KeyReading out;
     if (!peaks.empty()) out.has_tuning_raw = estimate_tuning(peaks, out.tuning_raw);
 
-    // detune-robust: 5+ cents off, the HPCP is rebuilt with A at the track's own pitch
     const std::vector<HpcpFrame> *H = &frames_440;
     std::vector<HpcpFrame> rebuilt;
     if (out.has_tuning_raw && std::abs(out.tuning_raw) >= kRetuneCents && peaks.size() == frames_440.size()) {
@@ -183,30 +206,30 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
         out.retuned = true;
     }
 
-    // _keys_and_pcp
     float top = 0.0f;
     for (const HpcpFrame &f : *H)
         for (float v : f) top = std::max(top, v);
     if (H->empty() || top == 0.0f) {
-        out.keys[0] = {"C", 0.0};                          // NO_KEYS
+        out.keys[0] = {"C", 0.0};
         out.keys[1] = {"Am", 0.0};
         out.keys[2] = {"G", 0.0};
     } else {
-        const std::array<float, 12> pcp = hpcp_to_pcp12(mean_frames(*H, 0, H->size()));
+        const HpcpFrame avg = mean_frames(*H, 0, H->size());
+        const std::array<float, 12> pcp = hpcp_to_pcp12(avg, true);
         const Scores scores = key_scores(pcp.data());
-        const int win = winner(scores);
-        // agreement of the 10 s windows (a partial last window counts from half a window up)
+        const int win = audio_winner(scores, hpcp_to_pcp12(avg, false));
         size_t wins = 0, count = 0;
         for (size_t i = 0; i < H->size(); i += (size_t)kSegmentFrames) {
             const size_t end = std::min(H->size(), i + (size_t)kSegmentFrames);
             if (end - i < (size_t)(kSegmentFrames / 2) && count > 0) break;
-            const std::array<float, 12> seg = hpcp_to_pcp12(mean_frames(*H, i, end));
+            const HpcpFrame seg_avg = mean_frames(*H, i, end);
+            const std::array<float, 12> seg = hpcp_to_pcp12(seg_avg, true);
             const Scores s = key_scores(seg.data());
-            wins += winner(s) == win;
+            wins += audio_winner(s, hpcp_to_pcp12(seg_avg, false)) == win;
             count++;
         }
         const double agree = count ? (double)wins / (double)count : 1.0;
-        top3(scores, agree, out.keys);
+        top3(scores, win, agree, out.keys);
         for (int i = 0; i < 12; i++) out.pcp12[i] = pcp[(size_t)i];
         for (int i = 0; i < 24; i++) out.scores[i] = scores[(size_t)i];
         out.has_scores = true;
