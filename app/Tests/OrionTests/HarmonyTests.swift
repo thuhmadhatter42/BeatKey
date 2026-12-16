@@ -108,6 +108,20 @@ final class HarmonyTests: XCTestCase {
 
     // MARK: MATCH TO
 
+    func testTransposeBothDirections() {
+        XCTAssertEqual(Transpose.target(from: "C", by: 2), "D")
+        XCTAssertEqual(Transpose.target(from: "C", by: -2), "Bb")
+        XCTAssertEqual(Transpose.target(from: "Am", by: 3), "Cm")
+        XCTAssertEqual(Transpose.target(from: "Am", by: -3), "F#m")
+        XCTAssertNil(Transpose.target(from: "x", by: 1))
+        for k in ["C", "F#m", "Bb", "Ebm"] {
+            for n in Transpose.range {
+                let t = Transpose.target(from: k, by: n)!
+                XCTAssertTrue(Transpose.lit(n, shift: Transpose.shift(from: k, to: t)), "\(k) \(n)")
+            }
+        }
+    }
+
     func testTransposeShift() {
         XCTAssertEqual(Transpose.shift(from: "Cm", to: "Eb"), 0)       // relative counts
         XCTAssertEqual(Transpose.shift(from: "Cm", to: "Cm"), 0)

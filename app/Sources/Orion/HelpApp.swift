@@ -49,7 +49,7 @@ extension HelpText {
     static func chordHint() -> String {
         "Plays the chord and copies it as MIDI. Drag it into a track or MIDI editor"
     }
-    static func keyboardBody() -> String { "Play A W S E D F T G Y H U J K. Z X: octave." }
+    static func keyboardBody() -> String { "Click a key or play A W S E D F T G Y H U J K. Z X: octave." }
 
     // Settings (the Settings window)
     static let settingsHighContrast = HelpTip(title: "HIGH CONTRAST", body: "Brighter text, no glow.")

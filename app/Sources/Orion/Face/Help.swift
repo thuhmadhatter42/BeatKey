@@ -101,7 +101,7 @@ enum HelpText {
     static let bars = HelpTip(title: "BAR", body: "Bars per chord, copied or dragged.")
     static let borrowed = HelpTip(title: "BORROWED", body: "Borrowed chords (modal interchange): parallel major/minor.")
     static let matchTo = HelpTip(title: "MATCH TO", body: "Pick your project's key. See the pitch to fit.")
-    static let matchShift = HelpTip(title: "−6 … +6", body: "Semitones to pitch. The lit one fits.")
+    static let matchShift = HelpTip(title: "−6 … +6", body: "Semitones to pitch. Lit fits. Click one: its key.")
     static let mini = HelpTip(title: "MINI", body: "Small always-on-top chord pad. Plays over MIDI.")
     static let miniPanel = HelpTip(title: "BEAT KEY MINI", body: "Pads play MIDI in \"Beat Key\". Keys 1-7, Q W E R.")
     static let miniSound = HelpTip(title: "SOUND", body: "Also play chords on Beat Key's piano.")
