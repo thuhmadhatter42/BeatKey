@@ -44,21 +44,20 @@ struct FaceplateFace: View {
         }
     }
     private static func stack(_ rows: Int) -> CGFloat { CGFloat(rows) * Theme.H.lg + CGFloat(max(0, rows - 1)) * gap }
-    private static func inputRows(_ surface: FaceSurface, transport: Bool) -> Int {
-        1 + (surface.showsFileControls ? 1 : 0) + (surface.showsListen ? 1 : 0) + (surface.showsListen && transport ? 1 : 0)
+    private static func inputRows(_ surface: FaceSurface) -> Int {
+        1 + (surface.showsFileControls ? 1 : 0) + (surface.showsListen ? 1 : 0)
     }
-    static func size(_ surface: FaceSurface, advanced: Bool, transport: Bool = false) -> CGSize {
-        let height = topInset(surface) + LCD.height(surface) + padding + stack(inputRows(surface, transport: transport))
+    static func size(_ surface: FaceSurface, advanced: Bool) -> CGSize {
+        let height = topInset(surface) + LCD.height(surface) + padding + stack(inputRows(surface))
             + ruleHeight + stack(caps(surface).count) + padding + FaceNav.height + padding
         return CGSize(width: frontWidth(surface) + (advanced ? moreWidth(surface) : 0), height: height)
     }
     static func pluginSize(advanced: Bool) -> CGSize { size(.plugin, advanced: advanced) }
 
     private var surface: FaceSurface { state.surface }
-    private var transport: Bool { state.listening || state.held }
 
     var body: some View {
-        let size = FaceplateFace.size(surface, advanced: state.advanced, transport: transport)
+        let size = FaceplateFace.size(surface, advanced: state.advanced)
         HStack(alignment: .top, spacing: 0) {
             front.frame(width: FaceplateFace.frontWidth(surface))
                 .overlay(colorWheel, alignment: .bottomTrailing)
@@ -122,16 +121,9 @@ struct FaceplateFace: View {
             if surface.showsFileControls { fileRow }
             if surface.showsListen {
                 HStack(spacing: FaceplateFace.gap) {
-                    ListenCap(state: state, action: actions.toggleListen).frame(width: FaceplateFace.listenWidth)
+                    ListenTransport(state: state, width: FaceplateFace.listenWidth, toggleListen: actions.toggleListen,
+                                    toggleHold: actions.toggleHold, newSong: actions.newSong)
                     SourceField(source: state.source, level: state.level, listening: state.listening, action: actions.pickSource)
-                }
-                if transport {
-                    HStack(spacing: FaceplateFace.gap) {
-                        HoldCap(state: state, action: actions.toggleHold)
-                        NewSongCap(lit: state.listening, keys: state.newSongKeys, action: actions.newSong)
-                    }
-                    .frame(width: FaceplateFace.listenWidth)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

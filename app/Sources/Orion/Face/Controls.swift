@@ -198,6 +198,7 @@ struct SSLCapStyle: ButtonStyle {
     var lit = false
     var on = false
     var ready = false
+    var stop = false
     var height: CGFloat = SSLCapStyle.height
     var padding: CGFloat = SSLCapStyle.sidePadding
 
@@ -238,6 +239,7 @@ private struct CapBody<Label: View>: View {
     }
 
     private var legend: Color {
+        if style.stop { return Theme.stopCap.legend }
         if style.lit { return palette.accent.litCap.legend.color }
         if style.on { return palette.a1 }
         guard style.ready else { return Theme.capLegend.opacity(palette.highContrast ? 0.7 : 0.45) }
@@ -245,6 +247,11 @@ private struct CapBody<Label: View>: View {
     }
 
     private var fill: LinearGradient {
+        if style.stop {
+            let c = Theme.stopCap
+            return pressed ? Theme.vertical([(c.bottom, 0), (c.mid, 1)])
+                           : Theme.vertical([(c.top, 0), (c.mid, 0.4), (c.bottom, 1)])
+        }
         if style.lit {
             let c = palette.accent.litCap
             return pressed ? Theme.vertical([(c.bottom.color, 0), (c.mid.color, 1)])

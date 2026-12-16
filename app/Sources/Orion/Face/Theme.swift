@@ -20,6 +20,8 @@ enum Theme {
     static let capMid = hex(0x2a2928)
     static let capLow = hex(0x201f1e)
     static let capLegend = hex(0xd8cfbd)
+    static let stopCap: (top: Color, mid: Color, bottom: Color, legend: Color) =
+        (rgb(240, 84, 70), red, rgb(166, 30, 24), rgb(255, 245, 242))
     static let facePlate = vertical([(hex(0x28282b), 0), (hex(0x18181a), 0.45), (hex(0x18181a), 1)])
     static let black = hex(0x000000)                   // rings and shadows only, never a surface
 

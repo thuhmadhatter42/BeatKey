@@ -141,11 +141,46 @@ struct ListenCap: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            SSLCapStyle.label(state.listening ? "STOP" : "LISTEN").frame(maxWidth: .infinity)
+            SSLCapStyle.label("LISTEN").frame(maxWidth: .infinity)
         }
-        .buttonStyle(SSLCapStyle(lit: state.listening || !state.busy))
+        .buttonStyle(SSLCapStyle(lit: !state.busy))
+        .accessibility(label: Text("Start listening to \(state.source)"))
+        .helpTip(HelpText.listen)
+    }
+}
+
+struct ListenStopCap: View {
+    let state: PocketState
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: state.listening ? "stop.fill" : "play.fill")
+                .font(.system(size: Theme.T.labelSize, weight: .bold))
+                .frame(width: NewSongCap.width)
+        }
+        .buttonStyle(SSLCapStyle(lit: true, stop: state.listening, padding: 0))
         .accessibility(label: Text(state.listening ? "Stop listening" : "Start listening to \(state.source)"))
         .helpTip(HelpText.listen)
+    }
+}
+
+struct ListenTransport: View {
+    let state: PocketState
+    let width: CGFloat
+    let toggleListen: () -> Void
+    let toggleHold: () -> Void
+    let newSong: () -> Void
+    var body: some View {
+        if state.listening || state.held {
+            HStack(spacing: (width - 3 * NewSongCap.width) / 2) {
+                ListenStopCap(state: state, action: toggleListen)
+                HoldCap(state: state, action: toggleHold)
+                NewSongCap(lit: state.listening, keys: state.newSongKeys, action: newSong)
+            }
+            .frame(width: width)
+        } else {
+            ListenCap(state: state, action: toggleListen).frame(width: width)
+        }
     }
 }
 
@@ -174,13 +209,11 @@ struct HoldCap: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "pause.fill").font(.system(size: 9, weight: .bold))
-                SSLCapStyle.label("HOLD").lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
+            Image(systemName: "pause.fill")
+                .font(.system(size: Theme.T.labelSize, weight: .bold))
+                .frame(width: NewSongCap.width)
         }
-        .buttonStyle(SSLCapStyle(on: state.held, ready: state.canHold))
+        .buttonStyle(SSLCapStyle(on: state.held, ready: state.canHold, padding: 0))
         .nativeHelp(state.held ? "Release: follow the music again" : "Hold: freeze the reading on show")
         .accessibility(label: Text(state.held ? "Release hold" : "Hold reading"))
         .accessibility(hint: Text("Freezes the reading on show while listening carries on. Press again to follow the music"))

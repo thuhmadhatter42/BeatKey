@@ -43,10 +43,10 @@ final class FaceRenderTests: XCTestCase {
         Pocket.snapshot = true
         for surface in FaceSurface.allCases {
             for advanced in [false, true] {
-                for transport in [false, true] where surface.showsListen || !transport {
+                for listening in [false, true] where surface.showsListen || !listening {
                     var s = sample(surface, advanced: advanced)
-                    if surface.showsListen { s.listening = transport }
-                    let want = FaceplateFace.size(surface, advanced: advanced, transport: transport)
+                    if surface.showsListen { s.listening = listening }
+                    let want = FaceplateFace.size(surface, advanced: advanced)
                     XCTAssertEqual(NSHostingView(rootView: face(s)).fittingSize, want, "\(surface)")
                     let front = plain(s).front.frame(width: FaceplateFace.frontWidth(surface))
                     XCTAssertEqual(NSHostingView(rootView: front).fittingSize.height, want.height, accuracy: 0.5,
@@ -127,6 +127,9 @@ final class FaceRenderTests: XCTestCase {
         live.listening = true
         live.level = 0.7
         try write(face(live), "bar-listening")
+        var held = sample(.bar, advanced: false)
+        held.held = true
+        try write(face(held), "bar-held")
         var noSelection = sample(.plugin, advanced: false)
         noSelection.canAnalyzeSelection = false
         XCTAssertEqual(NSHostingView(rootView: plain(noSelection).front.frame(width: FaceplateFace.frontWidth(.plugin))).fittingSize.height,
