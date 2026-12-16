@@ -367,6 +367,17 @@ struct FaceTest {
             check(actions.chordFile(chord) != nil && sent.count == 2, "with no app the .mid is written and nothing is sent")
         }
 
+        do {
+            let app = FakeApp()
+            var endings: [String] = []
+            var env = app.env
+            env.post = { name, info in if name == PluginRender.name, let s = PluginRender.decode(info).suffix { endings.append(s) } }
+            check(RenderSend.post("120C", env: env) == .posted && endings == ["120C"], "a render's clip name ending reaches the app: \(endings)")
+            check(RenderSend.post("", env: env) == .noSuffix && endings.count == 1, "a render with no ending tells the app nothing")
+            app.running = false
+            check(RenderSend.post("120C", env: env) == .appClosed && endings.count == 1, "with no app the render says so and sends nothing")
+        }
+
         // ---- 5b. DOWNLOAD (overnight plan §4-§6) against the fake app
         func errLog() -> [String] {
             ((try? String(contentsOfFile: logDir + "/beatkey.log", encoding: .utf8)) ?? "")

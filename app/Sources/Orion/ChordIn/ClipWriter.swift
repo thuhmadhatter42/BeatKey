@@ -17,14 +17,14 @@ protocol ClipWriter {
     var daw: DAW { get }
     func editorContains(_ point: CGPoint, in app: AXNode) -> Bool
     func editorHasFocus(in app: AXNode) -> Bool
-    var takesPaste: Bool { get }
+    func takesPaste(copiedInIt: Bool) -> Bool
     func prepare(_ chord: ClipChord, pid: pid_t) throws
     func settleTrackDrop(in app: AXNode, pid: pid_t)
     func write(_ chord: ClipChord, at drop: CGPoint?, app: AXNode, pid: pid_t) throws
 }
 
 extension ClipWriter {
-    var takesPaste: Bool { true }
+    func takesPaste(copiedInIt: Bool) -> Bool { true }
     func prepare(_ chord: ClipChord, pid: pid_t) throws {}
 }
 

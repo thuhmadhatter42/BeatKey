@@ -2,11 +2,13 @@ import AppKit
 
 final class ChordPaste {
     static let vKey: CGKeyCode = 9
+    static let cKey: CGKeyCode = 8
     static let passMark: Int64 = 0x4265_4B79
 
     private struct Armed {
         let chord: ClipChord
         let change: Int
+        var copiedIn: pid_t?
         let onPaste: (ClipChord, pid_t) -> Void
     }
 
@@ -16,7 +18,7 @@ final class ChordPaste {
 
     func arm(_ chord: ClipChord, change: Int, onPaste: @escaping (ClipChord, pid_t) -> Void) {
         lock.lock()
-        armed = Armed(chord: chord, change: change, onPaste: onPaste)
+        armed = Armed(chord: chord, change: change, copiedIn: NSWorkspace.shared.frontmostApplication?.processIdentifier, onPaste: onPaste)
         lock.unlock()
         listen()
     }
@@ -26,14 +28,16 @@ final class ChordPaste {
         return key == Int64(vKey) && held == .maskCommand && mark != passMark
     }
 
-    static func isCopy(key: Int64, flags: CGEventFlags) -> Bool {
+    static func isCopy(key: Int64, flags: CGEventFlags, mark: Int64) -> Bool {
         let held = flags.intersection([.maskCommand, .maskShift, .maskAlternate, .maskControl])
-        return (key == 8 || key == 7) && held == .maskCommand
+        return (key == Int64(cKey) || key == 7) && held == .maskCommand && mark != passMark
     }
 
-    static func passOn() {
+    static func passOn() { press(vKey) }
+
+    static func press(_ key: CGKeyCode) {
         for down in [true, false] {
-            guard let e = CGEvent(keyboardEventSource: nil, virtualKey: vKey, keyDown: down) else { continue }
+            guard let e = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: down) else { continue }
             e.flags = .maskCommand
             e.setIntegerValueField(.eventSourceUserData, value: passMark)
             e.post(tap: .cghidEventTap)
@@ -69,13 +73,12 @@ final class ChordPaste {
             return false
         }
         let key = event.getIntegerValueField(.keyboardEventKeycode)
-        if type == .keyDown, ChordPaste.isCopy(key: key, flags: event.flags) {
-            if frontWriterPid() != nil { disarm() }
+        let mark = event.getIntegerValueField(.eventSourceUserData)
+        if type == .keyDown, ChordPaste.isCopy(key: key, flags: event.flags, mark: mark) {
+            if let pid = frontPid(), ClipWriters.writer(pid: pid) != nil { disarm() }
             return false
         }
-        guard type == .keyDown,
-              ChordPaste.isPaste(key: key, flags: event.flags,
-                                 mark: event.getIntegerValueField(.eventSourceUserData)) else { return false }
+        guard type == .keyDown, ChordPaste.isPaste(key: key, flags: event.flags, mark: mark) else { return false }
         lock.lock()
         let now = armed
         lock.unlock()
@@ -83,14 +86,18 @@ final class ChordPaste {
             if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
             return false
         }
-        guard let pid = frontWriterPid() else { return false }
+        guard let pid = frontPid(), ClipWriters.writer(pid: pid)?.takesPaste(copiedInIt: now.copiedIn == pid) == true else { return false }
+        handedOver()
         now.onPaste(now.chord, pid)
         return true
     }
 
-    private func frontWriterPid() -> pid_t? {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, ClipWriters.writer(pid: pid)?.takesPaste == true else { return nil }
-        return pid
+    private func frontPid() -> pid_t? { NSWorkspace.shared.frontmostApplication?.processIdentifier }
+
+    private func handedOver() {
+        lock.lock()
+        armed?.copiedIn = nil
+        lock.unlock()
     }
 
     private func disarm() {

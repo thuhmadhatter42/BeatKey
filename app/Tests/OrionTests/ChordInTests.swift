@@ -72,10 +72,11 @@ final class ChordInTests: XCTestCase {
     }
 
     func testCopyingInTheDawPutsCommandVBackToNormal() {
-        XCTAssertTrue(ChordPaste.isCopy(key: 8, flags: .maskCommand))
-        XCTAssertTrue(ChordPaste.isCopy(key: 7, flags: .maskCommand))
-        XCTAssertFalse(ChordPaste.isCopy(key: 8, flags: []))
-        XCTAssertFalse(ChordPaste.isCopy(key: 9, flags: .maskCommand))
+        XCTAssertTrue(ChordPaste.isCopy(key: 8, flags: .maskCommand, mark: 0))
+        XCTAssertTrue(ChordPaste.isCopy(key: 7, flags: .maskCommand, mark: 0))
+        XCTAssertFalse(ChordPaste.isCopy(key: 8, flags: [], mark: 0))
+        XCTAssertFalse(ChordPaste.isCopy(key: 9, flags: .maskCommand, mark: 0))
+        XCTAssertFalse(ChordPaste.isCopy(key: 8, flags: .maskCommand, mark: ChordPaste.passMark))
     }
 
     func testOnlyAPlainCommandVIsTaken() {
