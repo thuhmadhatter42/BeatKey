@@ -90,8 +90,8 @@ final class BeatKeyTests: XCTestCase {
     // MARK: doctor
 
     final class Counter { var n = 0 }
-    func doctor(_ r: FakeRunner, reseeds: Counter = Counter(), writable: Bool = true) -> Doctor {
-        Doctor(runtime: rt, runner: r, reseed: { reseeds.n += 1 }, downloadsWritable: { writable }, coreCheck: { nil })
+    func doctor(_ r: FakeRunner, refetches: Counter = Counter(), writable: Bool = true) -> Doctor {
+        Doctor(runtime: rt, runner: r, refetch: { _ in refetches.n += 1 }, installed: { _ in true }, downloadsWritable: { writable }, coreCheck: { nil })
     }
 
     func testDoctorAllGood() {
@@ -112,7 +112,8 @@ final class BeatKeyTests: XCTestCase {
         r.answers["deno --version"] = [(-1, "Killed: 9")]
         let rep = doctor(r).run { _ in }
         XCTAssertEqual(rep.outcome, .failed)
-        XCTAssertEqual(rep.line, "JS RUNTIME WON'T RUN · REINSTALL BEAT KEY")
+        XCTAssertEqual(rep.line, Doctor.jsProblem)
+        XCTAssertEqual(r.calls.filter { $0 == "deno --version" }.count, 2)
     }
 
     func testDoctorSkipsJsOnMacos11() {
@@ -122,7 +123,7 @@ final class BeatKeyTests: XCTestCase {
         let old = Runtime(root: URL(fileURLWithPath: "/R/runtime"), arch: "arm64",
                           support: URL(fileURLWithPath: "/nonexistent-orion-test/Orion"), osMajor: 11)
         var stages: [String] = []
-        let rep = Doctor(runtime: old, runner: r, reseed: {}, downloadsWritable: { true }, coreCheck: { nil }).run { stages.append($0) }
+        let rep = Doctor(runtime: old, runner: r, refetch: { _ in }, installed: { _ in true }, downloadsWritable: { true }, coreCheck: { nil }).run { stages.append($0) }
         XCTAssertEqual(stages, Doctor.stages)   // the light still steps through
         XCTAssertFalse(r.calls.contains("deno --version"))
         XCTAssertEqual(rep.outcome, .ok)
@@ -136,12 +137,11 @@ final class BeatKeyTests: XCTestCase {
         XCTAssertEqual(rep.line, "YT-DLP UPDATED TO 2026.10.26 · ALL CHECKS PASSED")
     }
 
-    func testDoctorReseedsABrokenYtDlp() {
+    func testDoctorRefetchesABrokenYtDlp() {
         let r = FakeRunner()
-        // won't run before (re-seeded), won't run after -U (ad-hoc signed), runs after the signing
         r.answers["yt-dlp --version"] = [(1, ""), (1, ""), (0, "2026.08.19")]
         let n = Counter()
-        let rep = doctor(r, reseeds: n).run { _ in }
+        let rep = doctor(r, refetches: n).run { _ in }
         XCTAssertEqual(n.n, 1)
         XCTAssertEqual(Array(r.calls.prefix(5)), ["yt-dlp --version", "yt-dlp -U", "yt-dlp --version",
                                                   "codesign -s", "yt-dlp --version"])
@@ -153,7 +153,7 @@ final class BeatKeyTests: XCTestCase {
         r.answers["yt-dlp --version"] = [(-2, "timed out")]
         let rep = doctor(r).run { _ in }
         XCTAssertEqual(rep.outcome, .failed)
-        XCTAssertEqual(rep.line, "YT-DLP WON'T RUN · REINSTALL BEAT KEY")
+        XCTAssertEqual(rep.line, Doctor.ytdlpProblem)
     }
 
     func testDoctorFfmpegAnalyzerAndDownloadsFailures() {
@@ -161,7 +161,7 @@ final class BeatKeyTests: XCTestCase {
         XCTAssertEqual(doctor(ff).run { _ in }.line, "FFPROBE WON'T RUN · REINSTALL BEAT KEY")
         // the analyzer: the core's own rule (its weights load), asked in-process
         let inc = FakeRunner(); inc.answers["yt-dlp --version"] = [(0, "1")]
-        let rep2 = Doctor(runtime: rt, runner: inc, reseed: {}, downloadsWritable: { true },
+        let rep2 = Doctor(runtime: rt, runner: inc, refetch: { _ in }, installed: { _ in true }, downloadsWritable: { true },
                           coreCheck: { "The analyzer is incomplete: the tempo weights are not loaded." }).run { _ in }
         XCTAssertEqual(rep2.outcome, .failed)
         XCTAssertEqual(rep2.line, "ANALYZER IS INCOMPLETE · REINSTALL BEAT KEY")
@@ -202,7 +202,7 @@ final class BeatKeyTests: XCTestCase {
         let gate = DispatchSemaphore(value: 0)
         let r = FakeRunner(); r.answers["yt-dlp --version"] = [(0, "2026.10.26")]
         let e = Engine(runtime: rt, jobs: f, doctor: { rt in
-            Doctor(runtime: rt, runner: r, reseed: {}, downloadsWritable: { gate.wait(); return true }, coreCheck: { nil })
+            Doctor(runtime: rt, runner: r, refetch: { _ in }, installed: { _ in true }, downloadsWritable: { gate.wait(); return true }, coreCheck: { nil })
         })
         e.runDoctor()
         XCTAssertTrue(e.state.isBusy)
@@ -224,7 +224,7 @@ final class BeatKeyTests: XCTestCase {
         var stateAtCheck: ViewState?
         var e: Engine!
         e = Engine(runtime: rt, jobs: FakeLauncher(), doctor: { rt in
-            Doctor(runtime: rt, runner: r, reseed: {}, downloadsWritable: { true }, coreCheck: { nil })
+            Doctor(runtime: rt, runner: r, refetch: { _ in }, installed: { _ in true }, downloadsWritable: { true }, coreCheck: { nil })
         }, afterDoctor: { checks += 1; stateAtCheck = e.state })
         e.runDoctor()
         XCTAssertEqual(checks, 0)                  // not before the tools are checked
@@ -271,7 +271,7 @@ final class BeatKeyTests: XCTestCase {
         let r = FakeRunner(); r.answers["yt-dlp --version"] = [(0, "2026.10.26")]
         let f = FakeLauncher()
         let e = Engine(runtime: rt, jobs: f, doctor: { rt in
-            Doctor(runtime: rt, runner: r, reseed: {}, downloadsWritable: { true }, coreCheck: { nil })
+            Doctor(runtime: rt, runner: r, refetch: { _ in }, installed: { _ in true }, downloadsWritable: { true }, coreCheck: { nil })
         })
         XCTAssertFalse(e.state.isBusy)             // the launch upgrade does not mark the Engine busy
         e.runDoctor()

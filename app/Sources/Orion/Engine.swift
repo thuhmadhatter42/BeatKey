@@ -79,6 +79,7 @@ final class Engine: ObservableObject {
     /// Touches the Downloads folder so macOS asks for access when DOWNLOAD is pressed, not after
     /// the download. nil = no probe (tests, and ORION_DOWNLOADS runs).
     private let downloadsProbe: (() -> Bool)?
+    private let tools: DownloadToolsGate?
     /// The saved YouTube login (cookies file) for yt-dlp, nil = none. Tests inject their own.
     private let savedLogin: () -> URL?
     /// YouTube no longer takes the saved login: delete it.
@@ -108,6 +109,7 @@ final class Engine: ObservableObject {
          doctor: ((Runtime) -> Doctor)? = nil,
          doctorQueue: DispatchQueue = .global(qos: .userInitiated),
          downloadsProbe: (() -> Bool)? = nil,
+         tools: DownloadToolsGate? = nil,
          savedLogin: @escaping () -> URL? = { nil },
          dropLogin: @escaping () -> Void = {},
          afterDoctor: @escaping () -> Void = {},
@@ -115,6 +117,7 @@ final class Engine: ObservableObject {
         self.recents = recents
         self.afterDoctor = afterDoctor
         self.downloadsProbe = downloadsProbe
+        self.tools = tools
         self.savedLogin = savedLogin
         self.dropLogin = dropLogin
         self.runtime = runtime
@@ -153,8 +156,6 @@ final class Engine: ObservableObject {
         }
     }
 
-    /// useLogin = run with the saved YouTube login (`--cookies-file`), the only way a download
-    /// ever carries a login. No saved login = the login prompt again, nothing launched.
     func download(_ url: String, useLogin: Bool = false) {
         runOnMain {
             guard !self.state.isBusy else { return }
@@ -164,8 +165,24 @@ final class Engine: ObservableObject {
                 self.state = .needsLogin(LoginPrompt(url: url, reason: "age"))
                 return
             }
-            self.begin(self.downloadArgs(url, useLogin: useLogin), stage: "downloading", probe: self.downloadsProbe)
+            guard let tools = self.tools else { self.startDownload(url, useLogin: useLogin); return }
+            self.generation += 1
+            let gen = self.generation
+            tools.ensure(progress: { s in
+                if gen == self.generation { self.state = .working(stage: s) }
+            }, done: { outcome in
+                guard gen == self.generation else { return }
+                switch outcome {
+                case .ready: self.startDownload(url, useLogin: useLogin)
+                case .notNow: break
+                case .failed(let m): self.state = .failed(m)
+                }
+            })
         }
+    }
+
+    private func startDownload(_ url: String, useLogin: Bool) {
+        begin(downloadArgs(url, useLogin: useLogin), stage: "downloading", probe: downloadsProbe)
     }
 
     private func downloadArgs(_ url: String, useLogin: Bool) -> [String] {
@@ -274,8 +291,6 @@ final class Engine: ObservableObject {
         }
     }
 
-    /// An analysis runs at once (it needs no yt-dlp). A download starts once yt-dlp is seeded and
-    /// no maintenance (launch upgrade, doctor) is running.
     private func launchHelper(_ args: [String], gen: Int) {
         if args.first == "analyze" {
             jobs.analyze(activeFiles, onEvent: { e in
@@ -285,22 +300,18 @@ final class Engine: ObservableObject {
             })
             return
         }
-        let rt = runtime
         let stage = state.stageName
-        var launched = false   // main thread only
+        var launched = false
         if args.first == "download" {
-            // Waiting behind a seed / upgrade for more than a moment: say so.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 if !launched && gen == self.generation { self.state = .working(stage: "updating") }
             }
         }
         Runtime.maintenanceQueue.async {
-            rt.ensureSeeded()
             DispatchQueue.main.async {
                 guard gen == self.generation else { return }
                 launched = true
                 if let s = stage { self.state = .working(stage: s) }
-                // args = ["download", url] (+ ["--cookies-file", path]: the saved login)
                 let url = args.count > 1 ? args[1] : ""
                 let cookies = args.firstIndex(of: "--cookies-file").flatMap { $0 + 1 < args.count ? URL(fileURLWithPath: args[$0 + 1]) : nil }
                 self.jobs.download(url, cookiesFile: cookies, onEvent: { e in

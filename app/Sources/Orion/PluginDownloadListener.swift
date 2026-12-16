@@ -8,11 +8,12 @@ final class PluginDownloadListener {
 
     static let busyLine = "Beat Key is already downloading. Try again when it's done."
     static let readingLine = "Beat Key is already reading a file. Try again when it's done."
+    static let toolsDeclinedLine = "Downloading from links needs yt-dlp. Choose Get It when Beat Key asks."
 
     private let transport: Transport
     private let makeJobs: () -> FileJobs
     private var jobsInstance: FileJobs?
-    private let prepare: () -> Void
+    private let tools: DownloadToolsGate?
     private let savedLogin: () -> URL?
     private let dropLogin: () -> Void
     private let downloadsProbe: (() -> Bool)?
@@ -25,7 +26,7 @@ final class PluginDownloadListener {
 
     init(transport: Transport = .distributed,
          jobs: (() -> FileJobs)? = nil,
-         prepare: @escaping () -> Void = { Runtime.maintenanceQueue.sync { Runtime.appDefault().ensureSeeded() } },
+         tools: DownloadToolsGate? = .shared,
          savedLogin: @escaping () -> URL? = {
              let f = CookieFile.appDefault()
              return YouTubeLogin.inApp && f.exists ? f.url : nil
@@ -38,7 +39,7 @@ final class PluginDownloadListener {
          progressEvery: TimeInterval = 20) {
         self.transport = transport
         self.makeJobs = jobs ?? { CoreFileJobs(runtime: .appDefault()) }
-        self.prepare = prepare
+        self.tools = tools
         self.savedLogin = savedLogin
         self.dropLogin = dropLogin
         self.downloadsProbe = downloadsProbe
@@ -119,9 +120,27 @@ final class PluginDownloadListener {
                 }
                 return
             }
-            self.prepare()
-            DispatchQueue.main.async { self.download(run, useLogin: false) }
+            Runtime.maintenanceQueue.sync {}
+            DispatchQueue.main.async { self.ensureTools(run) }
         }
+    }
+
+    private func ensureTools(_ run: Run) {
+        guard let tools else { download(run, useLogin: false); return }
+        tools.ensure(progress: { [weak self] s in
+            self?.progress(run, PluginDownloadListener.stageText(s))
+        }, done: { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .ready:
+                self.download(run, useLogin: false)
+            case .notNow:
+                self.fail(run, .download, log: "download: the download tools were declined (Not Now)",
+                          tell: PluginDownloadListener.toolsDeclinedLine)
+            case .failed(let m):
+                self.fail(run, .download, log: "download: getting the download tools failed: \(m)", tell: m)
+            }
+        })
     }
 
     private func analyzeSelection(_ run: Run) {

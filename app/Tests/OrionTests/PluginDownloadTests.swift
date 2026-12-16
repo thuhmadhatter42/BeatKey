@@ -88,7 +88,7 @@ final class PluginDownloadTests: XCTestCase {
     private func make(_ jobs: FileJobs, wire: Wire, box: Box, saved: @escaping () -> URL? = { nil }, dropped: @escaping () -> Void = {},
                       probe: (() -> Bool)? = nil, progressEvery: TimeInterval = 20,
                       importer: @escaping (URL, DownloadPlacement) -> PTSLImport.Outcome = { _, _ in .imported }) -> PluginDownloadListener {
-        let l = PluginDownloadListener(transport: wire.transport, jobs: { jobs }, prepare: {}, savedLogin: saved, dropLogin: dropped,
+        let l = PluginDownloadListener(transport: wire.transport, jobs: { jobs }, tools: nil, savedLogin: saved, dropLogin: dropped,
                                        downloadsProbe: probe,
                                        importer: { f, p in box.imports.append((f, p)); return importer(f, p) },
                                        reveal: { box.revealed.append($0) }, progressEvery: progressEvery)

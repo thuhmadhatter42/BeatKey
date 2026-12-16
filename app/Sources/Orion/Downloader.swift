@@ -143,13 +143,10 @@ struct Downloader {
     static let defaultTimeout: TimeInterval = 600
 
     static func appDefault(_ rt: Runtime, env: [String: String] = ProcessInfo.processInfo.environment) -> Downloader {
-        let fm = FileManager.default
-        let yt = fm.isExecutableFile(atPath: rt.ytdlp.path) ? rt.ytdlp : rt.bundledYtDlp
-        let deno = rt.hasJSRuntime && fm.isExecutableFile(atPath: rt.deno.path) ? rt.deno : nil
         let timeout = env["ORION_YTDLP_TIMEOUT"].flatMap(Double.init) ?? defaultTimeout
         let converter = AudioConverter(ffmpeg: rt.binDir.appendingPathComponent("ffmpeg"),
                                        ffprobe: rt.binDir.appendingPathComponent("ffprobe"), environment: rt.environment)
-        return Downloader(ytdlp: yt, deno: deno, downloads: Doctor.downloadsFolder(env: env),
+        return Downloader(ytdlp: rt.ytdlp, deno: rt.jsRuntime, downloads: Doctor.downloadsFolder(env: env),
                           environment: rt.environment, converter: converter, format: DownloadFormatSettings.saved(),
                           timeout: timeout)
     }

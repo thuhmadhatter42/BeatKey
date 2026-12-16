@@ -29,6 +29,7 @@ struct OrionApp: App {
         _updater = StateObject(wrappedValue: updater)
         _recents = StateObject(wrappedValue: recents)
         _engine = StateObject(wrappedValue: Engine(downloadsProbe: Engine.defaultProbe(),
+                                                   tools: .shared,
                                                    savedLogin: { session.savedLogin },
                                                    dropLogin: { session.file.delete() },
                                                    afterDoctor: { updater.checkForUpdates() },
@@ -290,8 +291,6 @@ struct OrionApp: App {
         // Is this the latest version? One Sparkle background check per launch (the same updater as
         // Check for Updates…); it only shows a window when a newer Beat Key exists.
         updater.checkInBackgroundAtLaunch()
-        // Seed yt-dlp into Application Support, then the weekly self-update, on the shared
-        // maintenance queue. The Engine stays idle; downloads and Run Doctor wait their turn.
         Runtime.appDefault().launchMaintenance()
         // Permissions Beat Key needs and doesn't have: the walkthrough, once the window is up.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { PermissionGuide.shared.openAtLaunch() }
