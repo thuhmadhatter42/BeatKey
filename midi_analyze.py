@@ -122,7 +122,6 @@ def pitch_class_profile(notes, lo=0, hi=None):
 
 
 def analyze_midi(path):
-    """-> (bpm rounded to 0.1, [(key, percent), x3], extras {'bpm_exact': float}). Same shape as bpm.analyze_full."""
     import numpy as np
     import bpm as core
     with open(path, "rb") as f:
@@ -135,7 +134,6 @@ def analyze_midi(path):
         pcp = pitch_class_profile(notes)
         scores = core.key_scores(pcp / pcp.max(), core.BGATE)
         winner = max(scores, key=scores.get)
-        # agreement over four equal slices of the piece, like the audio path's 10 s windows
         end = max(e for _, e, _ in notes)
         wins = []
         for k in range(4):
@@ -143,5 +141,5 @@ def analyze_midi(path):
             if np.count_nonzero(seg) >= 3:
                 s = core.key_scores(seg / seg.max(), core.BGATE)
                 wins.append(max(s, key=s.get) == winner)
-        keys = core.top3_with_confidence(scores, float(np.mean(wins)) if wins else 1.0)
+        keys = core.top3_with_confidence(scores, float(np.mean(wins)) if wins else 1.0, winner)
     return round(exact, 1), keys, {"bpm_exact": round(exact, 2)}

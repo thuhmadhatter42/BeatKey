@@ -44,6 +44,8 @@ EDMA = ([1.00, 0.29, 0.50, 0.40, 0.60, 0.56, 0.32, 0.80, 0.31, 0.45, 0.42, 0.39]
 
 # essentia KeyExtractor front-end defaults (keyextractor.cpp)
 KEY_SR, FRAME, HOP, HPCP_SIZE, PCP_THRESHOLD = 44100, 4096, 4096, 36, 0.2
+DECISIVE_MARGIN = 0.20
+FIFTH_NOTE_ABSENT, FIFTH_NOTE_PRESENT = 0.20, 0.35
 TEMPOCNN_SR = 11025
 SEGMENT_SECS = 10
 
@@ -106,20 +108,28 @@ def softmax_probs(ranked):
     return p / p.sum()
 
 
-def top3_with_confidence(scores, agree):
-    """
-    Top-1 confidence rule from docs/research/key-detection-research.md (measured on 39 EDM clips,
-    monotonic: conf >= 0.90 -> 86 % right, 0.85-0.90 -> 85 %, 0.75-0.85 -> 76 %).
-      agree  = share of 10 s windows whose own winner == whole-track winner
-      margin = (r1 - r2) / r1
-      conf1  = 0.65 + 0.25*agree + 0.08 if margin >= 0.20   (majors capped at 0.85; bgate is minor-biased)
-      floor: r1 < 0.5 or agree < 0.4 (atonal / drum-only) -> cap at 0.40
-    Remaining mass goes to slots 2-3 in proportion to their softmax, so the 3 lines sum to <= 100.
-    """
+def audio_key_winner(scores, ungated):
     ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    (k1, r1), (k2, r2) = ranked[0], ranked[1]
+    interval = (k2[0] - k1[0]) % 12
+    if (r1 - r2) / max(r1, 1e-6) >= DECISIVE_MARGIN or k1[1] != k2[1] or interval not in (5, 7):
+        return k1
+    dom, sub = (k1, k2) if interval == 5 else (k2, k1)
+    own_dom, own_sub = (2, 1) if dom[1] == 'minor' else (11, 10)
+    top = float(ungated.max())
+    dom_note, sub_note = float(ungated[(dom[0] + own_dom) % 12]), float(ungated[(dom[0] + own_sub) % 12])
+    if sub_note >= FIFTH_NOTE_PRESENT * top and dom_note <= FIFTH_NOTE_ABSENT * top:
+        return sub
+    if dom_note >= FIFTH_NOTE_PRESENT * top and sub_note <= FIFTH_NOTE_ABSENT * top:
+        return dom
+    return k1
+
+
+def top3_with_confidence(scores, agree, winner):
+    ranked = [(winner, scores[winner])] + [kv for kv in sorted(scores.items(), key=lambda kv: -kv[1]) if kv[0] != winner]
     r1, r2 = ranked[0][1], ranked[1][1]
     margin = (r1 - r2) / max(r1, 1e-6)
-    conf1 = 0.65 + 0.25 * agree + (0.08 if margin >= 0.20 else 0.0)
+    conf1 = 0.65 + 0.25 * agree + (0.08 if margin >= DECISIVE_MARGIN else 0.0)
     if ranked[0][0][1] == 'major':
         conf1 = min(conf1, 0.85)
     if r1 < 0.5 or agree < 0.4:
@@ -249,14 +259,13 @@ def hpcp_from_peaks(peaks, reference):
     return np.array([hpcp(f, w) for f, _m, w in peaks])
 
 
-def hpcp_to_pcp12(avg):
-    """essentia streaming Key post-processing: normalise, gate, detuning shift, fold 36 -> 12,
-    rotate so bin 0 = C (essentia HPCP bin 0 = A)."""
+def hpcp_to_pcp12(avg, gated=True):
     import numpy as np
     p = avg / (avg.max() + 1e-12)
-    p[p < PCP_THRESHOLD] = 0.0
+    if gated:
+        p[p < PCP_THRESHOLD] = 0.0
     res = HPCP_SIZE // 12
-    i = int(np.argmax(p)) % res                       # put the global peak on a semitone bin
+    i = int(np.argmax(p)) % res
     p = np.roll(p, -i) if i <= res // 2 else np.roll(p, res - i)
     p12 = np.array([np.take(p, range(k * res - res // 2, k * res - res // 2 + res), mode='wrap').sum()
                     for k in range(12)])
@@ -279,24 +288,24 @@ def keys_from_hpcp(H):
 
 
 def _keys_and_pcp(H):
-    """keys_from_hpcp plus the whole-window 12-bin profile (bin 0 = C) the key came from."""
     import numpy as np
     if len(H) == 0 or H.max() == 0:
         return list(NO_KEYS), np.zeros(12)
-    pcp = hpcp_to_pcp12(H.mean(axis=0))
+    avg = H.mean(axis=0)
+    pcp = hpcp_to_pcp12(avg)
     scores = key_scores(pcp, BGATE)
-    winner = max(scores, key=scores.get)
-    # segment agreement over 10 s windows (a partial last window counts if >= half a window)
+    winner = audio_key_winner(scores, hpcp_to_pcp12(avg, gated=False))
     fr = int(SEGMENT_SECS * KEY_SR / HOP)
     wins = []
     for i in range(0, len(H), fr):
         seg = H[i:i + fr]
         if len(seg) < fr // 2 and wins:
             break
-        s = key_scores(hpcp_to_pcp12(seg.mean(axis=0)), BGATE)
-        wins.append(max(s, key=s.get) == winner)
+        seg_avg = seg.mean(axis=0)
+        s = key_scores(hpcp_to_pcp12(seg_avg), BGATE)
+        wins.append(audio_key_winner(s, hpcp_to_pcp12(seg_avg, gated=False)) == winner)
     agree = float(np.mean(wins)) if wins else 1.0
-    return top3_with_confidence(scores, agree), pcp
+    return top3_with_confidence(scores, agree, winner), pcp
 
 
 TUNING_RETUNE_CENTS = 5   # |tuning| at or above which the key's HPCP is rebuilt at the track's A

@@ -199,7 +199,6 @@ MidiAnalysis analyze_midi(const uint8_t *data, size_t n) {
         normalise(pcp);
         const KeyScores scores = key_scores_f64(pcp);
         const int win = key_winner(scores);
-        // agreement over four equal slices of the piece, like the audio path's 10 s windows
         int64_t end = p.notes[0].end;
         for (const Note &note : p.notes) end = std::max(end, note.end);
         size_t wins = 0, count = 0;
@@ -214,7 +213,7 @@ MidiAnalysis analyze_midi(const uint8_t *data, size_t n) {
                 count++;
             }
         }
-        key_top3(scores, count ? (double)wins / (double)count : 1.0, out.keys);
+        key_top3(scores, win, count ? (double)wins / (double)count : 1.0, out.keys);
     }
     out.bpm = np::py_round(exact, 1);
     out.bpm_exact = np::py_round(exact, 2);
