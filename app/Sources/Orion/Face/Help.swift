@@ -369,7 +369,7 @@ struct HelpCard: View {
         }
         .padding(.horizontal, Theme.S.s + 2).padding(.vertical, Theme.S.s)
         .frame(width: width, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.R.well).fill(Theme.hex(0x15100a)))   // opaque: nothing ghosts through
+        .background(RoundedRectangle(cornerRadius: Theme.R.well).fill(palette.cardFill))
         .overlay(RoundedRectangle(cornerRadius: Theme.R.well).stroke(palette.a3, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.5), radius: 6, y: 2)
     }
