@@ -112,6 +112,7 @@ struct LiveSession {
     /// What the audio says right now (it keeps following while Hold is on).
     private(set) var current: LiveState = .off
     private var frozen: Result?
+    private var steady = TempoSteady()
 
     var state: LiveState { frozen.map { current.isActive ? .reading($0) : .held($0) } ?? current }
     var heldNote: String? {
@@ -126,6 +127,7 @@ struct LiveSession {
 
     mutating func begin(why: String, releasingHold: Bool = false) {
         song += 1; songWhy = why
+        steady.reset()
         current = .listening
         if releasingHold { frozen = nil }
     }
@@ -158,7 +160,8 @@ struct LiveSession {
             begin(why: b.reason == .title ? "player title changed" : "audio boundary")
         case .error(let m):
             fail(m)
-        case .reading(let r):
+        case .reading(var r):
+            r.bpmSteady = steady.feed(r.bpmExact)
             current = .reading(r)
         }
     }

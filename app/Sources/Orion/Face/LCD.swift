@@ -153,7 +153,7 @@ struct ResultSide: View {
             }
             .frame(height: Theme.H.sm)
             Button(action: { options.onCycleTempo?() }) {
-                BPMNumber(text: bpm, whole: Theme.T.keySize, fraction: Theme.T.titleSize)
+                BPMNumber(text: bpm, whole: Theme.T.keySize, fraction: Theme.T.titleSize, reserveFraction: options.live != nil)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())

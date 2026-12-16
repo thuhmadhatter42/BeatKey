@@ -55,7 +55,7 @@ extension Result {
     /// exports is `keyInUse`, nothing else.
     func respelled(choice: KeyChoice?) -> Result {
         Result(file: file, name: name, bpm: bpm, keys: keys.map { (KeyChoice.autoTuneName($0.0), $0.1) },
-               readError: readError, bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma,
+               readError: readError, bpmExact: bpmExact, bpmSteady: bpmSteady, tuningCents: tuningCents, chroma: chroma,
                pin: ManualKey.of(choice, raw: self), tagged: tagged)
     }
 
