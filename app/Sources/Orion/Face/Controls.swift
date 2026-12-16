@@ -232,7 +232,7 @@ private struct CapBody<Label: View>: View {
                          blur: pressed ? 4 : 0, y: pressed ? 2 : 1)
             .ring(radius: r, spread: SSLCapStyle.ring, Theme.black)
             .background(shape.fill(Color.black.opacity(0.5)).padding(-SSLCapStyle.ring).offset(y: 2).blur(radius: 1.5))
-            .paletteGlow(radius: 5, opacity: 0.3, palette, active: style.lit)
+            .background(shape.fill(Theme.black).paletteGlow(radius: 5, opacity: 0.3, palette, active: style.lit))
             .contentShape(shape)
             .onHover { hover = $0 }
             .animation(Theme.Motion.hover, value: hover)

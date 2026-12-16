@@ -350,24 +350,10 @@ extension View {
     func lineBox(_ size: CGFloat, _ lh: CGFloat) -> some View {
         fixedSize().frame(height: size * lh)
     }
-
-    /// The lit reading's glow (`0 0 6px amber-glow, 0 0 16px rgba(amber,.4)`), drawn by the house glow
-    /// module (House/Glow.swift: its two constants set the strength) in the palette's colour.
-    /// High Contrast: crisp edges, no halo.
-    func amberGlow() -> some View { modifier(AmberGlow()) }
-}
-
-private struct AmberGlow: ViewModifier {
-    @Environment(\.palette) private var palette
-
-    func body(content: Content) -> some View {
-        content.paletteGlow(HouseGlow.Full.litText, palette)
-    }
 }
 
 extension Text {
-    /// A section head / label on the LCD: T.label (11 Bold, +0.08em) in A2. No glow: the glow is
-    /// kept for the reading (BPM, key, the lit wheel section).
+    /// A section head / label on the LCD: T.label (11 Bold, +0.08em) in A2.
     static func cap(_ s: String, _ palette: Palette) -> Text {
         Text(s).labelStyle().foregroundColor(palette.a2)
     }

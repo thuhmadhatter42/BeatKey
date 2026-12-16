@@ -582,8 +582,6 @@ struct Dial: View {
             Text(k).font(Theme.face(keySize))
                 .foregroundColor(key == nil ? palette.a4 : manual ? palette.manualWhite : palette.a1)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .modifier(PocketGlow(on: key != nil && !manual))
-                .paletteGlow(HouseGlow.Full.litText, palette, active: manual, color: palette.manualWhite)
         }
         if manual {
             ZStack {
@@ -591,7 +589,6 @@ struct Dial: View {
                 Image(systemName: ManualLook.resetSymbol)
                     .font(.system(size: keySize * 0.7, weight: .bold))
                     .foregroundColor(palette.manualWhite)
-                    .paletteGlow(HouseGlow.Full.led, palette, color: palette.manualWhite)
                     .opacity(resetting ? 1 : 0)
             }
             .animation(Theme.Motion.hover, value: resetting)
@@ -622,7 +619,7 @@ struct BPMNumber: View {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Crossfade(p.whole, alignment: .trailing) { w in
                         Text(w).font(Theme.face(whole).monospacedDigit()).tracking(whole * 0.02)
-                            .foregroundColor(palette.a1).amberGlow()
+                            .foregroundColor(palette.a1)
                     }
                     if let f = p.fraction {
                         Crossfade(f, alignment: .leading) { f in
@@ -1028,9 +1025,3 @@ private struct MeterSegments: View {
     }
 }
 
-struct PocketGlow: ViewModifier {
-    let on: Bool
-    func body(content: Content) -> some View {
-        if on { content.amberGlow() } else { content }
-    }
-}
