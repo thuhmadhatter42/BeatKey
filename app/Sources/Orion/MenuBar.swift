@@ -85,7 +85,7 @@ struct MenuBarReadout: Equatable {
 /// the pocket faceplate (an NSPopover holding PocketView); a right-click or Control-click opens
 /// the short menu (listen, new song, hold, analyze, window, settings, quit). QUIT lives only here
 /// and in the app menu: the pocket has no QUIT of its own (option C, J 2026-11-22).
-final class StatusItemController: NSObject, NSMenuDelegate {
+final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
     static let shared = StatusItemController()
 
     private var item: NSStatusItem?
@@ -158,6 +158,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let host = NSHostingController(rootView: root)
         popover.contentViewController = host
         popover.behavior = .transient
+        popover.delegate = self
         popover.animates = false
         popover.appearance = NSAppearance(named: .darkAqua)
         popover.contentSize = host.view.fittingSize
@@ -169,7 +170,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         readout = r
         guard let button = item?.button else { return }
         // The key (gold = no reading, white = Manual Key Selection, else the lamp's colour) sits
-        // AFTER the reading, and the item is one fixed width, so nothing in the menu bar shifts.
+        // AFTER the reading, and the item is as wide as its content (frozen while the popover is open).
         button.image = MenuBarImage.make(r.lamp, manual: r.manual, palette: palette)
         button.imagePosition = .imageTrailing
         button.alignment = .center
@@ -179,10 +180,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             .font: font,
             .foregroundColor: quiet ? NSColor.secondaryLabelColor : NSColor.labelColor,
         ])
-        // ONE width in every state (idle, "…", analyzing, a reading): the item never changes size,
-        // so the popover hanging under it never slides.
-        let w = StatusItemController.fixedWidth(font: font)
-        if item?.length != w { item?.length = w }
         button.setAccessibilityLabel(r.accessibilityLabel)
         button.toolTip = r.detail
         if let f = button.window?.frame, f != lastItemFrame {
@@ -199,10 +196,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             : "menu-bar item: manual off; showing \(r.text ?? "-") with the \(r.lamp?.spoken ?? "no") lamp"
     }
 
-    /// Wide enough for the longest reading ("G#m 188.8" + the key), so the item never resizes.
-    static func fixedWidth(font: NSFont) -> CGFloat {
-        let text = ("⏸ G#m 888.8 " as NSString).size(withAttributes: [.font: font]).width
-        return (text + MenuBarImage.size(height: 12).width + 6).rounded(.up)
+    func popoverDidClose(_ notification: Notification) {
+        item?.length = NSStatusItem.variableLength
     }
 
     // MARK: click = popover, right-click = menu
@@ -225,6 +220,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         guard let button = item?.button else { return }
         if popover.isShown { popover.performClose(nil); return }
         extras.refresh(live: live)
+        item?.length = button.frame.width
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
         popover.contentViewController?.view.window?.makeKey()

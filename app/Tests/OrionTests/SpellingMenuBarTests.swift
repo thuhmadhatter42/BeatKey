@@ -205,7 +205,7 @@ final class SpellingMenuBarTests: XCTestCase {
         for dark in [true, false] {
             let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
             let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
-            let rowH: CGFloat = 24, width = StatusItemController.fixedWidth(font: font) + 150
+            let rowH: CGFloat = 24, width: CGFloat = 240
             let size = NSSize(width: width, height: rowH * CGFloat(rows.count))
             let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
                                        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -227,7 +227,7 @@ final class SpellingMenuBarTests: XCTestCase {
                     img.draw(in: NSRect(x: 8 + text.size().width, y: y + 6, width: img.size.width, height: img.size.height))
                     NSAttributedString(string: row.0, attributes: [.font: NSFont.systemFont(ofSize: 10),
                                                                     .foregroundColor: ink.withAlphaComponent(0.6)])
-                        .draw(at: NSPoint(x: StatusItemController.fixedWidth(font: font) + 20, y: y + 6))
+                        .draw(at: NSPoint(x: 110, y: y + 6))
                 }
             }
             NSGraphicsContext.restoreGraphicsState()
