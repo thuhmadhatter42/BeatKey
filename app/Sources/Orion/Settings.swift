@@ -9,43 +9,59 @@ struct SettingsView: View {
     @ObservedObject var rename: RenameSettings
     @ObservedObject private var help = HelpSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
-    /// Read before the first draw: a popup whose current choice isn't in its list draws blank.
     @State private var devices: [InputDevice] = InputDevice.all()
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
-        Form {
-            Section(header: Text("Display").font(.headline)) {
-                Toggle("Advanced Mode", isOn: $display.advanced).helpTip(HelpText.advanced)
-                Toggle("High Contrast Readout", isOn: $display.highContrast).helpTip(HelpText.settingsHighContrast)
+        VStack(alignment: .leading, spacing: Theme.S.xl) {
+            SettingsGroup("Display") {
+                SettingsRow("Advanced Mode") {
+                    Toggle("", isOn: $display.advanced).labelsHidden().toggleStyle(PaletteToggleStyle())
+                }
+                .helpTip(HelpText.advanced)
+                SettingsRow("High Contrast Readout") {
+                    Toggle("", isOn: $display.highContrast).labelsHidden().toggleStyle(PaletteToggleStyle())
+                }
+                .helpTip(HelpText.settingsHighContrast)
             }
-            Divider().padding(.vertical, 6)
-            Section(header: Text("Listen").font(.headline)) {
-                Picker("Listen to", selection: deviceBinding) {
-                    if LiveSource.systemAvailable { Text("System Audio").tag("system") }
-                    Text("Default Input").tag("default")
-                    ForEach(devices) { d in Text(d.name).tag("uid:\(d.uid)") }
-                    // the saved device is not connected: shown as missing (Listen refuses it), never as another source
-                    if case .input(let uid?, _) = live.source, savedDeviceMissing {
-                        Text(LiveSettings.name(of: live.source, devices: devices)).tag("uid:\(uid)")
-                    }
-                    // chosen with Add App in the Listen menu; shown here so the picker isn't blank
-                    if case .app(let id) = live.source {
-                        Text(LiveSettings.name(of: live.source, devices: [])).tag("app:\(id)")
+            SettingsGroup("Listen") {
+                SettingsRow("Listen to") {
+                    SettingsMenu(current: LiveSettings.name(of: live.source, devices: devices)) {
+                        Picker("", selection: deviceBinding) {
+                            if LiveSource.systemAvailable { Text("System Audio").tag("system") }
+                            Text("Default Input").tag("default")
+                            ForEach(devices) { d in Text(d.name).tag("uid:\(d.uid)") }
+                            if case .input(let uid?, _) = live.source, savedDeviceMissing {
+                                Text(LiveSettings.name(of: live.source, devices: devices)).tag("uid:\(uid)")
+                            }
+                            if case .app(let id) = live.source {
+                                Text(LiveSettings.name(of: live.source, devices: [])).tag("app:\(id)")
+                            }
+                        }
                     }
                 }
                 .helpTip(HelpText.settingsListenTo)
                 if case .input(let uid, _) = live.source, !savedDeviceMissing {
                     let count = uid.flatMap { u in devices.first { $0.uid == u }?.channels } ?? 2
                     if count > 1 {
-                        Picker("Channel", selection: channelBinding) {
-                            Text("All channels").tag(0)
-                            ForEach(1...count, id: \.self) { Text("Channel \($0)").tag($0) }
+                        SettingsRow("Channel") {
+                            SettingsMenu(current: channelBinding.wrappedValue == 0 ? "All channels" : "Channel \(channelBinding.wrappedValue)") {
+                                Picker("", selection: channelBinding) {
+                                    Text("All channels").tag(0)
+                                    ForEach(1...count, id: \.self) { Text("Channel \($0)").tag($0) }
+                                }
+                            }
                         }
                         .helpTip(HelpText.settingsChannel)
                     }
                 }
-                Picker("Start over after", selection: $live.gap) {
-                    ForEach(LiveSettings.gaps, id: \.self) { Text("\(Int($0)) s of silence").tag($0) }
+                SettingsRow("Start over after") {
+                    SettingsMenu(current: "\(Int(live.gap)) s of silence") {
+                        Picker("", selection: $live.gap) {
+                            ForEach(LiveSettings.gaps, id: \.self) { Text("\(Int($0)) s of silence").tag($0) }
+                        }
+                    }
                 }
                 .helpTip(HelpText.settingsStartOver)
             }
@@ -53,51 +69,70 @@ struct SettingsView: View {
                 devices = InputDevice.all()
                 logFallback()
             }
-            Divider().padding(.vertical, 6)
-            Section(header: Text("Download").font(.headline)) {
-                Picker("Format", selection: Binding(
-                    get: { downloadFormat.format }, set: { downloadFormat.set($0, from: "Settings") })) {
-                    ForEach(DownloadFormat.allCases, id: \.self) { Text($0.menuTitle).tag($0) }
-                }
-                .helpTip(HelpText.settingsDownloadFormat)
-            }
-            Divider().padding(.vertical, 6)
-            Section(header: Text("File names").font(.headline)) {
-                Picker("Add key + BPM", selection: Binding(
-                    get: { rename.choice }, set: { rename.set($0, from: "Settings") })) {
-                    Text("Ask me each time").tag(RenameChoice.ask)
-                    Text("Always").tag(RenameChoice.always)
-                    Text("Never").tag(RenameChoice.never)
-                }
-                .helpTip(HelpText.settingsRename)
-            }
-            Divider().padding(.vertical, 6)
-            Section(header: Text("General").font(.headline)) {
-                Toggle("Open at Login", isOn: Binding(get: { loginItem.enabled }, set: { loginItem.set($0) }))
-                    .helpTip(HelpText.settingsOpenAtLogin)
-                if let m = loginItem.message {
-                    HStack {
-                        Text(m).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
-                        if loginItem.canOpenSystemSettings {
-                            Button("Open System Settings") { loginItem.openSystemSettings() }
+            SettingsGroup("Download") {
+                SettingsRow("Format") {
+                    SettingsMenu(current: downloadFormat.format.menuTitle) {
+                        Picker("", selection: Binding(
+                            get: { downloadFormat.format }, set: { downloadFormat.set($0, from: "Settings") })) {
+                            ForEach(DownloadFormat.allCases, id: \.self) { Text($0.menuTitle).tag($0) }
                         }
                     }
                 }
+                .helpTip(HelpText.settingsDownloadFormat)
+            }
+            SettingsGroup("File names") {
+                SettingsRow("Add key + BPM") {
+                    SettingsMenu(current: Self.title(of: rename.choice)) {
+                        Picker("", selection: Binding(
+                            get: { rename.choice }, set: { rename.set($0, from: "Settings") })) {
+                            Text("Ask me each time").tag(RenameChoice.ask)
+                            Text("Always").tag(RenameChoice.always)
+                            Text("Never").tag(RenameChoice.never)
+                        }
+                    }
+                }
+                .helpTip(HelpText.settingsRename)
+            }
+            SettingsGroup("General") {
+                SettingsRow("Open at Login") {
+                    Toggle("", isOn: Binding(get: { loginItem.enabled }, set: { loginItem.set($0) }))
+                        .labelsHidden().toggleStyle(PaletteToggleStyle())
+                }
+                .helpTip(HelpText.settingsOpenAtLogin)
+                if let m = loginItem.message {
+                    HStack(spacing: Theme.S.s) {
+                        Text(m).font(Theme.T.note).foregroundColor(palette.a2).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        if loginItem.canOpenSystemSettings {
+                            SettingsButton("Open System Settings") { loginItem.openSystemSettings() }
+                        }
+                    }
+                    .padding(.horizontal, Theme.S.m).padding(.vertical, Theme.S.s)
+                }
             }
             .onAppear { loginItem.refresh() }
-            Divider().padding(.vertical, 6)
-            Section(header: Text("Shortcuts").font(.headline)) {
-                // ONE list: Quick Keys (⇧⌃K) holds every shortcut, the system-wide ones included.
-                Button("Open Quick Keys (\(QuickKeys.tipDisplay(QuickKeys.quickKeysID)))") { QuickKeys.openFromElsewhere() }
-                    .helpTip(HelpText.settingsShortcuts)
+            SettingsGroup("Shortcuts") {
+                SettingsRow("Quick Keys") {
+                    SettingsButton("Open (\(QuickKeys.tipDisplay(QuickKeys.quickKeysID)))") { QuickKeys.openFromElsewhere() }
+                }
+                .helpTip(HelpText.settingsShortcuts)
             }
         }
-        .padding(20)
+        .padding(Theme.S.xl)
         .frame(width: 460)
-        // Help Mode explains these controls too (the amber card, drawn above the form)
-        .environment(\.palette, Palette(accent: AccentSettings.shared.effective, highContrast: display.highContrast))
+        .background(Theme.plateBody)
+        .environment(\.colorScheme, .dark)
+        .tint(palette.a1)
         .environment(\.helpMode, help.isOn)
         .helpTipLayer()
+    }
+
+    private static func title(of choice: RenameChoice) -> String {
+        switch choice {
+        case .ask: return "Ask me each time"
+        case .always: return "Always"
+        case .never: return "Never"
+        }
     }
 
     /// The saved device isn't in the list (unplugged, renamed, lookup failed): Listen refuses it
@@ -217,5 +252,110 @@ enum SettingsOpener {
               let i = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command })
         else { NSSound.beep(); return }
         appMenu.performActionForItem(at: i)
+    }
+}
+
+struct SettingsGroup<Content: View>: View {
+    @Environment(\.palette) private var palette
+    let title: String
+    let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.S.s) {
+            Text(title.uppercased()).captionStyle().foregroundColor(palette.a2)
+                .padding(.horizontal, Theme.S.xs)
+            VStack(spacing: 0) { content }
+                .background(RoundedRectangle(cornerRadius: Theme.R.well).fill(Theme.black.opacity(0.35)))
+                .overlay(RoundedRectangle(cornerRadius: Theme.R.well).stroke(palette.a4, lineWidth: 1))
+        }
+    }
+}
+
+struct SettingsRow<Trailing: View>: View {
+    @Environment(\.palette) private var palette
+    let title: String
+    let trailing: Trailing
+
+    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.S.m) {
+            Text(title).font(Theme.T.body).foregroundColor(Theme.textHi)
+            Spacer(minLength: Theme.S.m)
+            trailing
+        }
+        .padding(.horizontal, Theme.S.m)
+        .frame(minHeight: Theme.H.lg + Theme.S.s)
+        .overlay(alignment: .bottom) { Rectangle().fill(palette.a5).frame(height: 1) }
+    }
+}
+
+struct SettingsMenu<Items: View>: View {
+    @Environment(\.palette) private var palette
+    let current: String
+    let items: Items
+
+    init(current: String, @ViewBuilder items: () -> Items) {
+        self.current = current
+        self.items = items()
+    }
+
+    var body: some View {
+        Menu {
+            items
+        } label: {
+            HStack(spacing: Theme.S.xs) {
+                Text(current).font(Theme.T.value).foregroundColor(palette.a1).lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundColor(palette.a2)
+            }
+        }
+        .menuStyle(BorderlessButtonMenuStyle(showsMenuIndicator: false))
+        .fixedSize()
+    }
+}
+
+struct SettingsButton: View {
+    @Environment(\.palette) private var palette
+    let title: String
+    let action: () -> Void
+
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(Theme.T.value).foregroundColor(palette.a1)
+                .padding(.horizontal, Theme.S.m).frame(height: Theme.H.sm + Theme.S.xs)
+                .background(RoundedRectangle(cornerRadius: Theme.R.key).fill(palette.a5))
+                .overlay(RoundedRectangle(cornerRadius: Theme.R.key).stroke(palette.a4, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct PaletteToggleStyle: ToggleStyle {
+    @Environment(\.palette) private var palette
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                Capsule().fill(configuration.isOn ? palette.a1 : Theme.black.opacity(0.5))
+                    .overlay(Capsule().stroke(configuration.isOn ? palette.a1 : palette.a4, lineWidth: 1))
+                Circle().fill(configuration.isOn ? palette.ink : palette.a3).padding(3)
+            }
+            .frame(width: 40, height: 22)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(configuration.isOn ? "on" : "off")
     }
 }

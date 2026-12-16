@@ -138,6 +138,7 @@ struct OrionApp: App {
         }
         Settings {
             SettingsView(loginItem: loginItem, live: live.settings, display: display, rename: rename)
+                .paletteRoot(display: display)
         }
     }
 

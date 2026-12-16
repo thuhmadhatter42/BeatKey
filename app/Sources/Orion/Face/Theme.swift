@@ -268,6 +268,8 @@ struct Palette: Equatable {
         Theme.rgb(accent.r, accent.g, accent.b, (highContrast ? Theme.A.highContrastAlphas : Theme.A.alphas)[i])
     }
 
+    var cardFill: Color { Theme.rgb(12 + accent.r * 0.08, 12 + accent.g * 0.08, 14 + accent.b * 0.08) }
+
     /// The white of every white button: pure white leaned toward the display colour by the one
     /// amount `CapWhite.tint` (J 2026-11-19). High Contrast: pure white.
     var capWhite: Color { Theme.rgb(capRGB.0, capRGB.1, capRGB.2) }
