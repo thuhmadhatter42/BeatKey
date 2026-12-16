@@ -4,16 +4,19 @@ enum ToolsPrompt {
     static let title = "Download from links?"
     static let getIt = "Get It"
     static let notNow = "Not Now"
+    static let ownership = "Only download audio you own or have permission to use."
 
     static func text(_ missing: [DownloadTool]) -> String {
+        let what: String
         switch Set(missing) {
         case [.deno]:
-            return "\(Brand.name) now needs the free Deno runtime that yt-dlp runs on to download from links. Get it from its GitHub page?"
+            what = "\(Brand.name) now needs the free Deno runtime that yt-dlp runs on to download from links. Get it from its GitHub page?"
         case [.ytdlp, .deno]:
-            return "\(Brand.name) uses the free yt-dlp tool, and the Deno runtime it runs on, to download from links. Get them from their GitHub pages?"
+            what = "\(Brand.name) uses the free yt-dlp tool, and the Deno runtime it runs on, to download from links. Get them from their GitHub pages?"
         default:
-            return "\(Brand.name) uses the free yt-dlp tool to download from links. Get it from its GitHub page?"
+            what = "\(Brand.name) uses the free yt-dlp tool to download from links. Get it from its GitHub page?"
         }
+        return what + " " + ownership
     }
 
     static func ask(_ missing: [DownloadTool]) -> Bool {

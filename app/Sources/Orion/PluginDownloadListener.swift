@@ -243,7 +243,7 @@ final class PluginDownloadListener {
             if stale { dropLogin() }
             if !stale, !run.usedLogin, savedLogin() != nil {
                 AppLog.log("plug-in download: \(reason) needs a login; retrying with the saved one")
-                progress(run, "Retrying with your YouTube login.")
+                progress(run, "Retrying with your login.")
                 download(run, useLogin: true)
                 return
             }

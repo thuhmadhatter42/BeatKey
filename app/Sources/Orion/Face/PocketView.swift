@@ -118,21 +118,21 @@ struct DownloadCap: View {
         }
         .buttonStyle(SSLCapStyle(ready: state.downloadLit || state.clipboardReady || (login && !state.busy), padding: Theme.S.xs))
         .nativeHelp(help)
-        .accessibility(label: Text(login ? "Log in to YouTube" : state.fieldEmpty ? "Paste and download" : "Download"))
+        .accessibility(label: Text(login ? "Log in" : state.fieldEmpty ? "Paste and download" : "Download"))
         .accessibility(hint: Text(hint))
         .helpTip(login ? HelpText.login : HelpText.download)
     }
 
     private var help: String {
-        if state.needsLogin { return "Log in to YouTube" }
+        if state.needsLogin { return "Log in" }
         if !state.fieldEmpty { return "Download the link as \(state.downloadFormat.spoken) and read its BPM and key" }
         if let link = state.clipboardLink { return "Paste \(PocketText.shortLink(link)) and download it" }
-        return "Copy a YouTube link, or type one in the field"
+        return "Copy a link, or type one in the field"
     }
     private var hint: String {
-        if state.needsLogin { return "Opens the YouTube login" }
+        if state.needsLogin { return "Opens the login" }
         if !state.fieldEmpty { return "Downloads the link as \(state.downloadFormat.spoken) into Downloads and reads its BPM and key" }
-        return state.clipboardLink == nil ? "Copy a YouTube link first"
+        return state.clipboardLink == nil ? "Copy a link first"
                                           : "Pastes the link on the clipboard, downloads it and reads its BPM and key"
     }
 }

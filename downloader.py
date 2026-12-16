@@ -128,8 +128,8 @@ PRIVATE_MESSAGE = "That video is private and cannot be downloaded."
 UNAVAILABLE_MESSAGE = "That video is unavailable or has been removed."
 REGION_MESSAGE = "That video is not available in your country."
 INVALID_URL_MESSAGE = "That doesn't look like a valid URL — paste a full https:// link."
-BLOCKED_MESSAGE = "YouTube blocked this download. Try Beat Key › Run Doctor."
-LOGIN_HINT_MESSAGE = "YouTube is blocking the download. Open YouTube in Firefox, sign in, then retry."
+BLOCKED_MESSAGE = "The site blocked this download. Try Beat Key › Run Doctor."
+LOGIN_HINT_MESSAGE = "The site is blocking the download. Open it in Firefox, sign in, then retry."
 
 
 def explain_error(lines, url=""):
@@ -138,7 +138,7 @@ def explain_error(lines, url=""):
         return PRIVATE_MESSAGE
     if "sign in to confirm your age" in text or "age-restricted" in text \
             or "inappropriate for some users" in text:
-        return "That video is age-restricted. Open YouTube in Firefox and sign in, then retry."
+        return "That video is age-restricted. Open the site in Firefox and sign in, then retry."
     if "not a bot" in text:
         return LOGIN_HINT_MESSAGE
     if "copyright" in text:
@@ -147,7 +147,7 @@ def explain_error(lines, url=""):
             or "not available from your location" in text:
         return REGION_MESSAGE
     if "try again later" in text and "rate-limited" in text:
-        return "YouTube is limiting downloads from this Mac. Wait an hour, then try again."
+        return "The site is limiting downloads from this Mac. Wait an hour, then try again."
     # YouTube served no audio: its JS challenge went unsolved (no JS runtime, or a stale solver)
     # or it held the formats back. "Requested format is not available" used to fall into the
     # "unavailable" branch below and blame the link.

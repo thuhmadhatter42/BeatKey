@@ -37,8 +37,8 @@ enum Faceplate {
         }
     }
 
-    static let loginCapLabel = "LOG IN TO YOUTUBE"
-    static let loginNextLine = "LOG IN TO YOUTUBE ONCE TO DOWNLOAD IT"
+    static let loginCapLabel = "LOG IN"
+    static let loginNextLine = "LOG IN ONCE TO DOWNLOAD IT"
     static let cantDownloadLine = "\(Brand.wordmark) CAN'T DOWNLOAD IT"
 
     static func loginLines(_ p: LoginPrompt, inApp: Bool = FaceLogin.inApp) -> (String, String) {
@@ -46,7 +46,7 @@ enum Faceplate {
         switch p.reason {
         case "age": first = "THIS VIDEO IS AGE-RESTRICTED"
         case "members": first = "THIS VIDEO IS FOR MEMBERS"
-        default: first = "YOUTUBE WANTS A LOGIN"
+        default: first = "THE SITE WANTS A LOGIN"
         }
         return (first, inApp ? loginNextLine : cantDownloadLine)
     }
@@ -78,7 +78,7 @@ enum Faceplate {
     }
 
     static let idleTitle = "Drop a beat"
-    static let idleHint = "or paste a YouTube link, open a file or listen"
+    static let idleHint = "or paste a link, open a file or listen"
     static let idleLabel = "No reading yet. Paste a link, analyze a file or listen."
 
     static func isPermissionError(_ message: String) -> Bool {

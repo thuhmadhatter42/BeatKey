@@ -189,17 +189,17 @@ struct Downloader {
 
     /// The LCD's words for each login reason (the Engine's login prompt carries them).
     static let loginMessages = [
-        "age": "This video is age-restricted. A YouTube login is needed.",
-        "bot": "YouTube wants a login before it will serve this video.",
-        "members": "This video is for channel members. A YouTube login is needed.",
+        "age": "This video is age-restricted. A login is needed.",
+        "bot": "The site wants a login before it will serve this video.",
+        "members": "This video is for channel members. A login is needed.",
     ]
 
     static let privateMessage = "That video is private and cannot be downloaded."
     static let unavailableMessage = "That video is unavailable or has been removed."
     static let regionMessage = "That video is not available in your country."
     static let invalidURLMessage = "That doesn't look like a valid URL — paste a full https:// link."
-    static let blockedMessage = "YouTube blocked this download. Try Beat Key › Run Doctor."
-    static let loginHintMessage = "YouTube is blocking the download. Open YouTube in Firefox, sign in, then retry."
+    static let blockedMessage = "The site blocked this download. Try Beat Key › Run Doctor."
+    static let loginHintMessage = "The site is blocking the download. Open it in Firefox, sign in, then retry."
     static let timeoutMessage = "Download timed out."
     static let unknownMessage = "Download failed for an unknown reason."
 
@@ -209,13 +209,13 @@ struct Downloader {
         func has(_ s: String...) -> Bool { s.contains { t.contains($0) } }
         if has("private video") { return privateMessage }
         if has("sign in to confirm your age", "age-restricted", "inappropriate for some users") {
-            return "That video is age-restricted. Open YouTube in Firefox and sign in, then retry."
+            return "That video is age-restricted. Open the site in Firefox and sign in, then retry."
         }
         if has("not a bot") { return loginHintMessage }
         if has("copyright") { return "This video is blocked due to a copyright claim." }
         if has("not made this video available in your country", "not available from your location") { return regionMessage }
         if t.contains("try again later") && t.contains("rate-limited") {
-            return "YouTube is limiting downloads from this Mac. Wait an hour, then try again."
+            return "The site is limiting downloads from this Mac. Wait an hour, then try again."
         }
         // YouTube served no audio: its JS challenge went unsolved, or it held the formats back
         if has("requested format is not available", "only images are available", "challenge solving failed",

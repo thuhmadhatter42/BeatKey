@@ -6,10 +6,8 @@ DEPS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$DEPS_DIR/.last-ytdlp-upgrade"
 UPGRADE_EVERY_DAYS=7
 
-# yt-dlp, ffmpeg and ffprobe ship inside the repo (vendor/) and run from ./bin.
-# No Homebrew: a brew owned by another Mac user can't install or upgrade anything,
-# and a brew upgrade broke brew's yt-dlp on Studio-E-2 (2026-10-06).
-# vendor/ is tracked; bin/ is not, so yt-dlp can self-update without dirtying git pull.
+# ffmpeg and ffprobe ship inside the repo (vendor/) and run from ./bin; yt-dlp is fetched into ./bin.
+# No Homebrew for those: a brew owned by another Mac user can't install or upgrade anything.
 VENDOR_DIR="$DEPS_DIR/vendor"
 BIN_DIR="$DEPS_DIR/bin"
 export PATH="$BIN_DIR:$PATH"
@@ -30,7 +28,6 @@ unset PYTHONPATH PYTHONHOME
 
 # Every Mac gets the newest build that runs on it. Minimum macOS of each vendored build, measured
 # over every Mach-O inside it with vtool/otool (2026-10-06):
-#   yt-dlp_macos universal         10.15  upstream's stated floor
 #   ffmpeg/ffprobe arm64 9.0.2     12.0   martin-riedl.de; no prebuilt static arm64 build goes lower
 #   ffmpeg/ffprobe arm64 7.1.1     11.0   macos-arm64-legacy, ours: tools/build-old-mac/ffmpeg-arm64.sh
 #                                         (minimal: just what yt-dlp's MP3 extraction + ffprobe use)
@@ -84,13 +81,53 @@ ensure_python() {
 
 runs() { "$BIN_DIR/$1" -version &>/dev/null || "$BIN_DIR/$1" --version &>/dev/null; }
 
-# Copies a bundled tool from vendor/ into bin/. ffmpeg/ffprobe: the zip picked for this Mac.
+YTDLP_RELEASES="https://github.com/yt-dlp/yt-dlp/releases"
+
+fetch_ytdlp() {
+    local tmp rc
+    tmp="$(mktemp -d)" || { echo "❌ yt-dlp: no temp folder." >&2; return 1; }
+    fetch_ytdlp_into "$tmp"; rc=$?
+    rm -rf "$tmp"
+    return $rc
+}
+
+fetch_ytdlp_into() {
+    local tmp="$1" tag want got
+    tag="$(curl -fsSL -o /dev/null -w '%{url_effective}' "$YTDLP_RELEASES/latest" | sed 's|.*/||')"
+    case "$tag" in
+        [0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]*) ;;
+        *) echo "❌ yt-dlp: the latest release page gave no version ('$tag'). Check your connection." >&2; return 1 ;;
+    esac
+    curl -fsSL -o "$tmp/yt-dlp_macos" "$YTDLP_RELEASES/download/$tag/yt-dlp_macos" \
+        && curl -fsSL -o "$tmp/SHA2-256SUMS" "$YTDLP_RELEASES/download/$tag/SHA2-256SUMS" \
+        || { echo "❌ yt-dlp: couldn't download $tag from GitHub." >&2; return 1; }
+    want="$(awk '$2 == "yt-dlp_macos" { print $1 }' "$tmp/SHA2-256SUMS")"
+    got="$(shasum -a 256 "$tmp/yt-dlp_macos" | awk '{ print $1 }')"
+    if [ -z "$want" ] || [ "$want" != "$got" ]; then
+        echo "❌ yt-dlp: checksum mismatch (published '$want', downloaded '$got'). Not installed." >&2
+        return 1
+    fi
+    chmod +x "$tmp/yt-dlp_macos" && mv -f "$tmp/yt-dlp_macos" "$BIN_DIR/yt-dlp"
+}
+
+link_path_ytdlp() {
+    local found
+    found="$(PATH="$(printf '%s' "$PATH" | tr ':' '\n' | /usr/bin/grep -vxF "$BIN_DIR" | paste -sd: -)" command -v yt-dlp)" || return 1
+    ln -sf "$found" "$BIN_DIR/yt-dlp"
+}
+
+install_ytdlp() {
+    fetch_ytdlp || link_path_ytdlp || { echo "❌ yt-dlp isn't installed and couldn't be fetched. Install it from github.com/yt-dlp/yt-dlp and run again." >&2; return 1; }
+    runs yt-dlp || { echo "❌ yt-dlp won't run on this Mac (macOS $MACOS, $CPU)." >&2; return 1; }
+}
+
+# Copies a bundled tool from vendor/ into bin/ (the zip picked for this Mac); yt-dlp is fetched.
 install_tool() {  # $1 = yt-dlp | ffmpeg | ffprobe
     if [ "$1" = yt-dlp ]; then
-        cp -f "$VENDOR_DIR/yt-dlp" "$BIN_DIR/yt-dlp"
-    else
-        unzip -oq "$VENDOR_DIR/macos-$FF_ARCH/$1.zip" -d "$BIN_DIR"
+        install_ytdlp
+        return
     fi
+    unzip -oq "$VENDOR_DIR/macos-$FF_ARCH/$1.zip" -d "$BIN_DIR"
     chmod +x "$BIN_DIR/$1" 2>/dev/null
     runs "$1" || echo "❌ $1 won't run on this Mac (macOS $MACOS, $CPU)."
 }
@@ -115,7 +152,7 @@ ensure_deps() {
     fi
 
     for tool in yt-dlp ffmpeg ffprobe; do
-        runs "$tool" || install_tool "$tool"
+        runs "$tool" || install_tool "$tool" || return 1
     done
 
     ensure_python
@@ -127,8 +164,7 @@ ensure_deps() {
 upgrade_ytdlp() {
     echo "▸ Updating yt-dlp..."
     "$BIN_DIR/yt-dlp" -U >/dev/null 2>&1
-    # An update that no longer runs here (upstream raised its macOS floor) goes back to the bundled one
-    runs yt-dlp || cp -f "$VENDOR_DIR/yt-dlp" "$BIN_DIR/yt-dlp"
+    runs yt-dlp || install_ytdlp
     touch "$STAMP"
 }
 

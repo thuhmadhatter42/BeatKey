@@ -210,7 +210,7 @@ final class LoginWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKHTT
         web.setValue(false, forKey: "drawsBackground")   // the desk color while a page loads
         config.websiteDataStore.httpCookieStore.add(self)
         window.isReleasedWhenClosed = false
-        window.title = "Log In to YouTube"
+        window.title = "Log In"
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(srgbRed: 8 / 255, green: 8 / 255, blue: 10 / 255, alpha: 1)

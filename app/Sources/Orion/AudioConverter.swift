@@ -102,7 +102,7 @@ struct AudioConverter: AudioConverting {
         "Beat Key couldn't convert the download to \(format.spoken). Try MP3, or run Beat Key › Run Doctor."
     }
 
-    static let probeMessage = "Beat Key couldn't read the audio YouTube sent. Try again, or run Beat Key › Run Doctor."
+    static let probeMessage = "Beat Key couldn't read the audio the site sent. Try again, or run Beat Key › Run Doctor."
 
     func probe(_ file: URL) -> AudioSource? {
         let r = runner.run(ffprobe, AudioArgs.probe(file), environment: environment, timeout: 60)

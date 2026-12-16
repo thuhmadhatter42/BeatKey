@@ -1,6 +1,6 @@
 # Beat Key (beatkey)
 
-Download YouTube beats as MP3, WAV, M4A or AIFF (MP3 by default), named with BPM and key.
+Find the BPM and key of any beat, and download audio from a link as MP3, WAV, M4A or AIFF (MP3 by default), named with BPM and key.
 
 **Three keys, not one.** Key finders disagree: run a beat through Key Finder, Mixed In Key and Auto-Key and you can get three different answers, then try all three by ear. Beat Key gives you its top 3 keys up front, each with a confidence percentage, and puts all three in the filename (`Some Beat (140.0 BPM Cm Eb Gm).mp3`). The right key is in those three on 92% of the GiantSteps+ benchmark.
 
@@ -13,10 +13,10 @@ Beat Key is the same tool as a normal Mac app. No Terminal, nothing to install f
 1. Download the Beat Key installer (the `.pkg` file) and double-click it.
 2. Click **Continue** through the installer. If Beat Key is open it asks you to quit it first. Beat Key goes into **Applications** and opens by itself when the installer finishes.
 3. Next time, open **Beat Key** from Applications.
-4. Paste a YouTube link and press Return. The file lands in your Downloads folder with the BPM and key in its name, for example `Some Beat (140.0 BPM Cm Eb Gm).mp3`. The FORMAT chip (and Settings) picks MP3, WAV, M4A or AIFF (0.1.88).
+4. Paste a link and press Return. The file lands in your Downloads folder with the BPM and key in its name, for example `Some Beat (140.0 BPM Cm Eb Gm).mp3`. The FORMAT chip (and Settings) picks MP3, WAV, M4A or AIFF (0.1.88).
 5. To read the BPM and key of a file you already have, drop any number of audio files onto the Beat Key window, menu-bar icon or Dock icon; they queue. The file isn't changed unless you say yes to the rename prompt (see Files below).
 
-If macOS asks whether Beat Key may access your Downloads folder, click **Allow**. Needs macOS 12 or newer, on Apple Silicon or Intel. yt-dlp updates itself weekly, and Beat Key updates itself too (Beat Key > Check for Updates, plus a daily check; Sparkle); there is nothing to maintain. Beat Key is the free product on fourletterrecords.com (download behind a Four Letter Records account). YouTube sign-in is off in 0.1.88: a video that needs a sign-in (for example age-restricted) shows "CAN'T DOWNLOAD IT"; Beat Key never reads your browser or asks for Full Disk Access. (updated → app/Sources/Orion/Face/FaceplateLogic.swift, `cantDownloadLine`; the in-app login window of earlier versions is switched off by `FaceLogin.inApp = false`) Licences for every bundled part are under Beat Key › Licenses and in `THIRD-PARTY-LICENSES.md`.
+If macOS asks whether Beat Key may access your Downloads folder, click **Allow**. Needs macOS 12 or newer, on Apple Silicon or Intel. The first time you paste a link, Beat Key asks before it downloads yt-dlp (and the Deno runtime it needs) from their official GitHub release pages; it ships neither, and keeps them current itself. Beat Key updates itself too (Beat Key > Check for Updates, plus a daily check; Sparkle); there is nothing to maintain. Beat Key is the free product on fourletterrecords.com (download behind a Four Letter Records account). Sign-in is off in 0.1.88: a video that needs a sign-in (for example age-restricted) shows "CAN'T DOWNLOAD IT"; Beat Key never reads your browser or asks for Full Disk Access. (updated → app/Sources/Orion/Face/FaceplateLogic.swift, `cantDownloadLine`; the in-app login window of earlier versions is switched off by `FaceLogin.inApp = false`) Licences for every bundled part are under Beat Key › Licenses and in `THIRD-PARTY-LICENSES.md`.
 
 ### What else Beat Key does
 
@@ -62,9 +62,9 @@ The sections below are for the command-line version.
 
 ## Setup
 
-**Double-click `run.command`.** On first launch it installs anything missing (yt-dlp, ffmpeg and ffprobe ship inside the repo in `vendor/` — no Homebrew, no downloads — and so does the BPM/key analyzer: a standalone Python 3.11 with Essentia, unpacked into `bin/python` on first launch, offline, about a minute) and then starts. `install.command` still exists if you want to install without starting the app.
+**Double-click `run.command`.** On first launch it installs anything missing (ffmpeg, ffprobe and the BPM/key analyzer ship inside the repo in `vendor/` — no Homebrew — and yt-dlp is downloaded from yt-dlp's official GitHub release, checked against its published SHA-256, or taken from your PATH if it is already there. The analyzer is a standalone Python 3.11 with Essentia, unpacked into `bin/python` on first launch, offline, about a minute) and then starts. `install.command` still exists if you want to install without starting the app.
 
-Every launch re-checks that the tools are present (instant, no network). yt-dlp is the only one that goes stale, so it's upgraded once a week, and again automatically if a download fails.
+Every launch re-checks that the tools are present (instant, no network). yt-dlp is the only one that goes stale, so it's upgraded once a week; if it is missing or won't run, the fetch runs again and prints a clear error and stops if it can't get a verified copy.
 
 > **First time opening a `.command` file?** macOS will block it since it wasn't downloaded from the App Store. Just **right-click → Open** the first time, then it'll work normally after that.
 
@@ -72,7 +72,7 @@ Every launch re-checks that the tools are present (instant, no network). yt-dlp 
 
 **Double-click `run.command`** to start.
 
-Paste a YouTube URL when prompted. After each download:
+Paste a link when prompted. Only download audio you own or have permission to use. After each download:
 - Audio is saved as MP3 to `~/Downloads`
 - BPM is detected on the whole track with Essentia's TempoCNN neural net (weights in `models/deeptemp-k16-3.npz`, run in numpy by `tempocnn_np.py`, offline; 87.5% exact-tempo accuracy on the benchmark in `docs/research/` vs 30% for the old librosa method). Same numbers as Essentia's TensorFlow TempoCNN on all 80 bench tracks.
 - Key is detected on the whole track with Essentia's HPCP chroma (36-bin, spectral whitening, detuning correction) scored against Faraldo's EDM `bgate` profiles for all 24 keys — 85.1 MIREX-weighted / 79.5% exact on the GiantSteps+ benchmark in `docs/research/` vs 55.4 / 43.6% for the old librosa Krumhansl method. The top 3 keys are printed with a confidence percentage: the first is from segment agreement + score margin (measured on 39 EDM clips with this exact code: ≥ 85% shown → 85% right, 70–85% → 75%; not a calibrated probability), the other two share what's left. Truth is in the top 3 on 92% of the benchmark.
@@ -80,27 +80,27 @@ Paste a YouTube URL when prompted. After each download:
 - There is one analyzer and no backup method. If Essentia or its tempo model is missing, `bpm.py` prints `The analyzer is incomplete. Run Doctor.` on stderr, exits 2 and prints no BPM (Beat Key shows the same sentence; its Beat Key › Run Doctor checks the install).
 - **The command-line version runs on every Apple Silicon Mac (macOS 11+) and Intel Macs on macOS 10.15+** (the Beat Key app needs macOS 12+). First launch checks the macOS version and chip and installs the build of each tool that runs there; after a macOS update it switches by itself. ffmpeg: arm64 9.0.2 on macOS 12+, our arm64 7.1.1 build on macOS 11 (`tools/build-old-mac/ffmpeg-arm64.sh`), evermeet 7.1.1 on Intel.
 - The file is automatically renamed with BPM and keys included
-- Each successful download is appended to `~/Downloads/(YY-M-D) Youtube DL LINKS.txt` as an `Input URL` / `Downloaded` entry
+- Each successful download is appended to `~/Downloads/(YY-M-D) DL LINKS.txt` as an `Input URL` / `Downloaded` entry
 
 For example, downloads on May 12, 2026 are logged to:
 
 ```text
-~/Downloads/(26-5-12) Youtube DL LINKS.txt
+~/Downloads/(26-5-12) DL LINKS.txt
 ```
 
 The link log looks like this:
 
 ```text
-Input URL: https://www.youtube.com/watch?v=...
+Input URL: https://example.com/watch?v=...
 Downloaded: Some Beat (142.0 BPM Cm Eb Gm).mp3
 
-Input URL: https://www.youtube.com/watch?v=...
+Input URL: https://example.com/watch?v=...
 Downloaded: Another Beat (95.0 BPM Am C Em).mp3
 ```
 
 **Example output:**
 ```
-URL/Beat: https://www.youtube.com/watch?v=...
+URL/Beat: https://example.com/watch?v=...
 Downloading...
 Downloaded: Some Beat (142.0 BPM Cm Eb Gm).mp3
 Key: Cm (90.0%) | Eb (4.1%) | Gm (2.7%)
@@ -117,12 +117,12 @@ Key: Cm (90.0%) | Eb (4.1%) | Gm (2.7%)
 
 Keep pasting URLs or dropping beats until you're done, then press Enter on a blank line or Ctrl+C to quit.
 
-## YouTube Login Requirement (command-line version; the Beat Key app handles this itself, see above)
+## Login requirement (command-line version; the Beat Key app handles this itself, see above)
 
-YouTube now requires a sign-in to download most videos. Before running the tool:
+Some sites now require a sign-in to download most videos. Before running the tool:
 
 1. Open **Chrome**
-2. Go to **youtube.com** and make sure you're logged in
+2. Go to the site and make sure you're logged in
 3. Run the tool — it will pull your cookies from Chrome automatically
 
 This works on both Apple Silicon and Intel Macs.
@@ -135,7 +135,7 @@ This works on both Apple Silicon and Intel Macs.
 | `deps.sh` | Dependency check/install, used by both launchers |
 | `run.command` | Double-click to run |
 | `run.sh` | Main loop — called by run.command |
-| `downloader.py` | Downloads audio from YouTube as MP3 |
+| `downloader.py` | Downloads audio from a link as MP3 |
 | `bpm.py` | Detects BPM and key from an audio file |
 | `dropped.py` | Turns files dragged onto the `URL/Beat:` prompt into paths |
 

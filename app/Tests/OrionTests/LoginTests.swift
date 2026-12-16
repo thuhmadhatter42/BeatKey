@@ -147,10 +147,10 @@ final class LoginTests: XCTestCase {
     // MARK: faceplate copy
 
     func testLcdCopy() {
-        let next = "LOG IN TO YOUTUBE ONCE TO DOWNLOAD IT"
+        let next = "LOG IN ONCE TO DOWNLOAD IT"
         let age = Faceplate.loginLines(LoginPrompt(url: "u", reason: "age"), inApp: true)
         XCTAssertEqual(age.0, "THIS VIDEO IS AGE-RESTRICTED"); XCTAssertEqual(age.1, next)
-        XCTAssertEqual(Faceplate.loginLines(LoginPrompt(url: "u", reason: "bot"), inApp: true).0, "YOUTUBE WANTS A LOGIN")
+        XCTAssertEqual(Faceplate.loginLines(LoginPrompt(url: "u", reason: "bot"), inApp: true).0, "THE SITE WANTS A LOGIN")
         XCTAssertEqual(Faceplate.loginLines(LoginPrompt(url: "u", reason: "members"), inApp: true).0, "THIS VIDEO IS FOR MEMBERS")
         // the fallback: a plain readout
         let off = Faceplate.loginLines(LoginPrompt(url: "u", reason: "age"), inApp: false)

@@ -106,7 +106,7 @@ final class DownloadToolsTests: XCTestCase {
             XCTAssertTrue(ToolsPrompt.text(missing).contains("GitHub"))
         }
         XCTAssertEqual(ToolsPrompt.text([.ytdlp]),
-                       "Beat Key uses the free yt-dlp tool to download from links. Get it from its GitHub page?")
+                       "Beat Key uses the free yt-dlp tool to download from links. Get it from its GitHub page? Only download audio you own or have permission to use.")
     }
 
     func gate(missing: @escaping () -> [DownloadTool], asks: @escaping () -> Bool,

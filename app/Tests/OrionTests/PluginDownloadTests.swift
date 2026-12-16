@@ -329,7 +329,7 @@ final class PluginDownloadTests: XCTestCase {
 
     func testNeedsLoginWithNoSavedLoginSaysWhatToDoAndLogs() {
         let w = Wire(), box = Box()
-        let jobs = FakeJobs([[.stage("downloading"), .needsLogin(reason: "bot", message: "YouTube wants a login before it will serve this video.", stale: false)]])
+        let jobs = FakeJobs([[.stage("downloading"), .needsLogin(reason: "bot", message: "The site wants a login before it will serve this video.", stale: false)]])
         make(jobs, wire: w, box: box).handle(request("l2"))
         wait { !w.finals.isEmpty }
         XCTAssertEqual(jobs.calls.count, 1)

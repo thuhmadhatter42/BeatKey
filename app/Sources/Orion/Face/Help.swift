@@ -62,8 +62,8 @@ enum HelpText {
     static let status = HelpTip(title: "STATUS", body: "READY, WORKING, FAILED or LIVE.")
 
     // getting audio in
-    static let linkField = HelpTip(title: "LINK", body: "Paste a YouTube link.")
-    static let download = HelpTip(title: "DOWNLOAD", body: "Download YouTube audio (pasted or copied link).")
+    static let linkField = HelpTip(title: "LINK", body: "Paste a link.")
+    static let download = HelpTip(title: "DOWNLOAD", body: "Download audio from a pasted or copied link.")
     static let downloadFormat = HelpTip(title: "FORMAT", body: "File type DOWNLOAD saves: MP3, WAV, M4A or AIFF.")
     static let openAudio = HelpTip(title: "OPEN AUDIO", body: "Open audio file/s from Finder.")
     static let importAudio = HelpTip(title: "IMPORT AUDIO", body: "Get BPM and key of an audio file.")
@@ -107,7 +107,7 @@ enum HelpText {
     static let miniSound = HelpTip(title: "SOUND", body: "Also play chords on Beat Key's piano.")
 
     // YouTube sign-in (its own button, not the DOWNLOAD cap's tip)
-    static let login = HelpTip(title: "LOG IN TO YOUTUBE", body: "Needed only for age-restricted videos.")
+    static let login = HelpTip(title: "LOG IN", body: "Needed only for age-restricted videos.")
     // paging and the empty readout
     static let prevFile = HelpTip(title: "PREVIOUS FILE", body: "Previous file (←)")
     static let nextFile = HelpTip(title: "NEXT FILE", body: "Next file (→)")

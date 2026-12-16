@@ -124,7 +124,7 @@ struct OrionApp: App {
                 Button(Brand.setUpPermissions) { PermissionGuide.shared.open(at: nil, why: "menu") }
                 Button(Brand.licenses) { HouseHelp.open(HouseHelp.licenses) }
                 if login.loggedIn && YouTubeLogin.inApp {
-                    Button("Log Out of YouTube") { login.logOut() }
+                    Button("Log Out") { login.logOut() }
                         .disabled(engine.state.isBusy)
                 }
             }

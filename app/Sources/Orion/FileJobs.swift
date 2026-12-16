@@ -53,13 +53,13 @@ enum FileTag {
     }
 }
 
-/// The links log a download adds to: "<Downloads>/(YY-M-D) Youtube DL LINKS.txt", one entry per
+/// The links log a download adds to: "<Downloads>/(YY-M-D) DL LINKS.txt", one entry per
 /// download, "Input URL: <url>\nDownloaded: <name>\n\n". ORION_DOWNLOADS overrides the folder.
 enum LinksLog {
     static func url(now: Date = Date(), env: [String: String] = ProcessInfo.processInfo.environment) -> URL {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: now)
         return Doctor.downloadsFolder(env: env)
-            .appendingPathComponent("(\(c.year! % 100)-\(c.month!)-\(c.day!)) Youtube DL LINKS.txt")
+            .appendingPathComponent("(\(c.year! % 100)-\(c.month!)-\(c.day!)) DL LINKS.txt")
     }
 
     static func line(url: String, name: String) -> String { "Input URL: \(url)\nDownloaded: \(name)\n\n" }

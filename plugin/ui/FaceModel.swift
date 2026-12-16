@@ -83,7 +83,7 @@ final class FaceModel: ObservableObject {
         guard !downloading else { NSSound.beep(); return }
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard PluginDownload.isLink(link) else {
-            show("Paste a YouTube link first.", kind: .error)
+            show("Paste a link first.", kind: .error)
             FaceLog.line(token, "download: pressed with no link in the field or on the clipboard")
             return
         }

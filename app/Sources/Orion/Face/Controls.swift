@@ -34,7 +34,7 @@ struct LinkField<Trailing: View>: View {
 
     @ViewBuilder private var field: some View {
         if Pocket.snapshot {
-            Text(text.isEmpty ? "Enter YouTube link here" : text)
+            Text(text.isEmpty ? "Paste a link" : text)
                 .font(Theme.T.body)
                 .foregroundColor(text.isEmpty ? Theme.textLo : Theme.textHi)
                 .lineLimit(1).truncationMode(.middle)
@@ -137,14 +137,14 @@ struct URLTextField: NSViewRepresentable {
         f.cell?.isScrollable = true
         f.cell?.wraps = false
         f.cell?.lineBreakMode = .byClipping
-        f.placeholderAttributedString = NSAttributedString(string: "Enter YouTube link here", attributes: [
+        f.placeholderAttributedString = NSAttributedString(string: "Paste a link", attributes: [
             .font: Theme.nsFace(Theme.T.valueSize),
             .foregroundColor: NSColor(srgbRed: 235 / 255, green: 235 / 255, blue: 240 / 255, alpha: 0.5),
             
         ])
         f.delegate = context.coordinator
         f.onFocus = { context.coordinator.setFocused(true) }
-        f.setAccessibilityLabel("YouTube link")
+        f.setAccessibilityLabel("Link")
         f.unregisterDraggedTypes()
         f.caret = palette.amberNS
         return f

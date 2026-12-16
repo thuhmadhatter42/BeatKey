@@ -82,7 +82,7 @@ final class DownloaderTests: XCTestCase {
 
     func testErrorMappingUsesYtDlpWording() {
         let e = { (l: String) in Downloader.explain([l]) }
-        let blocked = "YouTube blocked this download. Try Beat Key › Run Doctor."
+        let blocked = "The site blocked this download. Try Beat Key › Run Doctor."
         XCTAssertEqual(e("ERROR: [youtube] x: Requested format is not available. Use --list-formats for a list of available formats"), blocked)
         XCTAssertEqual(e("WARNING: Only images are available for download. use --list-formats to see them"), blocked)
         XCTAssertEqual(e("WARNING: [youtube] x: n challenge solving failed: Some formats may be missing."), blocked)
@@ -292,7 +292,7 @@ final class DownloaderTests: XCTestCase {
         var text = try String(contentsOf: f, encoding: .utf8)
         XCTAssertTrue(text.contains("Requested format is not available"), text)
         XCTAssertTrue(text.contains("n challenge solving failed"))
-        XCTAssertTrue(text.contains("outcome: error: YouTube blocked this download"))
+        XCTAssertTrue(text.contains("outcome: error: The site blocked this download"))
         _ = downloader("ok").download(url, cookiesFile: nil)
         text = try String(contentsOf: f, encoding: .utf8)
         XCTAssertFalse(text.contains("Requested format"))

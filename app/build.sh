@@ -31,8 +31,8 @@ BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.p
 # Spotlight finds the app by name for "beat" and "key"; this Finder comment + keywords carry
 # "bpm" and "download". They are xattrs on the bundle folder: not sealed by the signature, and
 # the installer (pkgbuild --root, ditto) keeps them.
-FINDER_COMMENT="YouTube downloader, BPM and key finder: download a beat as MP3, get its BPM, tempo and key."
-KEYWORDS="bpm download youtube mp3 key tempo beat music"
+FINDER_COMMENT="BPM and key finder: download a beat as MP3, get its BPM, tempo and key."
+KEYWORDS="bpm download mp3 key tempo beat music"
 
 security find-identity -v -p codesigning | grep -qF "\"$IDENTITY\"" \
   || { echo "no '$IDENTITY' signing identity in the keychain"; exit 1; }

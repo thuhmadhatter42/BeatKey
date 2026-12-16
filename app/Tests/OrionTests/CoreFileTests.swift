@@ -132,7 +132,7 @@ final class CoreFileTests: XCTestCase {
     func testLinksLogNameAndLine() {
         var c = DateComponents(); c.year = 2026; c.month = 11; c.day = 9
         let d = Calendar(identifier: .gregorian).date(from: c)!
-        XCTAssertEqual(LinksLog.url(now: d, env: ["ORION_DOWNLOADS": "/D"]).path, "/D/(26-11-9) Youtube DL LINKS.txt")
+        XCTAssertEqual(LinksLog.url(now: d, env: ["ORION_DOWNLOADS": "/D"]).path, "/D/(26-11-9) DL LINKS.txt")
         XCTAssertEqual(LinksLog.line(url: "u", name: "n"), "Input URL: u\nDownloaded: n\n\n")
         let f = dir.appendingPathComponent("sub/log.txt")
         LinksLog.append(url: "u1", name: "a.mp3", to: f)

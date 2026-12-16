@@ -114,7 +114,7 @@ enum PluginFace {
         a.analyzeSelection = { m.analyzeSelection() }
         a.pickPlacement = { m.startDownload($0, settings: settings) }
         a.closeDownloadMenu = { m.downloadMenuOpen = false }
-        a.openLogin = { m.show("Log in to YouTube from the Beat Key app.", kind: .info) }
+        a.openLogin = { m.show("Log in from the Beat Key app.", kind: .info) }
         a.newSong = { m.newSong() }
         a.manualMenu = {
             menu("MANUAL", token: m.token, KeyNames.all.map { k in (k, m.state.pin == k, { m.togglePin(k) }) }
