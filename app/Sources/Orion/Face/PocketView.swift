@@ -612,6 +612,7 @@ struct BPMNumber: View {
     let text: String?
     let whole: CGFloat
     let fraction: CGFloat
+    var reserveFraction = false
 
     var body: some View {
         Crossfade(text == nil, alignment: .leading) { _ in
@@ -627,6 +628,8 @@ struct BPMNumber: View {
                             Text(f).font(Theme.face(fraction).monospacedDigit())
                                 .foregroundColor(palette.a2)
                         }
+                    } else if reserveFraction {
+                        Text(".00").font(Theme.face(fraction).monospacedDigit()).hidden()
                     }
                 }
                 .lineLimit(1)

@@ -9,6 +9,7 @@ struct Result: Equatable {
     var readError: String? = nil
     /// The BPM to 0.01 (bpm is the whole-number-ish value the file name carries); nil = not measured.
     var bpmExact: Double? = nil
+    var bpmSteady: Double? = nil
     /// Tuning in cents against A = 440 Hz (+ = sharp); nil = not confident enough to say.
     var tuningCents: Double? = nil
     /// The 12 pitch-class strengths (C, C#, ... B; 0...1) the key was read from; nil = the
@@ -22,7 +23,7 @@ struct Result: Equatable {
 
     static func == (a: Result, b: Result) -> Bool {
         a.file == b.file && a.name == b.name && a.bpm == b.bpm && a.readError == b.readError
-            && a.bpmExact == b.bpmExact && a.tuningCents == b.tuningCents && a.chroma == b.chroma && a.pin == b.pin
+            && a.bpmExact == b.bpmExact && a.bpmSteady == b.bpmSteady && a.tuningCents == b.tuningCents && a.chroma == b.chroma && a.pin == b.pin
             && a.tagged == b.tagged && a.keys.count == b.keys.count
             && zip(a.keys, b.keys).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }

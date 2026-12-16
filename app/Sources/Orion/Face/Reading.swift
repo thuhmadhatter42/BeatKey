@@ -9,7 +9,7 @@ extension Tempo {
     /// The BPM as the LCD shows it: two decimals when measured (140.82), else the analyzer's own
     /// text ("142.0"), times the factor. nil = no BPM.
     static func text(_ r: Result, factor: TempoFactor = .one) -> String? {
-        text(bpm: r.bpm, exact: r.bpmExact, factor: factor)
+        text(bpm: r.bpm, exact: r.bpmExact, steady: r.bpmSteady, factor: factor)
     }
 
     /// The whole-number reading that is in the file name, beside a decimal one; nil when the two

@@ -31,9 +31,11 @@ public enum TempoFactor: Equatable {
 /// The tempo as text. The app adds `Tempo.text(_ r: Result, factor:)` on top (Reading.swift); the
 /// plug-in's face calls `text(bpm:exact:factor:)` with the core's numbers.
 public enum Tempo {
-    /// The BPM as the LCD shows it: two decimals when measured (140.82), else the analyzer's own
-    /// text ("142.0"), times the factor. nil = no BPM.
-    public static func text(bpm: String?, exact: Double?, factor: TempoFactor = .one) -> String? {
+    public static func text(bpm: String?, exact: Double?, steady: Double? = nil, factor: TempoFactor = .one) -> String? {
+        if let steady, steady > 0 {
+            let v = steady * factor.multiplier
+            return v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
+        }
         if let exact, exact > 0 { return String(format: "%.2f", exact * factor.multiplier) }
         guard let s = bpm, let v = Double(s) else { return bpm }
         return factor == .one ? s : String(format: "%.1f", v * factor.multiplier)
