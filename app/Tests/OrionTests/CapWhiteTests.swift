@@ -42,6 +42,20 @@ final class CapWhiteTests: XCTestCase {
         }
     }
 
+    func testDarkCapLegendReadsOnTheCapInEveryAccent() {
+        let capTop = Accent(0x3b, 0x3a, 0x38)
+        for a in [Accent.amber, Accent(255, 60, 60), Accent(80, 170, 255), Accent(40, 220, 90), Accent(200, 80, 255), Accent(0, 0, 255), Accent(255, 0, 0)] {
+            let c = CapWhite.legend(accent: a, highContrast: false)
+            let r = Accent(c.0, c.1, c.2).contrast(with: capTop)
+            print("LEGEND-CONTRAST \(a.described) \(String(format: "%.2f", r))")
+            XCTAssertGreaterThanOrEqual(r, 4.5, "\(a.described)")
+            let h = CapWhite.legend(accent: a, highContrast: false, hover: true)
+            XCTAssertGreaterThan(Accent(h.0, h.1, h.2).luminance, Accent(c.0, c.1, c.2).luminance)
+            let w = CapWhite.legend(accent: a, highContrast: true)
+            XCTAssertEqual([w.0, w.1, w.2], [255, 255, 255])
+        }
+    }
+
     private func srgb(_ c: Color) -> NSColor { NSColor(c).usingColorSpace(.sRGB)! }
 
     /// J 2026-11-19: the Manual Key Selection's white leans toward the display colour by the same

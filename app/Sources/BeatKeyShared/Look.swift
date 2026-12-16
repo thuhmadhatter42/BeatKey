@@ -136,45 +136,20 @@ public struct Accent: Hashable {
     public var described: String { "rgb(\(Int(r.rounded())),\(Int(g.rounded())),\(Int(b.rounded())))" }
 }
 
-/// The one owner of "white" (J 2026-11-19: the caps read as yellow teeth; "tinted towards the user
-/// selected colour, that's it"). Pure white mixed toward the display colour by ONE constant, `tint`;
-/// every white button (SSLCapStyle: key caps, send caps, popover caps; the plug-in's caps) and the
-/// Manual Key Selection's white (`Palette.manualWhite`, which the menu-bar key uses too) take their
-/// colours from here, and no off-white is written anywhere else. High Contrast: pure white, no tint.
 public enum CapWhite {
-    /// How far toward the display colour the white leans (0...1). The one number to change.
     public static let tint = 0.04
     private static let white = 255.0
 
-    /// Pure white mixed toward `accent` by `tint` (sRGB 0...255). High Contrast: pure white.
-    /// `tint` is a parameter only so tests can pin the maths; clamped to 0...1.
     public static func rgb(accent: Accent, highContrast: Bool, tint t: Double = CapWhite.tint) -> (Double, Double, Double) {
         if highContrast { return (white, white, white) }
         let t = min(1, max(0, t))
         return (white + (accent.r - white) * t, white + (accent.g - white) * t, white + (accent.b - white) * t)
     }
 
-    /// The cap's shading, as fractions of the white: top, middle, bottom. A pressable cap and an
-    /// unavailable one (a touch darker); the legend is a dark tinted the same way.
-    public static let readyShade: [Double] = [0.97, 0.88, 0.75]
-    public static let unavailableShade: [Double] = [0.88, 0.80, 0.69]
-    public static let legendBase: (Double, Double, Double) = (56, 56, 59)
+    public static let legendTint = 0.30
+    public static let legendHoverTint = 0.10
 
-    public struct Face {
-        public var ready: [Color]
-        public var unavailable: [Color]
-        public var legend: Color
-        public var legendDim: Color
-    }
-
-    public static func face(accent: Accent, highContrast: Bool) -> Face {
-        let w = rgb(accent: accent, highContrast: highContrast)
-        func shaded(_ k: [Double]) -> [Color] { k.map { lookRGB(w.0 * $0, w.1 * $0, w.2 * $0) } }
-        // the legend leans the same way, by the same tint (High Contrast: neutral dark)
-        let t = highContrast ? 0 : min(1, max(0, tint))
-        let l = legendBase
-        let lg = (l.0 + (accent.r - l.0) * t, l.1 + (accent.g - l.1) * t, l.2 + (accent.b - l.2) * t)
-        return Face(ready: shaded(readyShade), unavailable: shaded(unavailableShade),
-                    legend: lookRGB(lg.0, lg.1, lg.2), legendDim: lookRGB(lg.0, lg.1, lg.2, 0.45))
+    public static func legend(accent: Accent, highContrast: Bool, hover: Bool = false) -> (Double, Double, Double) {
+        rgb(accent: accent, highContrast: highContrast, tint: hover ? legendHoverTint : legendTint)
     }
 }
