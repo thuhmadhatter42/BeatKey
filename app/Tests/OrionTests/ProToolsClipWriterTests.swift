@@ -93,9 +93,29 @@ final class ProToolsClipWriterTests: XCTestCase {
         XCTAssertFalse(ProToolsEditor.describe(app(), at: spot).contains("Song"))
     }
 
-    func testProToolsKeepsItsOwnPaste() {
-        XCTAssertFalse(ProToolsClipWriter.shared.takesPaste)
-        XCTAssertTrue(LogicClipWriter.shared.takesPaste && LiveClipWriter.shared.takesPaste)
+    func testProToolsTakesOnlyAPasteCopiedWhileItWasInFront() {
+        XCTAssertFalse(ProToolsClipWriter.shared.takesPaste(copiedInIt: false))
+        XCTAssertTrue(ProToolsClipWriter.shared.takesPaste(copiedInIt: true))
+        for copiedInIt in [false, true] {
+            XCTAssertTrue(LogicClipWriter.shared.takesPaste(copiedInIt: copiedInIt) && LiveClipWriter.shared.takesPaste(copiedInIt: copiedInIt))
+        }
+    }
+
+    func testAPasteIsPassedOnWithNoClickAndNoToolChange() throws {
+        let a = app()
+        try writer(a).write(ClipChord(notes: [60], bars: 1), at: nil, app: a, pid: 1)
+        XCTAssertEqual(steps, ["paste"])
+    }
+
+    func testAPasteProToolsIgnoredIsAnError() {
+        let a = app()
+        XCTAssertThrowsError(try writer(a, pasteMakes: nil).write(ClipChord(notes: [60], bars: 1), at: nil, app: a, pid: 1))
+    }
+
+    func testAPasteOverAnEarlierPasteStillCounts() throws {
+        let a = app(undo: "Undo Paste")
+        try writer(a).write(ClipChord(notes: [60], bars: 1), at: nil, app: a, pid: 1)
+        XCTAssertEqual(steps, ["paste"])
     }
 
     func testTheClipboardHoldsTheChordAsRawMidi() throws {

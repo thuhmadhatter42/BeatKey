@@ -73,12 +73,15 @@ final class LiveClipWriter: ClipWriter {
         let script = try LiveScript.of(pid: pid)
         if let drop { try click(drop, app: app, script: script) }
         guard try script.put(chord, at: LiveRoll.place(in: app), exactly: drop != nil) == .staged else { return }
-        try press("Copy", in: app)
+        ChordPaste.press(ChordPaste.cKey)
         Thread.sleep(forTimeInterval: 0.12)
         try script.unstage()
-        try press("Paste", in: app)
+        ChordPaste.press(ChordPaste.vKey)
         Thread.sleep(forTimeInterval: 0.25)
         try script.landed()
+        guard try script.view().selected > 0 else {
+            throw DAWError("Live did not paste the chord. Click the clip's notes, then try again.")
+        }
     }
 
     private func click(_ drop: CGPoint, app: AXNode, script: LiveScript) throws {
@@ -95,11 +98,5 @@ final class LiveClipWriter: ClipWriter {
             if try script.view().selected == 0 { return }
         }
         throw DAWError("There are notes all around that spot. Drop the chord on an empty part of the clip.")
-    }
-
-    private func press(_ item: String, in app: AXNode) throws {
-        guard let found = AXFind.menuItem([["Edit"], [item]], in: app), found.perform(kAXPressAction) else {
-            throw DAWError("Live's Edit › \(item) could not be pressed. Click the clip's notes, then try again.")
-        }
     }
 }

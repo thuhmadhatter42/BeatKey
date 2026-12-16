@@ -88,6 +88,8 @@ int bkp_face_midi_chords(uint8_t notes[BKP_MIDI_KEYS][BKP_MIDI_NOTES], int *velo
  * loads, so failures before any face opens (the weights, at bkp_create) are carried too. */
 void bkp_face_failure(const char *source, const char *line);
 
+int bkp_face_rendered(const char *suffix);
+
 #ifdef __cplusplus
 }
 #endif

@@ -71,7 +71,6 @@ enum ProToolsEditor {
 final class ProToolsClipWriter: ClipWriter {
     static let shared = ProToolsClipWriter()
     let daw = DAW.proTools
-    let takesPaste = false
 
     var pause: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) }
     var click: (CGPoint) -> Void = { ChordMouse.click($0) }
@@ -96,7 +95,9 @@ final class ProToolsClipWriter: ClipWriter {
         return true
     }
 
-    func editorHasFocus(in app: AXNode) -> Bool { false }
+    func editorHasFocus(in app: AXNode) -> Bool { true }
+
+    func takesPaste(copiedInIt: Bool) -> Bool { copiedInIt }
 
     func settleTrackDrop(in app: AXNode, pid: pid_t) {}
 
@@ -109,10 +110,14 @@ final class ProToolsClipWriter: ClipWriter {
     }
 
     func write(_ chord: ClipChord, at drop: CGPoint?, app: AXNode, pid: pid_t) throws {
-        guard let drop, let window = ProToolsEditor.window(under: drop, in: app) else {
+        guard isFront(pid) else { throw DAWError("Pro Tools did not come to the front.") }
+        guard let drop else {
+            log("paste: Pro Tools stepped away and back, so it reads the new clipboard")
+            return try paste(in: app, after: undoTitle(app))
+        }
+        guard let window = ProToolsEditor.window(under: drop, in: app) else {
             throw DAWError("Drop the chord on Pro Tools' MIDI Editor.")
         }
-        guard isFront(pid) else { throw DAWError("Pro Tools did not come to the front.") }
         log("tools in the MIDI Editor: \(ProToolsEditor.describeTools(window))")
         let tool = try ProToolsEditor.ownTool(in: window) ?? ptslTool()
         log("tool \(tool.held) to \(tool.selector) by \(tool.from); insertion \(insertion())")
@@ -129,12 +134,16 @@ final class ProToolsClipWriter: ClipWriter {
                 throw DAWError("Pro Tools' Edit tool changed the clip. Pick the Selector in the MIDI Editor, then drop the chord again.")
             }
             guard isFront(pid) else { throw DAWError("Pro Tools did not stay in front.") }
-            pasteKey()
-            pause(0.6)
-            let pasted = undoTitle(app)
-            log("pasted: undo \"\(pasted ?? "-")\"; insertion \(insertion())")
-            if let pasted, pasted == clicked, !pasted.contains("Paste") { throw DAWError("Pro Tools did not paste the chord.") }
+            try paste(in: app, after: clicked)
         }
+    }
+
+    private func paste(in app: AXNode, after before: String?) throws {
+        pasteKey()
+        pause(0.6)
+        let pasted = undoTitle(app)
+        log("pasted: undo \"\(pasted ?? "-")\"; insertion \(insertion())")
+        if let pasted, pasted == before, !pasted.contains("Paste") { throw DAWError("Pro Tools did not paste the chord.") }
     }
 
     private func undoTitle(_ app: AXNode) -> String? { ProToolsEditor.undo(in: app)?.title }

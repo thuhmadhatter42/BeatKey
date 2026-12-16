@@ -8,6 +8,7 @@
 #include "AAX_IPropertyMap.h"
 #include "AAX_IString.h"
 #include "beatkey_aax.h"
+#include "../shared/bkp_view.h"
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -79,9 +80,17 @@ public:
 
 	AAX_Result PostRender() override
 	{
-		mSuffix[0] = 0;
-		bkp_log(mInst ? mInst : instance(), "AudioSuite Render: %d in / %d out, %lld frames passed through unchanged (Beat Key changes no audio)",
+		bkp_instance* const inst = mInst ? mInst : instance();
+		bkp_log(inst, "AudioSuite Render: %d in / %d out, %lld frames passed through unchanged (Beat Key changes no audio)",
 			static_cast<int>(mRenderIn), static_cast<int>(mRenderOut), static_cast<long long>(mRenderFrames));
+		if (mSuffix[0]) {
+			static const char* const kTold[] = { "the app renames the new file to the clip's name",
+				"the Beat Key app is not open, so the file keeps Pro Tools' name", "sandboxed host, so the file keeps Pro Tools' name" };
+			const int told = bkp_face_rendered(mSuffix);
+			bkp_log(inst, "AudioSuite Render: clip name ends \"%s\": %s", mSuffix,
+				told >= 0 && told <= 2 ? kTold[told] : "the app was not told");
+		}
+		mSuffix[0] = 0;
 		return AAX_SUCCESS;
 	}
 
