@@ -71,6 +71,12 @@ enum Transpose {
         return s
     }
 
+    /// The key that `key` lands on when pitched `n` semitones (its own mode): the row's cell read the other way.
+    static func target(from key: String, by n: Int) -> String? {
+        guard let k = KeyNames.parse(key) else { return nil }
+        return KeyNames.name(k.pitchClass + n, minor: k.minor)
+    }
+
     /// The row's cells.
     static let range = -6...6
 

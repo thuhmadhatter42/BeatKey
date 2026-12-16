@@ -34,7 +34,8 @@ struct HarmonyPanel: View {
             Spacer(minLength: Theme.S.s)
             HarmonyRule()
             Spacer(minLength: Theme.S.s)
-            MatchToRow(key: key, target: prefs.matchKey, pick: actions.pickMatchKey)
+            MatchToRow(key: key, target: prefs.matchKey, pick: actions.pickMatchKey,
+                       set: { k in var p = prefs; p.matchKey = k; actions.setHarmony(p) })
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 13)
@@ -274,6 +275,7 @@ struct MatchToRow: View {
     let key: String?
     let target: String?
     let pick: () -> Void
+    let set: (String) -> Void
 
     private var shift: Int? {
         guard let k = key, let t = target else { return nil }
@@ -298,7 +300,8 @@ struct MatchToRow: View {
             }
             .frame(height: Theme.H.sm)
             SegmentedChips(options: Transpose.range.map { .init(value: $0, title: Transpose.label($0), spoken: Transpose.label($0)) },
-                           selected: nil, enabled: shift != nil, width: .fill, marked: 0,
+                           selected: nil, enabled: key != nil, width: .fill, marked: 0,
+                           onSelect: { n in if let k = key, let t = Transpose.target(from: k, by: n) { set(t) } },
                            lit: Set(Transpose.range.filter { Transpose.lit($0, shift: shift) }))
                 .animation(Theme.Motion.swap, value: shift)
                 .accessibilityElement(children: .ignore)

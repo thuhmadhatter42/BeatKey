@@ -20,6 +20,7 @@ struct PocketActions {
     var exportMidi: () -> Void = {}
     var showRecents: () -> Void = {}
     var playChord: (Chord) -> Void = { _ in }
+    var playNote: (Int) -> Void = { _ in }
     var chordFile: (Chord) -> URL? = { _ in nil }
     var copyChord: ((Chord) -> Bool)? = nil
     var setHarmony: (HarmonyPrefs) -> Void = { _ in }
@@ -315,7 +316,7 @@ struct KeyStrip: View {
                 .helpTip(HelpText.topKeys)
                 .frame(height: KeyStrip.topKeysHeight)
                 .padding(.top, Theme.S.s)
-            NoteKeyboard(scale: state.scale).frame(height: keyboardHeight).helpTip(HelpText.keyboard)
+            NoteKeyboard(scale: state.scale, play: actions.playNote).frame(height: keyboardHeight).helpTip(HelpText.keyboard)
                 .padding(.top, Theme.S.m)
             scaleLine.padding(.top, Theme.S.s)
             TuningMeterRow(meter: state.options?.tuning).padding(.top, Theme.S.s)
@@ -857,6 +858,8 @@ struct TopKeys: View {
 struct NoteKeyboard: View {
     @Environment(\.palette) private var palette
     let scale: Scale?
+    var play: (Int) -> Void = { _ in }
+    static let middleC = 60
     static let whites = [0, 2, 4, 5, 7, 9, 11]
     static let blacks: [(pc: Int, gap: Int)] = [(1, 1), (3, 2), (6, 4), (8, 5), (10, 6)]
 
@@ -901,6 +904,8 @@ struct NoteKeyboard: View {
             }
         }
         .background(black ? shape.fill(Theme.hex(0x050604)).padding(-1.5) : nil)
+        .contentShape(shape)
+        .onTapGesture { play(NoteKeyboard.middleC + pc) }
     }
 }
 
