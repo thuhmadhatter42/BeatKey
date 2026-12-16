@@ -22,19 +22,11 @@ enum Theme {
     static let capLegend = hex(0xd8cfbd)
     static let stopCap: (top: Color, mid: Color, bottom: Color, legend: Color) =
         (rgb(240, 84, 70), red, rgb(166, 30, 24), rgb(255, 245, 242))
-    static let facePlate = vertical([(hex(0x28282b), 0), (hex(0x18181a), 0.45), (hex(0x18181a), 1)])
+    static let facePlate = PlateGrey.color
     static let black = hex(0x000000)                   // rings and shadows only, never a surface
 
-    /// The faceplate grey, the one token: the window's plate, the pocket's plate and (through
-    /// `desk`) the Mini follow it (J 2026-11-19: "the face plate grey is too light grey": about
-    /// 20% darker than 0x232326 / 0x191a1c / 0x131315).
-    /// The greys themselves are BeatKeyShared's `PlateGrey` (one copy with the plug-in's face).
-    /// The plate's body: top, middle at 40%, bottom.
-    static var plateBody: LinearGradient { PlateGrey.body }
-
-    /// The window around the plate: the mockup page's radial background; it starts at the plate's bottom grey.
-    static let desk = RadialGradient(
-        gradient: Gradient(stops: [.init(color: PlateGrey.bottom, location: 0),
+        static let desk = RadialGradient(
+        gradient: Gradient(stops: [.init(color: PlateGrey.color, location: 0),
                                    .init(color: hex(0x08080a), location: 0.65),
                                    .init(color: hex(0x030304), location: 1)]),
         center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420)

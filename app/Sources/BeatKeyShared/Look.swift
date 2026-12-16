@@ -10,19 +10,8 @@ import SwiftUI
     Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: a)
 }
 
-/// The faceplate grey, the one token: the window's plate, the pocket's plate, the Mini and the
-/// plug-in's face follow it (J 2026-11-19: "the face plate grey is too light grey": about 20% darker
-/// than 0x232326 / 0x191a1c / 0x131315).
 public enum PlateGrey {
-    public static let top = lookRGB(0x1b, 0x1b, 0x1e)
-    public static let mid = lookRGB(0x14, 0x14, 0x15)
-    public static let bottom = lookRGB(0x0f, 0x0f, 0x11)
-    /// The plate's body: top, middle at 40%, bottom.
-    public static var body: LinearGradient {
-        LinearGradient(gradient: Gradient(stops: [.init(color: top, location: 0), .init(color: mid, location: 0.4),
-                                                  .init(color: bottom, location: 1)]),
-                       startPoint: .top, endPoint: .bottom)
-    }
+    public static let color = lookRGB(0x0c, 0x0c, 0x0d)
 }
 
 /// The display colour (J 2026-11-09: "a Color button ... pops up a color wheel that lets you change
