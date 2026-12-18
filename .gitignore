@@ -42,3 +42,8 @@ tests/fixtures/*.wav
 # internal notes, never public
 handoff/
 archive/
+
+PICKUP.md
+HISTORY.md
+HISTORY-INDEX.md
+/notes
