@@ -3,6 +3,7 @@ the Ableton Remote Script under Python with a fake Song, the REAPER ReaScript un
 fake reaper table, the Bitwig controller script under `node`. Lua / node missing = skipped."""
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import struct
@@ -74,7 +75,7 @@ class AbletonScriptTests(unittest.TestCase):
     def test_live11_tempo_only(self):
         s = Song11()
         ping = self.m.osc_decode(self.m.handle(s, "/beatkey/ping", [], 11))
-        self.assertEqual(ping, ("/beatkey/pong", ["1", 0, 11]))
+        self.assertEqual(ping, ("/beatkey/pong", ["2", 0, 11, os.getpid()]))
         reply = self.m.osc_decode(self.m.handle(s, "/beatkey/set", [95.5, 3, "Minor"]))
         self.assertEqual(s.tempo, 95.5)
         self.assertFalse(hasattr(s, "root_note"))
