@@ -53,7 +53,7 @@ extension HelpText {
 
     // Settings (the Settings window)
     static let settingsHighContrast = HelpTip(title: "HIGH CONTRAST", body: "Brighter text, no glow.")
-    static let settingsKeySound = HelpTip(title: "KEY PLAYER SOUND", body: "Sound of the keyboard, chords and Mini.")
+    static let settingsKeySound = HelpTip(title: "KEY PLAYER SOUND", body: "Keyboard, chords and Mini: built-in or any AU instrument.")
     static let settingsListenTo = HelpTip(title: "LISTEN TO", body: "Where LISTEN hears from: System Audio, an input or an app.")
     static let settingsChannel = HelpTip(title: "CHANNEL", body: "Interface channel to read, or all.")
     static let settingsStartOver = HelpTip(title: "START OVER AFTER", body: "Silence length that ends a song.")

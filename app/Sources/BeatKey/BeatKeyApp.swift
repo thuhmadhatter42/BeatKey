@@ -321,6 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
     func applicationWillTerminate(_ n: Notification) {
         MiniController.shared.shutdown()   // every Mini note-on gets its note-off before the port goes
+        NoteSynth.shared.keepSound()
         AppLog.quitting("app quit")
     }
 }
