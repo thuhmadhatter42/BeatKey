@@ -240,27 +240,50 @@ void test_key() {
     CHECK(bk::key_name(g) == "G" && whole[14] > 0.91 && whole[0] < 0.60,
           "Champ's chroma: %s, r(G) %.3f r(C) %.3f", bk::key_name(g).c_str(), whole[14], whole[0]);
     bk::KeyGuess k[3];
-    bk::key_top3(whole, g, 1.0, champ_heard, k);
+    bk::key_top3(whole, g, champ_heard, k);
     CHECK(names(k) == std::vector<std::string>({"G", "C", "Em"}), "Champ whole: %s / %s / %s", k[0].name.c_str(), k[1].name.c_str(), k[2].name.c_str());
 
     const double champ_window[12] = {1.3355, 0.65612, 1.5953, 0.78439, 1.1874, 0.74779, 0.87827, 2.3031, 0.78651, 1.075, 0.67319, 1.7861};
     const bk::KeyScores win = bk::key_scores_f64(champ_window);
     CHECK(win[15] > win[9], "Champ window: Gm %.3f should outrank Em %.3f before the rule", win[15], win[9]);
-    bk::key_top3(win, bk::key_winner(win), 1.0, champ_window, k);
+    bk::key_top3(win, bk::key_winner(win), champ_window, k);
     CHECK(names(k) == std::vector<std::string>({"G", "C", "Em"}), "Champ window: %s / %s / %s (Gm must leave: B %.2f vs Bb %.2f)",
           k[0].name.c_str(), k[1].name.c_str(), k[2].name.c_str(), champ_window[11], champ_window[10]);
 
     const double flat_thirds[12] = {1.3355, 0.65612, 1.5953, 0.78439, 1.1874, 0.74779, 0.87827, 2.3031, 0.78651, 1.075, 1.7861, 1.7861};
-    bk::key_top3(win, bk::key_winner(win), 1.0, flat_thirds, k);
+    bk::key_top3(win, bk::key_winner(win), flat_thirds, k);
     CHECK(names(k) == std::vector<std::string>({"G", "C", "Gm"}), "thirds equal: the parallel keeps its place, got %s / %s / %s",
           k[0].name.c_str(), k[1].name.c_str(), k[2].name.c_str());
 
     bk::KeyScores cm{};
     cm[1] = 0.80; cm[0] = 0.78; cm[15] = 0.60; cm[6] = 0.55;
     double minor_heard[12] = {1, 0.3, 0.5, 0.9, 0.3, 0.5, 0.3, 0.8, 0.5, 0.3, 0.5, 0.3};
-    bk::key_top3(cm, 1, 1.0, minor_heard, k);
+    bk::key_top3(cm, 1, minor_heard, k);
     CHECK(names(k) == std::vector<std::string>({"Cm", "Gm", "Eb"}), "Cm with Eb heard: %s / %s / %s", k[0].name.c_str(), k[1].name.c_str(), k[2].name.c_str());
-    CHECK(k[0].percent == 90.0, "the winner's confidence moved: %.1f", k[0].percent);
+    const double no_third[12] = {0};
+    bk::KeyGuess before[3];
+    bk::key_top3(cm, 1, no_third, before);
+    CHECK(names(before) == std::vector<std::string>({"Cm", "C", "Gm"}) && k[0].percent == before[0].percent && k[1].percent == before[2].percent,
+          "a key's percentage must be its own share wherever it sits: Cm %.1f/%.1f, Gm %.1f/%.1f", k[0].percent, before[0].percent, k[1].percent, before[2].percent);
+
+    printf("== key percentages: every key's share of one distribution over the 24 scores, no caps, no mode term\n");
+    bk::key_top3(whole, g, champ_heard, k);
+    double all = 0;
+    bk::KeyScores mirrored = whole;
+    for (int i = 0; i < 24; i++) mirrored[(size_t)i] = whole[(size_t)((i + 2) % 24)];
+    bk::KeyGuess shifted[3];
+    bk::key_top3(mirrored, (g + 22) % 24, champ_heard, shifted);
+    for (int i = 0; i < 3; i++) all += k[i].percent;
+    CHECK(k[0].percent > k[1].percent && k[1].percent >= k[2].percent && all <= 100.0, "Champ: %.1f / %.1f / %.1f", k[0].percent, k[1].percent, k[2].percent);
+    CHECK(shifted[0].percent == k[0].percent, "the same scores one key over gave %.1f, not %.1f", shifted[0].percent, k[0].percent);
+    bk::KeyScores flipped{};
+    for (int i = 0; i < 24; i++) flipped[(size_t)(i ^ 1)] = whole[(size_t)i];
+    bk::KeyGuess minor[3];
+    const double none[12] = {0};
+    bk::key_top3(flipped, g ^ 1, none, minor);
+    bk::KeyGuess major[3];
+    bk::key_top3(whole, g, none, major);
+    CHECK(minor[0].percent == major[0].percent, "major %.1f and its minor mirror %.1f differ", major[0].percent, minor[0].percent);
 }
 
 // ------------------------------------------------------------------ bring-up

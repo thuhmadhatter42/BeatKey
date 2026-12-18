@@ -134,12 +134,5 @@ def analyze_midi(path):
         pcp = pitch_class_profile(notes)
         scores = core.key_scores(pcp / pcp.max(), core.BGATE)
         winner = max(scores, key=scores.get)
-        end = max(e for _, e, _ in notes)
-        wins = []
-        for k in range(4):
-            seg = pitch_class_profile(notes, end * k / 4, end * (k + 1) / 4)
-            if np.count_nonzero(seg) >= 3:
-                s = core.key_scores(seg / seg.max(), core.BGATE)
-                wins.append(max(s, key=s.get) == winner)
-        keys = core.top3_with_confidence(scores, float(np.mean(wins)) if wins else 1.0, winner, pcp / pcp.max())
+        keys = core.top3_with_confidence(scores, winner, pcp / pcp.max())
     return round(exact, 1), keys, {"bpm_exact": round(exact, 2)}

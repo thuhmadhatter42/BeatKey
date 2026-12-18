@@ -25,19 +25,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      29
      ],
      [
       "Fm",
-      4
+      27
      ],
      [
       "Db",
-      2
+      14
      ]
     ],
     "secs": 4.5,
-    "tuning_cents": 8.7
+    "tuning_cents": null
    }
   ],
   [
@@ -63,19 +63,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      33
      ],
      [
       "Fm",
-      3
+      21
      ],
      [
       "Ab",
-      2
+      14
      ]
     ],
     "secs": 7.0,
-    "tuning_cents": 7.8
+    "tuning_cents": null
    }
   ],
   [
@@ -101,19 +101,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      35
      ],
      [
       "Fm",
-      3
+      21
      ],
      [
       "Ab",
-      2
+      14
      ]
     ],
     "secs": 9.5,
-    "tuning_cents": 8.2
+    "tuning_cents": null
    }
   ],
   [
@@ -139,19 +139,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      30
      ],
      [
       "Fm",
-      3
+      20
      ],
      [
       "Ab",
-      2
+      18
      ]
     ],
     "secs": 12.0,
-    "tuning_cents": 7.1
+    "tuning_cents": null
    }
   ],
   [
@@ -177,15 +177,15 @@
     "keys": [
      [
       "Fm",
-      40
+      28
      ],
      [
       "Bbm",
-      22
+      26
      ],
      [
       "Ab",
-      14
+      17
      ]
     ],
     "secs": 14.5,
@@ -215,19 +215,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      32
      ],
      [
       "Fm",
-      4
+      26
      ],
      [
       "Ab",
-      2
+      13
      ]
     ],
     "secs": 17.0,
-    "tuning_cents": 7.6
+    "tuning_cents": null
    }
   ],
   [
@@ -253,19 +253,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      32
      ],
      [
       "Fm",
-      3
+      21
      ],
      [
       "Ab",
-      2
+      16
      ]
     ],
     "secs": 19.5,
-    "tuning_cents": 6.6
+    "tuning_cents": null
    }
   ],
   [
@@ -291,19 +291,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      32
      ],
      [
       "Fm",
-      4
+      24
      ],
      [
       "Ab",
-      2
+      15
      ]
     ],
     "secs": 22.0,
-    "tuning_cents": 7.6
+    "tuning_cents": null
    }
   ],
   [
@@ -329,19 +329,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      33
      ],
      [
       "Fm",
-      4
+      28
      ],
      [
       "Ab",
-      2
+      12
      ]
     ],
     "secs": 24.5,
-    "tuning_cents": 8.1
+    "tuning_cents": null
    }
   ],
   [
@@ -367,19 +367,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      36
      ],
      [
       "Fm",
-      8
+      27
      ],
      [
       "Ab",
-      3
+      11
      ]
     ],
     "secs": 27.0,
-    "tuning_cents": 8.2
+    "tuning_cents": null
    }
   ],
   [
@@ -405,19 +405,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      38
      ],
      [
       "Fm",
-      4
+      26
      ],
      [
       "Bb",
-      2
+      9
      ]
     ],
     "secs": 29.5,
-    "tuning_cents": 8.0
+    "tuning_cents": null
    }
   ],
   [
@@ -443,19 +443,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      39
      ],
      [
       "Fm",
-      5
+      28
      ],
      [
       "Bb",
-      2
+      10
      ]
     ],
     "secs": 32.0,
-    "tuning_cents": 7.2
+    "tuning_cents": null
    }
   ],
   [
@@ -481,19 +481,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      45
      ],
      [
       "Fm",
-      8
+      24
      ],
      [
       "Bb",
-      4
+      13
      ]
     ],
     "secs": 34.5,
-    "tuning_cents": 7.4
+    "tuning_cents": null
    }
   ],
   [
@@ -519,19 +519,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      49
      ],
      [
       "Fm",
-      4
+      22
      ],
      [
       "Bb",
-      3
+      14
      ]
     ],
     "secs": 37.0,
-    "tuning_cents": 7.3
+    "tuning_cents": null
    }
   ],
   [
@@ -557,19 +557,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      46
      ],
      [
       "Fm",
-      4
+      22
      ],
      [
       "Bb",
-      3
+      15
      ]
     ],
     "secs": 39.5,
-    "tuning_cents": 6.7
+    "tuning_cents": null
    }
   ],
   [
@@ -595,19 +595,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      42
      ],
      [
       "Fm",
-      5
+      27
      ],
      [
       "Bb",
-      3
+      15
      ]
     ],
     "secs": 42.0,
-    "tuning_cents": 8.5
+    "tuning_cents": null
    }
   ],
   [
@@ -633,15 +633,15 @@
     "keys": [
      [
       "Bbm",
-      90
+      50
      ],
      [
       "Fm",
-      4
+      21
      ],
      [
       "Bb",
-      3
+      15
      ]
     ],
     "secs": 44.5,
@@ -671,19 +671,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      47
      ],
      [
       "Fm",
-      8
+      23
      ],
      [
       "Bb",
-      5
+      14
      ]
     ],
     "secs": 47.0,
-    "tuning_cents": 6.7
+    "tuning_cents": null
    }
   ],
   [
@@ -709,19 +709,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      45
      ],
      [
       "Fm",
-      9
+      27
      ],
      [
       "Bb",
-      4
+      13
      ]
     ],
     "secs": 49.5,
-    "tuning_cents": 8.0
+    "tuning_cents": null
    }
   ],
   [
@@ -747,19 +747,19 @@
     "keys": [
      [
       "Bbm",
-      90
+      45
      ],
      [
       "Fm",
-      5
+      28
      ],
      [
       "Db",
-      1
+      5
      ]
     ],
     "secs": 52.0,
-    "tuning_cents": 6.7
+    "tuning_cents": null
    }
   ],
   [
@@ -785,19 +785,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      45
      ],
      [
       "Fm",
-      9
+      28
      ],
      [
       "Db",
-      2
+      6
      ]
     ],
     "secs": 54.5,
-    "tuning_cents": 6.3
+    "tuning_cents": null
    }
   ],
   [
@@ -823,19 +823,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      46
      ],
      [
       "Fm",
-      9
+      26
      ],
      [
       "Db",
-      2
+      7
      ]
     ],
     "secs": 57.0,
-    "tuning_cents": 6.3
+    "tuning_cents": null
    }
   ],
   [
@@ -861,19 +861,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      40
      ],
      [
       "Fm",
-      9
+      29
      ],
      [
       "Db",
-      3
+      9
      ]
     ],
     "secs": 59.5,
-    "tuning_cents": 5.9
+    "tuning_cents": null
    }
   ],
   [
@@ -899,19 +899,19 @@
     "keys": [
      [
       "Bbm",
-      82
+      40
      ],
      [
       "Fm",
-      9
+      29
      ],
      [
       "Db",
-      3
+      9
      ]
     ],
     "secs": 59.5,
-    "tuning_cents": 5.9
+    "tuning_cents": null
    }
   ]
  ],

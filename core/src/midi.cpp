@@ -199,21 +199,7 @@ MidiAnalysis analyze_midi(const uint8_t *data, size_t n) {
         normalise(pcp);
         const KeyScores scores = key_scores_f64(pcp);
         const int win = key_winner(scores);
-        int64_t end = p.notes[0].end;
-        for (const Note &note : p.notes) end = std::max(end, note.end);
-        size_t wins = 0, count = 0;
-        for (int k = 0; k < 4; k++) {
-            double seg[12];
-            pitch_class_profile(p.notes, (double)(end * k) / 4.0, (double)(end * (k + 1)) / 4.0, true, seg);
-            int nonzero = 0;
-            for (double v : seg) nonzero += v != 0.0;
-            if (nonzero >= 3) {
-                normalise(seg);
-                wins += key_winner(key_scores_f64(seg)) == win;
-                count++;
-            }
-        }
-        key_top3(scores, win, count ? (double)wins / (double)count : 1.0, pcp, out.keys);
+        key_top3(scores, win, pcp, out.keys);
     }
     out.bpm = np::py_round(exact, 1);
     out.bpm_exact = np::py_round(exact, 2);

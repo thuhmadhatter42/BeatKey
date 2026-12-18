@@ -8,8 +8,8 @@ BPM: Essentia TempoCNN (models/deeptemp-k16-3.pb) on the whole track. Two back e
        same samples AudioLoader gives (fixed-point mp3 decoder -> s16 -> /32768).
 Key: Essentia HPCP (36 bins, spectral whitening, rebuilt at the track's own A when it is 5+ cents
      off 440: key_reading) on the whole track,
-     correlated against Faraldo's 'bgate' EDM profiles for all 24 keys -> real top-3 with a
-     confidence from segment agreement + margin (docs/research/key-detection-research.md).
+     correlated against Faraldo's 'bgate' EDM profiles for all 24 keys -> real top-3, with
+     each key's share of a softmax over the 24 z-scored correlations as its percentage.
 One method, no fallback: a damaged install (essentia or its tempo model missing) is refused at
 bring-up with ANALYZER_INCOMPLETE on stderr and exit 2, never a worse BPM from another method.
 Warnings go to stderr only; stdout is the 4-line contract.
@@ -48,7 +48,6 @@ DECISIVE_MARGIN = 0.20
 FIFTH_NOTE_ABSENT, FIFTH_NOTE_PRESENT = 0.20, 0.35
 PARALLEL_THIRD_RATIO = 1.3
 TEMPOCNN_SR = 11025
-SEGMENT_SECS = 10
 
 
 # The one refusal, for files (stderr, exit EXIT_INCOMPLETE) and live listening (an "error" event).
@@ -130,25 +129,13 @@ def third_of(key):
     return (key[0] + (3 if key[1] == 'minor' else 4)) % 12
 
 
-def top3_with_confidence(scores, agree, winner, heard):
+def top3_with_confidence(scores, winner, heard):
     ranked = [(winner, scores[winner])] + [kv for kv in sorted(scores.items(), key=lambda kv: -kv[1]) if kv[0] != winner]
-    r1, r2 = ranked[0][1], ranked[1][1]
-    margin = (r1 - r2) / max(r1, 1e-6)
     parallel = (winner[0], 'major' if winner[1] == 'minor' else 'minor')
     if float(heard[third_of(winner)]) > PARALLEL_THIRD_RATIO * float(heard[third_of(parallel)]):
         ranked = [kv for kv in ranked if kv[0] != parallel] + [(parallel, scores[parallel])]
-    conf1 = 0.65 + 0.25 * agree + (0.08 if margin >= DECISIVE_MARGIN else 0.0)
-    if ranked[0][0][1] == 'major':
-        conf1 = min(conf1, 0.85)
-    if r1 < 0.5 or agree < 0.4:
-        conf1 = min(conf1, 0.40)
     p = softmax_probs(ranked)
-    rest = 1.0 - conf1
-    denom = max(1.0 - p[0], 1e-9)
-    out = [(fmt_key(*ranked[0][0]), round(100 * conf1, 1))]
-    for i in (1, 2):
-        out.append((fmt_key(*ranked[i][0]), round(100 * rest * float(p[i]) / denom, 1)))
-    return out
+    return [(fmt_key(*ranked[i][0]), round(100 * float(p[i]), 1)) for i in range(3)]
 
 
 # ---------------------------------------------------------------- essentia path (main)
@@ -304,17 +291,7 @@ def _keys_and_pcp(H):
     scores = key_scores(pcp, BGATE)
     ungated = hpcp_to_pcp12(avg, gated=False)
     winner = audio_key_winner(scores, ungated)
-    fr = int(SEGMENT_SECS * KEY_SR / HOP)
-    wins = []
-    for i in range(0, len(H), fr):
-        seg = H[i:i + fr]
-        if len(seg) < fr // 2 and wins:
-            break
-        seg_avg = seg.mean(axis=0)
-        s = key_scores(hpcp_to_pcp12(seg_avg), BGATE)
-        wins.append(audio_key_winner(s, hpcp_to_pcp12(seg_avg, gated=False)) == winner)
-    agree = float(np.mean(wins)) if wins else 1.0
-    return top3_with_confidence(scores, agree, winner, ungated), pcp
+    return top3_with_confidence(scores, winner, ungated), pcp
 
 
 TUNING_RETUNE_CENTS = 5   # |tuning| at or above which the key's HPCP is rebuilt at the track's A
