@@ -39,7 +39,7 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames, const std::vector<P
 using KeyScores = std::array<double, 24>;
 KeyScores key_scores_f64(const double pcp[12]);
 int key_winner(const KeyScores &s);
-void key_top3(const KeyScores &s, int win, double agree, KeyGuess out[3]);
+void key_top3(const KeyScores &s, int win, double agree, const double heard[12], KeyGuess out[3]);
 
 // "C", "Db", ... / "Cm", "C#m", ...: index as in KeyReading::scores.
 std::string key_name(int index);

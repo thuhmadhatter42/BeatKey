@@ -23,6 +23,7 @@ const float kPcpThreshold = 0.2f;        // PCP_THRESHOLD, compared in float32 a
 const double kDecisiveMargin = 0.20;
 const double kFifthNoteAbsent = 0.20;
 const double kFifthNotePresent = 0.35;
+const double kParallelThirdRatio = 1.3;
 const int kSegmentFrames = 107;          // int(SEGMENT_SECS * KEY_SR / HOP) = int(10 * 44100 / 4096)
 const double kRetuneCents = 5.0;         // TUNING_RETUNE_CENTS
 const double kTuningMinConf = 50.0;      // TUNING_MIN_CONF
@@ -114,12 +115,19 @@ int audio_winner(const Scores &scores, const std::array<float, 12> &ungated) {
     return k1;
 }
 
-void top3(const Scores &scores, int win, double agree, KeyGuess out[3]) {
+int third_of(int key) { return (key / 2 + (key % 2 ? 3 : 4)) % 12; }
+
+void top3(const Scores &scores, int win, double agree, const double heard[12], KeyGuess out[3]) {
     int order[24];
     ranked(scores, order);
     std::rotate(order, std::find(order, order + 24, win), std::find(order, order + 24, win) + 1);
     const double r1 = scores[(size_t)order[0]], r2 = scores[(size_t)order[1]];
     const double margin = (r1 - r2) / std::max(r1, 1e-6);
+    const int parallel = win ^ 1;
+    if (heard[third_of(win)] > kParallelThirdRatio * heard[third_of(parallel)]) {
+        int *at = std::find(order, order + 24, parallel);
+        std::rotate(at, at + 1, order + 24);
+    }
     double conf1 = 0.65 + 0.25 * agree + (margin >= kDecisiveMargin ? 0.08 : 0.0);
     if (order[0] % 2 == 0) conf1 = std::min(conf1, 0.85);
     if (r1 < 0.5 || agree < 0.4) conf1 = std::min(conf1, 0.40);
@@ -174,7 +182,7 @@ bool estimate_tuning(const std::vector<Peaks> &peaks, double &cents_out) {
 
 KeyScores key_scores_f64(const double pcp[12]) { return key_scores(pcp); }
 int key_winner(const KeyScores &s) { return winner(s); }
-void key_top3(const KeyScores &s, int win, double agree, KeyGuess out[3]) { top3(s, win, agree, out); }
+void key_top3(const KeyScores &s, int win, double agree, const double heard[12], KeyGuess out[3]) { top3(s, win, agree, heard, out); }
 
 namespace {
 // The 24 names, built once at load from kMajor / kMinor (never at first use: no guard lock, so the
@@ -217,7 +225,8 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
         const HpcpFrame avg = mean_frames(*H, 0, H->size());
         const std::array<float, 12> pcp = hpcp_to_pcp12(avg, true);
         const Scores scores = key_scores(pcp.data());
-        const int win = audio_winner(scores, hpcp_to_pcp12(avg, false));
+        const std::array<float, 12> ungated = hpcp_to_pcp12(avg, false);
+        const int win = audio_winner(scores, ungated);
         size_t wins = 0, count = 0;
         for (size_t i = 0; i < H->size(); i += (size_t)kSegmentFrames) {
             const size_t end = std::min(H->size(), i + (size_t)kSegmentFrames);
@@ -229,7 +238,9 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
             count++;
         }
         const double agree = count ? (double)wins / (double)count : 1.0;
-        top3(scores, win, agree, out.keys);
+        double heard[12];
+        for (int i = 0; i < 12; i++) heard[i] = (double)ungated[(size_t)i];
+        top3(scores, win, agree, heard, out.keys);
         for (int i = 0; i < 12; i++) out.pcp12[i] = pcp[(size_t)i];
         for (int i = 0; i < 24; i++) out.scores[i] = scores[(size_t)i];
         out.has_scores = true;

@@ -79,8 +79,34 @@ class FifthApartRule(unittest.TestCase):
         self.assertEqual(bpm.audio_key_winner(scores_with(FM, (0, 'minor'), 0.79, 0.71), self.ungated(G=0.05, Gb=0.60)), FM)
 
     def test_the_winner_is_named_first_with_its_own_confidence(self):
-        keys = bpm.top3_with_confidence(scores_with(FM, BBM, 0.79, 0.71), 1.0, BBM)
+        keys = bpm.top3_with_confidence(scores_with(FM, BBM, 0.79, 0.71), 1.0, BBM, np.full(12, 0.5))
         self.assertEqual([k for k, _ in keys[:2]], ["Bbm", "Fm"])
+        self.assertEqual(keys[0][1], 90.0)
+
+
+CHAMP_WINDOW = [1.3355, 0.65612, 1.5953, 0.78439, 1.1874, 0.74779, 0.87827, 2.3031, 0.78651, 1.075, 0.67319, 1.7861]
+
+
+class ParallelKeyInTheList(unittest.TestCase):
+    def names(self, pcp, heard):
+        scores = bpm.key_scores(np.array(pcp), bpm.BGATE)
+        winner = max(scores, key=scores.get)
+        return [k for k, _ in bpm.top3_with_confidence(scores, 1.0, winner, np.array(heard))]
+
+    def test_champ_window_drops_g_minor_when_b_is_heard_over_b_flat(self):
+        self.assertEqual(self.names(CHAMP_WINDOW, CHAMP_WINDOW), ["G", "C", "Em"])
+
+    def test_equal_thirds_keep_the_parallel_key(self):
+        heard = list(CHAMP_WINDOW)
+        heard[10] = heard[11]
+        self.assertEqual(self.names(CHAMP_WINDOW, heard), ["G", "C", "Gm"])
+
+    def test_the_winners_confidence_does_not_move(self):
+        s = scores_with((0, 'minor'), (0, 'major'), 0.80, 0.78)
+        s[(7, 'minor')], s[(3, 'major')] = 0.60, 0.55
+        heard = np.array([1, 0.3, 0.5, 0.9, 0.3, 0.5, 0.3, 0.8, 0.5, 0.3, 0.5, 0.3])
+        keys = bpm.top3_with_confidence(s, 1.0, (0, 'minor'), heard)
+        self.assertEqual([k for k, _ in keys], ["Cm", "Gm", "Eb"])
         self.assertEqual(keys[0][1], 90.0)
 
 

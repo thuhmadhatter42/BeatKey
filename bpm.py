@@ -46,6 +46,7 @@ EDMA = ([1.00, 0.29, 0.50, 0.40, 0.60, 0.56, 0.32, 0.80, 0.31, 0.45, 0.42, 0.39]
 KEY_SR, FRAME, HOP, HPCP_SIZE, PCP_THRESHOLD = 44100, 4096, 4096, 36, 0.2
 DECISIVE_MARGIN = 0.20
 FIFTH_NOTE_ABSENT, FIFTH_NOTE_PRESENT = 0.20, 0.35
+PARALLEL_THIRD_RATIO = 1.3
 TEMPOCNN_SR = 11025
 SEGMENT_SECS = 10
 
@@ -125,10 +126,17 @@ def audio_key_winner(scores, ungated):
     return k1
 
 
-def top3_with_confidence(scores, agree, winner):
+def third_of(key):
+    return (key[0] + (3 if key[1] == 'minor' else 4)) % 12
+
+
+def top3_with_confidence(scores, agree, winner, heard):
     ranked = [(winner, scores[winner])] + [kv for kv in sorted(scores.items(), key=lambda kv: -kv[1]) if kv[0] != winner]
     r1, r2 = ranked[0][1], ranked[1][1]
     margin = (r1 - r2) / max(r1, 1e-6)
+    parallel = (winner[0], 'major' if winner[1] == 'minor' else 'minor')
+    if float(heard[third_of(winner)]) > PARALLEL_THIRD_RATIO * float(heard[third_of(parallel)]):
+        ranked = [kv for kv in ranked if kv[0] != parallel] + [(parallel, scores[parallel])]
     conf1 = 0.65 + 0.25 * agree + (0.08 if margin >= DECISIVE_MARGIN else 0.0)
     if ranked[0][0][1] == 'major':
         conf1 = min(conf1, 0.85)
@@ -294,7 +302,8 @@ def _keys_and_pcp(H):
     avg = H.mean(axis=0)
     pcp = hpcp_to_pcp12(avg)
     scores = key_scores(pcp, BGATE)
-    winner = audio_key_winner(scores, hpcp_to_pcp12(avg, gated=False))
+    ungated = hpcp_to_pcp12(avg, gated=False)
+    winner = audio_key_winner(scores, ungated)
     fr = int(SEGMENT_SECS * KEY_SR / HOP)
     wins = []
     for i in range(0, len(H), fr):
@@ -305,7 +314,7 @@ def _keys_and_pcp(H):
         s = key_scores(hpcp_to_pcp12(seg_avg), BGATE)
         wins.append(audio_key_winner(s, hpcp_to_pcp12(seg_avg, gated=False)) == winner)
     agree = float(np.mean(wins)) if wins else 1.0
-    return top3_with_confidence(scores, agree, winner), pcp
+    return top3_with_confidence(scores, agree, winner, ungated), pcp
 
 
 TUNING_RETUNE_CENTS = 5   # |tuning| at or above which the key's HPCP is rebuilt at the track's A

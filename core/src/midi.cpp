@@ -213,7 +213,7 @@ MidiAnalysis analyze_midi(const uint8_t *data, size_t n) {
                 count++;
             }
         }
-        key_top3(scores, win, count ? (double)wins / (double)count : 1.0, out.keys);
+        key_top3(scores, win, count ? (double)wins / (double)count : 1.0, pcp, out.keys);
     }
     out.bpm = np::py_round(exact, 1);
     out.bpm_exact = np::py_round(exact, 2);
