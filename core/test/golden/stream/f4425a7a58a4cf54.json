@@ -25,19 +25,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      37
      ],
      [
       "Eb",
-      6
+      37
      ],
      [
       "Ab",
-      2
+      12
      ]
     ],
     "secs": 4.5,
-    "tuning_cents": 2.9
+    "tuning_cents": null
    }
   ],
   [
@@ -63,19 +63,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      45
      ],
      [
       "Eb",
-      6
+      32
      ],
      [
       "Ab",
-      2
+      9
      ]
     ],
     "secs": 7.0,
-    "tuning_cents": 2.1
+    "tuning_cents": null
    }
   ],
   [
@@ -101,19 +101,19 @@
     "keys": [
      [
       "Eb",
-      85
+      37
      ],
      [
       "Ab",
-      6
+      23
      ],
      [
       "Ebm",
-      5
+      20
      ]
     ],
     "secs": 9.5,
-    "tuning_cents": 1.6
+    "tuning_cents": null
    }
   ],
   [
@@ -155,19 +155,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      30
      ],
      [
       "Ab",
-      2
+      17
      ],
      [
       "G#m",
-      2
+      15
      ]
     ],
     "secs": 4.5,
-    "tuning_cents": 0.3
+    "tuning_cents": null
    }
   ],
   [
@@ -193,19 +193,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      30
      ],
      [
       "Ab",
-      2
+      14
      ],
      [
-      "Eb",
-      2
+      "G#m",
+      9
      ]
     ],
     "secs": 7.0,
-    "tuning_cents": 0.1
+    "tuning_cents": null
    }
   ],
   [
@@ -231,15 +231,15 @@
     "keys": [
      [
       "Cm",
-      40
+      35
      ],
      [
       "Ab",
-      31
+      34
      ],
      [
       "Fm",
-      7
+      8
      ]
     ],
     "secs": 9.5,
@@ -269,19 +269,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      33
      ],
      [
       "Eb",
-      4
+      26
      ],
      [
       "Ab",
-      2
+      12
      ]
     ],
     "secs": 12.0,
-    "tuning_cents": -0.6
+    "tuning_cents": null
    }
   ],
   [
@@ -307,19 +307,19 @@
     "keys": [
      [
       "Ebm",
-      90
+      37
      ],
      [
       "Bbm",
-      2
+      14
      ],
      [
       "Eb",
-      2
+      14
      ]
     ],
     "secs": 14.5,
-    "tuning_cents": -0.9
+    "tuning_cents": null
    }
   ],
   [
@@ -345,19 +345,19 @@
     "keys": [
      [
       "Ebm",
-      98
+      34
      ],
      [
       "Bbm",
-      0
+      13
      ],
      [
       "Db",
-      0
+      10
      ]
     ],
     "secs": 17.0,
-    "tuning_cents": -1.1
+    "tuning_cents": null
    }
   ],
   [
@@ -383,19 +383,19 @@
     "keys": [
      [
       "Ebm",
-      98
+      38
      ],
      [
       "Bbm",
-      0
+      12
      ],
      [
-      "Eb",
-      0
+      "Ab",
+      9
      ]
     ],
     "secs": 19.5,
-    "tuning_cents": -1.4
+    "tuning_cents": null
    }
   ],
   [
@@ -421,19 +421,19 @@
     "keys": [
      [
       "Ebm",
-      98
+      35
      ],
      [
       "Db",
-      0
+      12
      ],
      [
       "F#",
-      0
+      12
      ]
     ],
     "secs": 22.0,
-    "tuning_cents": -1.6
+    "tuning_cents": null
    }
   ],
   [
@@ -459,19 +459,19 @@
     "keys": [
      [
       "Ebm",
-      98
+      37
      ],
      [
       "Db",
-      0
+      12
      ],
      [
       "F#",
-      0
+      12
      ]
     ],
     "secs": 24.5,
-    "tuning_cents": -1.6
+    "tuning_cents": null
    }
   ],
   [
@@ -497,19 +497,19 @@
     "keys": [
      [
       "Ebm",
-      98
+      41
      ],
      [
       "Db",
-      0
+      9
      ],
      [
       "G#m",
-      0
+      9
      ]
     ],
     "secs": 27.0,
-    "tuning_cents": -1.6
+    "tuning_cents": null
    }
   ],
   [
@@ -535,19 +535,19 @@
     "keys": [
      [
       "Ebm",
-      98
-     ],
-     [
-      "Eb",
-      0
+      45
      ],
      [
       "G#m",
-      0
+      9
+     ],
+     [
+      "Ab",
+      8
      ]
     ],
     "secs": 29.5,
-    "tuning_cents": -1.4
+    "tuning_cents": null
    }
   ],
   [
@@ -589,15 +589,15 @@
     "keys": [
      [
       "Ebm",
-      90
+      56
      ],
      [
       "Eb",
-      8
+      33
      ],
      [
       "G#m",
-      1
+      3
      ]
     ],
     "secs": 4.5,
@@ -627,15 +627,15 @@
     "keys": [
      [
       "Ebm",
-      90
+      57
      ],
      [
       "Eb",
-      8
+      32
      ],
      [
       "G#m",
-      1
+      3
      ]
     ],
     "secs": 5.5,

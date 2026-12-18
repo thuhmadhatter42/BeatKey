@@ -17,15 +17,15 @@
   "keys": [
    [
     "Cm",
-    79.6
+    43.8
    ],
    [
     "C",
-    5.6
+    15.4
    ],
    [
     "Fm",
-    4.4
+    12.1
    ]
   ],
   "n_frames": 1292,
@@ -71,7 +71,7 @@
    "G#m": -0.35129735225060266,
    "Gm": 0.5832482434139096
   },
-  "tuning_cents": -3.9,
+  "tuning_cents": null,
   "tuning_raw": -3.9
  },
  "pcm_sha256": "4ca433cd20cda6c3d87fce91b0eadcef0b5cec99e1fca40640428d0cbeaae4d8",

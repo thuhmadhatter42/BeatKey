@@ -17,15 +17,15 @@
   "keys": [
    [
     "Bbm",
-    89.7
+    34.9
    ],
    [
     "Ab",
-    2.0
+    12.7
    ],
    [
     "Eb",
-    1.9
+    11.8
    ]
   ],
   "n_frames": 1292,
@@ -71,7 +71,7 @@
    "G#m": 0.3258819149204654,
    "Gm": 0.08540400243849795
   },
-  "tuning_cents": -4.6,
+  "tuning_cents": null,
   "tuning_raw": -4.6
  },
  "pcm_sha256": "1e7f18cf7ae1192ffc648b28dcae522e6b7916bf5fc6fcc58ef6bab780daa010",

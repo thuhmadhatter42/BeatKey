@@ -25,19 +25,19 @@
     "keys": [
      [
       "Am",
-      90
+      25
      ],
      [
       "Em",
-      3
+      24
      ],
      [
       "C",
-      3
+      20
      ]
     ],
     "secs": 4.0,
-    "tuning_cents": -5.0
+    "tuning_cents": null
    }
   ],
   [
@@ -63,19 +63,19 @@
     "keys": [
      [
       "Em",
-      90
+      27
      ],
      [
       "Am",
-      3
+      22
      ],
      [
       "C",
-      2
+      13
      ]
     ],
     "secs": 6.0,
-    "tuning_cents": -4.8
+    "tuning_cents": null
    }
   ],
   [
@@ -101,19 +101,19 @@
     "keys": [
      [
       "Em",
-      90
+      25
      ],
      [
       "Am",
-      2
+      19
      ],
      [
       "D",
-      2
+      18
      ]
     ],
     "secs": 8.0,
-    "tuning_cents": -5.1
+    "tuning_cents": null
    }
   ],
   [
@@ -139,19 +139,19 @@
     "keys": [
      [
       "Em",
-      90
+      28
      ],
      [
       "Am",
-      3
+      23
      ],
      [
       "D",
-      2
+      13
      ]
     ],
     "secs": 10.0,
-    "tuning_cents": -5.0
+    "tuning_cents": null
    }
   ],
   [
@@ -177,15 +177,15 @@
     "keys": [
      [
       "Am",
-      40
+      28
      ],
      [
       "Em",
-      22
+      26
      ],
      [
       "D",
-      9
+      10
      ]
     ],
     "secs": 11.5,

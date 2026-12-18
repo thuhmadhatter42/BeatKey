@@ -25,19 +25,19 @@
     "keys": [
      [
       "Dm",
-      90
+      35
      ],
      [
       "Am",
-      5
+      31
      ],
      [
       "C",
-      1
+      9
      ]
     ],
     "secs": 4.0,
-    "tuning_cents": -1.1
+    "tuning_cents": null
    }
   ],
   [
@@ -63,19 +63,19 @@
     "keys": [
      [
       "Dm",
-      90
+      32
      ],
      [
       "Am",
-      5
+      32
      ],
      [
       "C",
-      2
+      10
      ]
     ],
     "secs": 5.0,
-    "tuning_cents": -0.9
+    "tuning_cents": null
    }
   ]
  ],

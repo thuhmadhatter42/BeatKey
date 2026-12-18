@@ -20,8 +20,6 @@ extension Tempo {
     }
 }
 
-/// How sure the top key is. The analyzer's own measure: 85 % and up was right 85 % of the time,
-/// 70 to 85 % about 75 %, below that it is a coin toss between neighbours (docs/research).
 enum KeyConfidence: Equatable {
     case locked, unsure, none
 

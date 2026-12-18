@@ -1102,7 +1102,7 @@
   }
  ],
  "reference": {
-  "bpm.py": "3bdc7b0c698074ed4744214286193d08b1665ba498604758d64fe90ce1c7a448",
+  "bpm.py": "629bb32b98ab507390f2e041f9b80ae3ccf2492c2b05f93b39e7e01a6b7fffe7",
   "essentia": "2.1-beta6-dev",
   "ffmpeg": "ffmpeg version 9.0.2-https://www.martin-riedl.de Copyright (c) 2000-2026 the FFmpeg developers",
   "machine": "arm64",
