@@ -37,7 +37,6 @@ struct PocketState {
     var busy = false
     var canAnalyzeSelection = false
     var needsLogin = false
-    var clipboardLink: String? = nil
     var daw: String? = nil
     var recents: [Reading] = []
     var newSongKeys: String? = nil
@@ -66,9 +65,6 @@ struct PocketState {
     }
 
     var downloadLit: Bool { Faceplate.isLit(url, busy: busy) && !needsLogin }
-    var clipboardReady: Bool {
-        !busy && !needsLogin && clipboardLink != nil && url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
     var canHold: Bool { held || (listening && result != nil) }
     var canSend: Bool { result.map { $0.bpm != nil || $0.keyInUse != nil } ?? false }
     var canAutoTune: Bool { result?.keyInUse.flatMap { KeyNames.parse($0.name) } != nil }

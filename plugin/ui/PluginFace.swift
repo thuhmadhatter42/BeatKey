@@ -85,7 +85,6 @@ enum PluginFace {
         p.level = s.level
         p.url = m.url
         p.busy = m.downloading || m.reading
-        p.clipboardLink = m.clipboardLink
         let host = m.appEnv.host().name
         p.daw = host.isEmpty ? nil : host
         p.recents = settings.downloads.map { path in
@@ -110,6 +109,7 @@ enum PluginFace {
         a.setFactor = { m.setFactor($0) }
         a.download = { m.downloadPressed() }
         a.pasteAndDownload = { link in m.url = link; m.downloadPressed() }
+        a.readClipboard = { FaceModel.clipboardLink() }
         a.importAudio = { m.importAudio() }
         a.analyzeSelection = { m.analyzeSelection() }
         a.pickPlacement = { m.startDownload($0, settings: settings) }

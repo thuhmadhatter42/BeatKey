@@ -8,6 +8,7 @@ struct PocketActions {
     var importAudio: () -> Void = {}
     var analyzeSelection: () -> Void = {}
     var pasteAndDownload: (String) -> Void = { _ in }
+    var readClipboard: () -> String? = { Clipboard.currentLink() }
     var openLogin: () -> Void = {}
     var toggleListen: () -> Void = {}
     var newSong: () -> Void = {}
@@ -62,8 +63,8 @@ struct PocketView: View {
 extension PocketActions {
     func downloadPressed(_ state: PocketState) {
         if state.needsLogin { openLogin(); return }
-        if !state.downloadLit, state.clipboardReady, let link = state.clipboardLink { pasteAndDownload(link); return }
-        if !state.busy, state.fieldEmpty, state.clipboardLink == nil {
+        if !state.busy, state.fieldEmpty {
+            if let link = readClipboard() { pasteAndDownload(link); return }
             AppLog.log("paste + download: the field is empty and the clipboard holds no link")
         }
         download()
@@ -116,7 +117,7 @@ struct DownloadCap: View {
         Button(action: action) {
             SSLCapStyle.label(state.downloadTitle).lineLimit(1).frame(maxWidth: .infinity)
         }
-        .buttonStyle(SSLCapStyle(ready: state.downloadLit || state.clipboardReady || (login && !state.busy), padding: Theme.S.xs))
+        .buttonStyle(SSLCapStyle(ready: state.downloadLit || (login && !state.busy), padding: Theme.S.xs))
         .nativeHelp(help)
         .accessibility(label: Text(login ? "Log in" : state.fieldEmpty ? "Paste and download" : "Download"))
         .accessibility(hint: Text(hint))
@@ -126,14 +127,12 @@ struct DownloadCap: View {
     private var help: String {
         if state.needsLogin { return "Log in" }
         if !state.fieldEmpty { return "Download the link as \(state.downloadFormat.spoken) and read its BPM and key" }
-        if let link = state.clipboardLink { return "Paste \(PocketText.shortLink(link)) and download it" }
-        return "Copy a link, or type one in the field"
+        return "Paste the link on the clipboard and download it"
     }
     private var hint: String {
         if state.needsLogin { return "Opens the login" }
         if !state.fieldEmpty { return "Downloads the link as \(state.downloadFormat.spoken) into Downloads and reads its BPM and key" }
-        return state.clipboardLink == nil ? "Copy a link first"
-                                          : "Pastes the link on the clipboard, downloads it and reads its BPM and key"
+        return "Pastes the link on the clipboard, downloads it and reads its BPM and key"
     }
 }
 
@@ -277,14 +276,6 @@ struct ExportMidiCap: View {
     private var cap: some View {
         ActionCap(title: "EXPORT MIDI", ready: state.canSend, label: "Export MIDI tempo and key file", action: action)
             .helpTip(HelpText.exportMidi)
-    }
-}
-
-enum PocketText {
-    static func shortLink(_ s: String) -> String {
-        var t = s
-        for p in ["https://", "http://", "www.", "m."] where t.hasPrefix(p) { t.removeFirst(p.count) }
-        return t
     }
 }
 
@@ -480,8 +471,6 @@ struct Dial: View {
     @Environment(\.palette) private var palette
     let state: PocketState
     var actions = PocketActions()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var spin = false
 
     static let side: CGFloat = 112
     private var side: CGFloat { Dial.side }
@@ -517,14 +506,7 @@ struct Dial: View {
                     .paletteGlow(HouseGlow.Full.litChip, palette, color: color)
                     .animation(Theme.Motion.value, value: c)
             } else if lamp == .listening {
-                Circle().trim(from: 0, to: 0.18)
-                    .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(spin ? 270 : -90))
-                    .animation(spin ? Animation.linear(duration: 1.6).repeatForever(autoreverses: false) : nil, value: spin)
-                    .padding(12)
-                    .paletteGlow(HouseGlow.Full.litChip, palette, color: color)
-                    .onAppear { if !reduceMotion && !Pocket.snapshot { DispatchQueue.main.async { spin = true } } }
-                    .onDisappear { spin = false }
+                ListenArcView(color: color)
             }
             VStack(spacing: Theme.S.xs) {
                 keyName(key)
@@ -978,19 +960,15 @@ struct SourceField: View {
     @Environment(\.liveLevel) private var liveLevel
 
     @ViewBuilder private var meter: some View {
-        if let l = liveLevel {
-            LiveMeterSegments(meter: l, listening: listening, gap: 1)
+        if let l = liveLevel, !Pocket.snapshot {
+            LiveMeter(level: l, listening: listening, colors: MeterLook.colors(palette).map { NSColor($0) },
+                      unlit: MeterLook.unlit(palette), gap: 1)
+                .frame(width: LiveMeter.size(gap: 1).width, height: LiveMeter.size(gap: 1).height)
+                .accessibility(hidden: true)
         } else {
             MeterSegments(level: level, listening: listening, gap: 1)
         }
     }
-}
-
-private struct LiveMeterSegments: View {
-    @ObservedObject var meter: LiveLevel
-    let listening: Bool
-    let gap: CGFloat
-    var body: some View { MeterSegments(level: meter.value, listening: listening, gap: gap) }
 }
 
 private struct LiveLevelKey: EnvironmentKey {
@@ -1004,7 +982,7 @@ extension EnvironmentValues {
     }
 }
 
-private struct MeterSegments: View {
+struct MeterSegments: View {
     @Environment(\.palette) private var palette
     let level: Float
     let listening: Bool
@@ -1012,16 +990,28 @@ private struct MeterSegments: View {
 
     var body: some View {
         let n = LevelMeter.lit(listening ? level : 0, count: SourceField.segments)
+        let colors = MeterLook.colors(palette)
         return HStack(spacing: gap) {
             ForEach(0..<SourceField.segments, id: \.self) { i in
-                let c: Color = i >= 10 ? Theme.red : i >= 7 ? palette.amber : Theme.green
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(i < n ? c : c.opacity(palette.highContrast ? 0.22 : 0.12))
-                    .frame(width: 2, height: 6 + CGFloat(i) * 0.9)
+                RoundedRectangle(cornerRadius: MeterLook.radius)
+                    .fill(i < n ? colors[i] : colors[i].opacity(MeterLook.unlit(palette)))
+                    .frame(width: MeterLook.width, height: MeterLook.height(i))
             }
         }
-        .frame(height: 18, alignment: .bottom)
+        .frame(height: MeterLook.height, alignment: .bottom)
         .accessibility(hidden: true)
     }
+}
+
+enum MeterLook {
+    static let width: CGFloat = 2
+    static let height: CGFloat = 18
+    static let radius: CGFloat = 1
+    static func height(_ i: Int) -> CGFloat { 6 + CGFloat(i) * 0.9 }
+    static func y(_ i: Int) -> CGFloat { (height(SourceField.segments - 1) - height(i)) / 2 }
+    static func colors(_ palette: Palette) -> [Color] {
+        (0..<SourceField.segments).map { i in i >= 10 ? Theme.red : i >= 7 ? palette.amber : Theme.green }
+    }
+    static func unlit(_ palette: Palette) -> Double { palette.highContrast ? 0.22 : 0.12 }
 }
 

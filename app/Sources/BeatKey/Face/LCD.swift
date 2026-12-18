@@ -246,32 +246,6 @@ struct DropReadout: View {
     }
 }
 
-struct RunningBar: View {
-    @Environment(\.palette) private var palette
-    static let sweepAnimation = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 1.4).repeatForever(autoreverses: false)
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sweep = false
-
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width * 0.4
-            ZStack(alignment: .leading) {
-                palette.a4
-                palette.a1.frame(width: w)
-                    .offset(x: reduceMotion ? 0 : (sweep ? w * 2.6 : -w))
-                    .animation(sweep ? RunningBar.sweepAnimation : nil, value: sweep)
-            }
-        }
-        .frame(height: 3)
-        .clipShape(RoundedRectangle(cornerRadius: 2))
-        .onAppear {
-            guard !reduceMotion else { return }
-            DispatchQueue.main.async { sweep = true }
-        }
-        .onDisappear { sweep = false }
-    }
-}
-
 private struct FinderLink: View {
     @Environment(\.palette) private var palette
     let file: URL

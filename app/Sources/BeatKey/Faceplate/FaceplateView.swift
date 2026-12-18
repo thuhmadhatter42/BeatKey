@@ -24,8 +24,6 @@ struct FaceplateView: View {
     @ObservedObject private var accent = AccentSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
     @State private var keyMonitor: Any?
-    @State private var pasteboardCount = NSPasteboard.general.changeCount
-    private let clipboardTick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         FaceplateFace(state: state, picked: model.picked, url: $model.url, fieldFocused: $model.fieldFocused,
@@ -58,13 +56,8 @@ struct FaceplateView: View {
             default: break
             }
         }
-        // the clipboard line and the source name: on show, on coming to the front, on a new copy
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             extras.refresh(live: live)
-        }
-        .onReceive(clipboardTick) { _ in
-            let n = NSPasteboard.general.changeCount
-            if n != pasteboardCount { pasteboardCount = n; extras.refresh(live: live) }
         }
         .onAppear { extras.refresh(live: live) }
         .onAppear(perform: installKeys)

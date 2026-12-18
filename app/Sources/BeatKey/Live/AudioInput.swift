@@ -34,34 +34,42 @@ struct InputDevice: Identifiable, Equatable {
     }
 }
 
-/// Mono float32 at any rate -> 44.1 kHz (AVAudioConverter keeps its filter state between calls,
-/// so the pieces join without clicks). Pass-through when the rate already matches.
-/// A failed conversion yields no samples (the LCD then says NO SOUND); its first failure is logged, once per
-/// Resampler (one per Listen start or format change), so the log tells it apart from a silent source.
 final class Resampler {
     private let converter: AVAudioConverter?
     private let inFormat: AVAudioFormat
     private let outFormat: AVAudioFormat
+    private let inBuf: AVAudioPCMBuffer?
+    private let outBuf: AVAudioPCMBuffer?
+    let maxFrames: Int
     private var failed = false
+
+    static func plannedFrames(rate: Double) -> Int { Int(rate.rounded(.up)) }
 
     init?(from rate: Double, to target: Double = Double(CoreLive.sampleRate)) {
         guard let i = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false),
               let o = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: target, channels: 1, interleaved: false)
         else { return nil }
         inFormat = i; outFormat = o
-        converter = rate == target ? nil : AVAudioConverter(from: i, to: o)
-        if rate != target && converter == nil { return nil }
+        maxFrames = Resampler.plannedFrames(rate: rate)
+        guard rate != target else { converter = nil; inBuf = nil; outBuf = nil; return }
+        let outCap = AVAudioFrameCount((Double(maxFrames) * target / rate).rounded(.up)) + 64
+        guard let c = AVAudioConverter(from: i, to: o),
+              let ib = AVAudioPCMBuffer(pcmFormat: i, frameCapacity: AVAudioFrameCount(maxFrames)),
+              let ob = AVAudioPCMBuffer(pcmFormat: o, frameCapacity: outCap) else {
+            AppLog.log("ERROR resampler: could not set up \(Int(rate)) Hz -> \(Int(target)) Hz for \(maxFrames) frames per buffer")
+            return nil
+        }
+        converter = c; inBuf = ib; outBuf = ob
     }
 
     func process(_ samples: [Float]) -> [Float] {
-        guard let conv = converter, !samples.isEmpty else { return samples }
-        guard let inBuf = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: AVAudioFrameCount(samples.count)) else {
-            return fail("no input buffer for \(samples.count) frames")
+        guard let conv = converter, let inBuf, let outBuf, !samples.isEmpty else { return samples }
+        guard samples.count <= maxFrames else {
+            return fail("a buffer of \(samples.count) frames, the plan is at most \(maxFrames); refused")
         }
         inBuf.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { inBuf.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
-        let cap = AVAudioFrameCount(Double(samples.count) * outFormat.sampleRate / inFormat.sampleRate) + 64
-        guard let outBuf = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: cap) else { return fail("no output buffer for \(cap) frames") }
+        outBuf.frameLength = 0
         var fed = false
         var err: NSError?
         conv.convert(to: outBuf, error: &err) { _, status in
@@ -78,7 +86,7 @@ final class Resampler {
     private func fail(_ why: String) -> [Float] {
         if !failed {
             failed = true
-            AppLog.log("resampler: \(Int(inFormat.sampleRate)) Hz -> \(Int(outFormat.sampleRate)) Hz failed (\(why)); this capture hears nothing")
+            AppLog.log("ERROR resampler: \(Int(inFormat.sampleRate)) Hz -> \(Int(outFormat.sampleRate)) Hz failed (\(why)); that buffer is dropped, only the first failure per capture start is logged")
         }
         return []
     }

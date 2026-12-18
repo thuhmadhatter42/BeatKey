@@ -72,20 +72,15 @@ struct SnapshotLines {
     }
 }
 
-/// One Listen's analyzer: a bk_analyzer at 44.1 kHz. Samples are pushed from one serial queue (the
-/// ring takes one writer); the snapshot is polled on the same queue, so nothing touches the analyzer
-/// after it is destroyed.
 final class CoreLive: LivePipe, SongSignal {
-    /// What the capture delivers and the analyzer is made for.
     static let sampleRate = 44100
-    static let pollEvery: DispatchTimeInterval = .milliseconds(50)
 
     private let queue = DispatchQueue(label: "com.jshriver.beatkey.live-core", qos: .userInitiated)
-    private var analyzer: OpaquePointer?          // queue only
-    private var timer: DispatchSourceTimer?       // queue only
-    private var lines = SnapshotLines()           // queue only
-    private var closed = false                    // queue only
-    private var refusedPushes = 0                 // queue only
+    private var analyzer: OpaquePointer?
+    private var wake: Unmanaged<Wake>?
+    private var lines = SnapshotLines()
+    private var closed = false
+    private var refusedPushes = 0
     private let onLine: (String) -> Void
 
     /// The app's launcher: the core needs no process, no runtime, no Python.
@@ -127,11 +122,21 @@ final class CoreLive: LivePipe, SongSignal {
             AppLog.log("listen: the silence setting \(gap) s was refused by the analyzer; it keeps 3 s")
         }
         onLine(SnapshotLines.json(["event": "ready"]))
-        let t = DispatchSource.makeTimerSource(queue: queue)
-        t.schedule(deadline: .now() + CoreLive.pollEvery, repeating: CoreLive.pollEvery)
-        t.setEventHandler { [weak self] in self?.poll() }
-        t.resume()
-        timer = t
+        let w = Unmanaged.passRetained(Wake(self))
+        wake = w
+        bk_analyzer_set_listener(made, { ctx in
+            guard let ctx = ctx else { return }
+            Unmanaged<Wake>.fromOpaque(ctx).takeUnretainedValue().published()
+        }, w.toOpaque())
+    }
+
+    final class Wake {
+        weak var owner: CoreLive?
+        init(_ owner: CoreLive) { self.owner = owner }
+        func published() {
+            guard let o = owner else { return }
+            o.queue.async { [weak o] in o?.poll() }
+        }
     }
 
     private func poll() {
@@ -164,15 +169,15 @@ final class CoreLive: LivePipe, SongSignal {
         queue.async { [self] in
             guard !closed else { return }
             closed = true
-            timer?.cancel()
-            timer = nil
             if let a = analyzer { bk_analyzer_destroy(a) }
             analyzer = nil
+            wake?.release()
+            wake = nil
         }
     }
 
     deinit {
-        // close() already ran on every path the controller takes; this is the safety net
         if let a = analyzer, !closed { bk_analyzer_destroy(a) }
+        wake?.release()
     }
 }

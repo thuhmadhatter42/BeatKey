@@ -34,6 +34,69 @@ struct LoginPrompt: Equatable {
     let reason: String
 }
 
-final class LiveLevel: ObservableObject {
-    @Published var value: Float = 0
+final class LiveLevel {
+    static let tick: TimeInterval = 1.0 / 20
+    static let fall: Float = 0.8
+    private let lock = NSLock()
+    private var loudest: Float = 0
+    private(set) var value: Float = 0
+    private var viewers: [ObjectIdentifier: (Float) -> Void] = [:]
+    private var clock: Timer?
+
+    var listening = false {
+        didSet {
+            guard listening != oldValue else { return }
+            if !listening {
+                lock.lock(); loudest = 0; lock.unlock()
+                show(0)
+            }
+            run()
+        }
+    }
+
+    var running: Bool { clock != nil }
+
+    func hear(_ peak: Float) {
+        lock.lock()
+        loudest = max(loudest, peak)
+        lock.unlock()
+    }
+
+    func step() {
+        lock.lock()
+        let pk = loudest
+        loudest = 0
+        lock.unlock()
+        let next = max(LevelMeter.scale(pk), value * LiveLevel.fall)
+        show(next < 0.01 ? 0 : next)
+    }
+
+    func watch(_ id: ObjectIdentifier, _ draw: @escaping (Float) -> Void) {
+        viewers[id] = draw
+        draw(value)
+        run()
+    }
+
+    func unwatch(_ id: ObjectIdentifier) {
+        viewers[id] = nil
+        run()
+    }
+
+    private func show(_ v: Float) {
+        guard v != value else { return }
+        value = v
+        viewers.values.forEach { $0(v) }
+    }
+
+    private func run() {
+        let want = listening && !viewers.isEmpty
+        if want && clock == nil {
+            let t = Timer(timeInterval: LiveLevel.tick, repeats: true) { [weak self] _ in self?.step() }
+            RunLoop.main.add(t, forMode: .common)
+            clock = t
+        } else if !want {
+            clock?.invalidate()
+            clock = nil
+        }
+    }
 }

@@ -18,7 +18,6 @@ final class FaceRenderTests: XCTestCase {
         s.surface = surface
         s.source = "System Audio"
         s.daw = "Pro Tools"
-        s.clipboardLink = "https://youtu.be/x"
         s.recents = [Reading(r)]
         s.advanced = advanced
         s.harmony = HarmonyPrefs(quality: .triad, voicing: .root, bars: 1, matchKey: "Fm")

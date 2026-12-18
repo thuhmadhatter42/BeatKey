@@ -131,7 +131,7 @@ final class ListenLogTests: XCTestCase {
         let c = LiveController(settings: s, launch: { _, _, _ in FakePipe() }, makeCapture: { _ in cap },
                                now: { clock }, devices: { [] })
         c.start()
-        for _ in 0..<15 { clock += 1; c.tickLevel() }            // nothing arriving: the app judges nothing
+        for _ in 0..<15 { clock += 1; c.tick() }
         XCTAssertNil(c.notice)
         c.handle(.silence(db: -120))
         XCTAssertEqual(c.notice, LiveController.noSoundNotice)
@@ -139,7 +139,7 @@ final class ListenLogTests: XCTestCase {
                                                                     notice: c.notice) else { return XCTFail() }
         XCTAssertEqual(status, "NO SOUND · CHECK SOURCE")
         cap.onSamples?([Float](repeating: 0.3, count: 4410))      // loud samples alone change nothing
-        for _ in 0..<5 { clock += 1; c.tickLevel() }
+        for _ in 0..<5 { clock += 1; c.tick() }
         XCTAssertEqual(c.notice, LiveController.noSoundNotice)
         c.handle(.sound(db: -14.2, after: 4.5))                   // the analyzer hears it back
         XCTAssertNil(c.notice)
@@ -166,7 +166,7 @@ final class ListenLogTests: XCTestCase {
         c.handle(.reading(Result(file: LiveSession.songFile(1), name: "LIVE", bpm: "128.0",
                                  keys: [("Cm", 41), ("Eb", 30), ("Gm", 10)])))
         let quiet = [Float](repeating: 0.001, count: 4410)       // -60 dBFS
-        for _ in 0..<10 { cap.onSamples?(quiet); clock += 1; c.tickLevel() }
+        for _ in 0..<10 { cap.onSamples?(quiet); clock += 1; c.tick() }
         XCTAssertNil(c.notice)                                     // the app's own meter decides nothing
         c.handle(.silence(db: -60))
         c.handle(.reset)
@@ -194,7 +194,7 @@ final class ListenLogTests: XCTestCase {
                                launch: { _, _, _ in FakePipe() }, makeCapture: { _ in cap }, now: { clock },
                                devices: { [] })
         c.start()
-        for _ in 0..<65 { cap.onSamples?([0.1, -0.2]); clock += 0.05; c.tickLevel() }   // 3.25 s at 20 Hz
+        for _ in 0..<65 { cap.onSamples?([0.1, -0.2]); clock += 0.05; c.tick() }
         c.stop()
         let levels = logged().filter { $0.hasPrefix("[LiveSession] listen: level") }
         XCTAssertEqual(levels.count, 3, levels.joined(separator: "\n"))
@@ -223,7 +223,7 @@ final class ListenLogTests: XCTestCase {
             }
             cap.onSamples?(samples)
             clock += 0.1
-            c.tickLevel()
+            c.tick()
             Thread.sleep(forTimeInterval: 0.03)   // a capture is real time; the core's ring holds ~11 s
         }
         let deadline = Date().addingTimeInterval(120)
