@@ -227,8 +227,6 @@ enum Theme {
 /// views that read it. Non-view code (the menu-bar key, the link field's caret) is handed the value
 /// by its caller.
 struct Palette: Equatable {
-    /// The display colour in use (amber unless J picked another with COLOR), already lifted to
-    /// read on the LCD.
     var accent: Accent = .amber
     /// View › High Contrast Readout: dimmed amber text goes full strength, the faint placeholders
     /// brighten, glows go.

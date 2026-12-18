@@ -1,28 +1,14 @@
 import AppKit
 import SwiftUI
 
-// Accent (the colour itself, its contrast maths, ink and lit cap) lives in BeatKeyShared/Look.swift:
-// one copy with the plug-in's face. Its settings, panel and chip are the app's, here.
-
-/// The chosen colour, remembered between launches (UserDefaults `accentColor`: [r, g, b] sRGB 0...255).
-/// The one owner of the colour in use (`effective`): the window's, the pocket's and the Mini's root
-/// put it in the environment as `\.palette` (View.paletteRoot), and the menu-bar key takes it from
-/// `$effective`. A change redraws the views that read it, nothing more (Listen's meter, ticking at
-/// 20 Hz, never touches it).
 final class AccentSettings: ObservableObject {
     static let key = "accentColor"
     static let shared = AccentSettings()
     private let defaults: UserDefaults
-    /// While the colour wheel drags, updates are drawn at most this often.
     static let minInterval = 1.0 / 30
 
-    /// What J picked (the wheel shows this).
-    @Published private(set) var picked: Accent = .amber
-    /// What the faceplate shows: `picked`, lifted if it would not read on the LCD.
     @Published private(set) var effective: Accent = .amber
-    /// The colour panel is open (the COLOR chip lights).
     @Published var panelOpen = false
-    private(set) var clamped = false
 
     private var pending: Accent?
     private var lastApply = Date.distantPast
@@ -42,10 +28,8 @@ final class AccentSettings: ObservableObject {
         return Accent(a[0], a[1], a[2])
     }
 
-    /// A new colour, now (Reset, tests, launch).
     func set(_ a: Accent) { pending = nil; apply(a, persist: true) }
 
-    /// Back to amber; the stored pick is removed.
     func reset() {
         pending = nil
         apply(.amber, persist: false)
@@ -53,7 +37,6 @@ final class AccentSettings: ObservableObject {
         AppLog.log("accent: reset to amber")
     }
 
-    /// From the colour wheel while it drags: coalesced to `minInterval`, the last one always lands.
     func drag(_ a: Accent) {
         let wait = AccentSettings.minInterval - Date().timeIntervalSince(lastApply)
         if wait <= 0 { set(a); return }
@@ -68,24 +51,14 @@ final class AccentSettings: ObservableObject {
     }
 
     private func apply(_ a: Accent, persist: Bool) {
-        let (shown, wasClamped) = a.readable()
-        // logged once each time a pick crosses into too-dark (not on every drag step); the
-        // panel's close line names the final pick and what is shown
-        if wasClamped && !clamped {
-            AppLog.log("accent: \(a.described) too dark for the LCD (\(String(format: "%.1f", a.contrast(with: .lcd))):1), shown as \(shown.described)")
-        }
-        clamped = wasClamped
         lastApply = Date()
-        if picked != a { picked = a }
-        if effective != shown { effective = shown }
+        if effective != a { effective = a }
         if persist {
             defaults.set([a.r, a.g, a.b], forKey: AccentSettings.key)
         }
     }
 }
 
-/// The macOS colour wheel (the shared NSColorPanel, wheel mode, no opacity), with Reset to Amber
-/// under it. Opened by the COLOR chip; the face recolours live while the wheel drags.
 final class AccentPanel: NSObject {
     static let shared = AccentPanel()
     private var closeObserver: Any?
@@ -102,8 +75,8 @@ final class AccentPanel: NSObject {
         p.mode = .wheel
         p.showsAlpha = false
         p.isContinuous = true
-        p.setTarget(nil); p.setAction(nil)        // setting the colour must not echo back as a pick
-        p.color = settings.picked.nsColor
+        p.setTarget(nil); p.setAction(nil)
+        p.color = settings.effective.nsColor
         p.setTarget(self)
         p.setAction(#selector(changed(_:)))
         p.accessoryView = resetView()
@@ -115,7 +88,7 @@ final class AccentPanel: NSObject {
         NSApp.activate(ignoringOtherApps: true)
         p.orderFront(nil)
         settings.panelOpen = true
-        AppLog.log("accent: colour panel open (\(settings.picked.described))")
+        AppLog.log("accent: colour panel open (\(settings.effective.described))")
     }
 
     @objc private func changed(_ sender: NSColorPanel) {
@@ -140,8 +113,7 @@ final class AccentPanel: NSObject {
         p.accessoryView = nil
         if let o = closeObserver { NotificationCenter.default.removeObserver(o); closeObserver = nil }
         settings.panelOpen = false
-        AppLog.log("accent: colour panel closed, \(settings.picked.described)"
-                   + (settings.clamped ? " (shown as \(settings.effective.described))" : ""))
+        AppLog.log("accent: colour panel closed, \(settings.effective.described)")
     }
 
     private func resetView() -> NSView {

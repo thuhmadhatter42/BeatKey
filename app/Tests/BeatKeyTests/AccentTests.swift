@@ -23,10 +23,7 @@ final class AccentTests: XCTestCase {
 
     func testAmberIsTheDefaultAndMatchesTheDesign() {
         let a = AccentSettings(defaults: defaults)
-        XCTAssertEqual(a.picked, .amber)
         XCTAssertEqual(a.effective, .amber)
-        XCTAssertFalse(a.clamped)
-        // the design numbers: amber reads 10.8:1 on the LCD, its ink is #1a1206
         XCTAssertEqual(Accent.amber.contrast(with: .lcd), 10.8, accuracy: 0.1)
         XCTAssertEqual(Accent.amber.ink, Accent.amberInk)
         XCTAssertEqual(Palette().accent.r, 255); XCTAssertEqual(Palette().accent.g, 176); XCTAssertEqual(Palette().accent.b, 32)
@@ -39,29 +36,26 @@ final class AccentTests: XCTestCase {
         XCTAssertEqual(defaults.array(forKey: AccentSettings.key) as? [Double], [80, 170, 255])
         XCTAssertEqual(a.effective, blue)
         let b = AccentSettings(defaults: defaults)      // the next launch
-        XCTAssertEqual(b.picked, blue)
         XCTAssertEqual(b.effective, blue)
     }
 
     func testUnreadableStoredValueFallsBackToAmber() {
         defaults.set("purple", forKey: AccentSettings.key)
-        XCTAssertEqual(AccentSettings(defaults: defaults).picked, .amber)
+        XCTAssertEqual(AccentSettings(defaults: defaults).effective, .amber)
         defaults.set([1.0, 2.0], forKey: AccentSettings.key)
-        XCTAssertEqual(AccentSettings(defaults: defaults).picked, .amber)
+        XCTAssertEqual(AccentSettings(defaults: defaults).effective, .amber)
     }
 
     func testReset() {
         let a = AccentSettings(defaults: defaults)
         a.set(Accent(60, 220, 120))
         a.reset()
-        XCTAssertEqual(a.picked, .amber)
         XCTAssertEqual(a.effective, .amber)
         XCTAssertNil(defaults.object(forKey: AccentSettings.key))
-        XCTAssertEqual(AccentSettings(defaults: defaults).picked, .amber)
+        XCTAssertEqual(AccentSettings(defaults: defaults).effective, .amber)
     }
 
     func testInkFollowsLuminance() {
-        // light fills take dark ink (the colour at a tenth), dark fills take light ink
         for light in [Accent(255, 255, 120), Accent(120, 255, 160), Accent(160, 200, 255)] {
             XCTAssertLessThan(light.ink.luminance, 0.05, "\(light.described)")
             XCTAssertGreaterThan(light.contrast(with: light.ink), 7)
@@ -69,31 +63,24 @@ final class AccentTests: XCTestCase {
         for dark in [Accent(20, 20, 140), Accent(90, 0, 40), Accent(30, 30, 30)] {
             XCTAssertEqual(dark.ink, Accent.lightInk, "\(dark.described)")
         }
-        // every step derives from the accent; ink too
         XCTAssertEqual(NSColor(Palette(accent: Accent(255, 255, 120)).ink).usingColorSpace(.sRGB)!.redComponent, 25.5 / 255, accuracy: 0.01)
     }
 
-    func testDarkPickIsLiftedToReadOnTheLCD() {
+    func testAPickIsShownExactlyAsPicked() {
         let a = AccentSettings(defaults: defaults)
-        let navy = Accent(10, 20, 90)
-        a.set(navy)
-        XCTAssertTrue(a.clamped)
-        XCTAssertEqual(a.picked, navy, "the wheel keeps what J picked")
-        XCTAssertGreaterThanOrEqual(a.effective.contrast(with: .lcd), Accent.minContrast - 0.01)
-        XCTAssertLessThan(a.effective.contrast(with: .lcd), Accent.minContrast + 0.2, "lifted just enough")
-        // the hue survives the lift
-        XCTAssertEqual(a.effective.hsb.0, navy.hsb.0, accuracy: 0.01)
-        // pure blue cannot get there on brightness alone: it goes paler instead
-        let (b, clamped) = Accent(0, 0, 255).readable()
-        XCTAssertTrue(clamped)
-        XCTAssertGreaterThanOrEqual(b.contrast(with: .lcd), Accent.minContrast - 0.01)
-        XCTAssertEqual(b.b, 255, accuracy: 0.5)
-        // black lifts too (no hue: a grey)
-        XCTAssertGreaterThanOrEqual(Accent(0, 0, 0).readable().accent.contrast(with: .lcd), Accent.minContrast - 0.01)
-        // a readable pick is left alone
-        XCTAssertFalse(Accent(120, 255, 160).readable().clamped)
-        a.set(.amber)
-        XCTAssertFalse(a.clamped)
+        a.set(Accent(255, 0, 0))
+        XCTAssertEqual(a.effective.r, 255); XCTAssertEqual(a.effective.g, 0); XCTAssertEqual(a.effective.b, 0)
+        XCTAssertEqual(defaults.array(forKey: AccentSettings.key) as? [Double], [255, 0, 0])
+        let shown = NSColor(Palette(accent: a.effective).a1).usingColorSpace(.sRGB)!
+        XCTAssertEqual(shown.redComponent * 255, 255, accuracy: 0.01)
+        XCTAssertEqual(shown.greenComponent * 255, 0, accuracy: 0.01)
+        XCTAssertEqual(shown.blueComponent * 255, 0, accuracy: 0.01)
+        XCTAssertEqual(AccentSettings(defaults: defaults).effective, Accent(255, 0, 0))
+        for dark in [Accent(10, 20, 90), Accent(0, 0, 255), Accent(0, 0, 0)] {
+            a.set(dark)
+            XCTAssertEqual(a.effective, dark, dark.described)
+        }
+        XCTAssertEqual(Accent(255, 0, 0).litCap.mid, Accent(255, 0, 0))
     }
 
     func testStepsAndHighContrastFollowTheAccent() {
@@ -114,7 +101,7 @@ final class AccentTests: XCTestCase {
         a.drag(Accent(120, 200, 255))
         let end = Date().addingTimeInterval(0.3)
         while Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
-        XCTAssertEqual(a.picked, Accent(120, 200, 255))
+        XCTAssertEqual(a.effective, Accent(120, 200, 255))
     }
 
     func testPanelColourConvertsToSRGB() {
@@ -171,9 +158,10 @@ final class AccentTests: XCTestCase {
         var adv = s
         adv.advanced = true
 
-        let picks: [(String, Accent)] = [("amber", .amber), ("blue", Accent(70, 150, 255)), ("green", Accent(60, 225, 120))]
+        let picks: [(String, Accent)] = [("amber", .amber), ("blue", Accent(70, 150, 255)), ("green", Accent(60, 225, 120)),
+                                         ("red", Accent(255, 0, 0)), ("navy", Accent(10, 20, 90))]
         for (name, a) in picks {
-            palette.accent = a.readable().accent
+            palette.accent = a
             try write(FaceplateFace(state: s, picked: [], url: .constant(""), fieldFocused: .constant(false),
                                     pickFocused: .constant(false)), "window-\(name)")
             try write(PocketView(state: s), "pocket-\(name)")
@@ -184,9 +172,5 @@ final class AccentTests: XCTestCase {
         try write(FaceplateFace(state: s, picked: [], url: .constant(""), fieldFocused: .constant(false),
                                 pickFocused: .constant(false)), "window-footer", crop: 44)
         try write(PocketView(state: s), "pocket-footer", crop: 40)
-        // a too-dark pick as shown (navy, lifted)
-        palette.accent = Accent(10, 20, 90).readable().accent
-        try write(FaceplateFace(state: s, picked: [], url: .constant(""), fieldFocused: .constant(false),
-                                pickFocused: .constant(false)), "window-navy-lifted")
     }
 }
