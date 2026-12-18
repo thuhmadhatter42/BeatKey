@@ -455,6 +455,32 @@ final class HarmonyTests: XCTestCase {
                                                        bankLSB: UInt8(kAUSampler_DefaultBankLSB)))
     }
 
+    private func render(_ sound: KeySound) throws -> [Float] {
+        let e = AVAudioEngine()
+        let s = AVAudioUnitSampler()
+        e.attach(s)
+        e.connect(s, to: e.mainMixerNode, format: nil)
+        let f = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2))
+        try e.enableManualRenderingMode(.offline, format: f, maximumFrameCount: 4096)
+        try NoteSynth.load(sound, into: s)
+        try e.start()
+        defer { e.stop() }
+        s.startNote(60, withVelocity: 90, onChannel: 0)
+        let b = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 4096))
+        var out: [Float] = []
+        for _ in 0..<4 {
+            _ = try e.renderOffline(4096, to: b)
+            out += UnsafeBufferPointer(start: try XCTUnwrap(b.floatChannelData)[0], count: Int(b.frameLength))
+        }
+        return out
+    }
+
+    func testEveryKeySoundLoadsAndSoundsDifferent() throws {
+        let r = try KeySound.builtIn.map { try render($0) }
+        for a in r { XCTAssertGreaterThan(a.map(abs).max() ?? 0, 0.001) }
+        for i in 0..<r.count { for j in (i + 1)..<r.count { XCTAssertNotEqual(r[i], r[j]) } }
+    }
+
     // MARK: offscreen renders (swift test --filter HarmonyTests/testRender)
 
     @MainActor

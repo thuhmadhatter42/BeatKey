@@ -9,6 +9,7 @@ struct SettingsView: View {
     @ObservedObject var rename: RenameSettings
     @ObservedObject private var help = HelpSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
+    @ObservedObject private var keySound = KeySoundSettings.shared
     @State private var devices: [InputDevice] = InputDevice.all()
 
     @Environment(\.palette) private var palette
@@ -24,6 +25,17 @@ struct SettingsView: View {
                     Toggle("", isOn: $display.highContrast).labelsHidden().toggleStyle(PaletteToggleStyle())
                 }
                 .helpTip(HelpText.settingsHighContrast)
+            }
+            SettingsGroup("Key player") {
+                SettingsRow("Sound") {
+                    SettingsMenu(current: keySound.sound.title) {
+                        Picker("", selection: Binding(
+                            get: { keySound.sound }, set: { keySound.set($0, from: "Settings") })) {
+                            ForEach(KeySound.builtIn, id: \.self) { Text($0.title).tag($0) }
+                        }
+                    }
+                }
+                .helpTip(HelpText.settingsKeySound)
             }
             SettingsGroup("Listen") {
                 SettingsRow("Listen to") {

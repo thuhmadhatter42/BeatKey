@@ -1,19 +1,11 @@
 import AVFoundation
 import AudioToolbox
 
-/// Beat Key's one sound: the macOS General MIDI piano (the system's own DLS bank, no bundled
-/// samples) through AVAudioUnitSampler. Play to find the key sounds single notes, the chord
-/// strip whole chords. Output only, on its own AVAudioEngine: Listen's capture is a separate
-/// engine (inputs) or ScreenCaptureKit with excludesCurrentProcessAudio (System Audio), so these
-/// notes never reach the analyzer. The engine starts on the first note and stops after a few
-/// idle seconds. Main thread only.
 final class NoteSynth {
     static let shared = NoteSynth()
 
-    /// The GM bank every Mac ships (CoreAudio's own).
     static let bankURL = URL(fileURLWithPath:
         "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls")
-    /// One played key of Play to find the key.
     static let noteSeconds = 0.45
     static let volume: Float = 0.7
     static let idleSeconds = 5.0
@@ -24,13 +16,14 @@ final class NoteSynth {
     private var release: DispatchWorkItem?
     private var idle: DispatchWorkItem?
     private var failedOnce = false
-    private var bankFailedOnce = false
+    private var loaded: KeySound?
+    private var failedSounds: Set<KeySound> = []
 
     func play(midi: Int) { play([midi], seconds: NoteSynth.noteSeconds) }
 
-    /// Sounds `notes` together for `seconds`; whatever was sounding stops first.
     func play(_ notes: [Int], seconds: Double, velocity: UInt8 = 90) {
         guard let s = ensureRunning() else { return }
+        syncSound(s)
         stopNotes()
         sounding = notes.map { UInt8(clamping: max(0, min(127, $0))) }
         for n in sounding { s.startNote(n, withVelocity: min(velocity, 127), onChannel: 0) }
@@ -40,12 +33,11 @@ final class NoteSynth {
         scheduleIdleStop(after: seconds)
     }
 
-    /// Notes the Mini is holding (noteOn until noteOff); the idle stop waits for them.
     private(set) var held: Set<Int> = []
 
-    /// Beat Key Mini: start a note and hold it until noteOff.
     func noteOn(_ n: Int, velocity: UInt8) {
         guard let s = ensureRunning() else { return }
+        syncSound(s)
         idle?.cancel(); idle = nil
         let note = max(0, min(127, n))
         s.startNote(UInt8(note), withVelocity: min(velocity, 127), onChannel: 0)
@@ -82,15 +74,7 @@ final class NoteSynth {
         e.attach(s)
         e.connect(s, to: e.mainMixerNode, format: nil)
         e.mainMixerNode.outputVolume = NoteSynth.volume
-        do {
-            try s.loadSoundBankInstrument(at: NoteSynth.bankURL, program: 0,
-                                          bankMSB: UInt8(kAUSampler_DefaultMelodicBankMSB),
-                                          bankLSB: UInt8(kAUSampler_DefaultBankLSB))
-        } catch {
-            // the sampler's built-in tone still plays; say so once
-            if !bankFailedOnce { AppLog.log("note synth: GM piano would not load (\(error.localizedDescription)), plain tone") }
-            bankFailedOnce = true
-        }
+        loadChosenSound(into: s)
         do {
             try e.start()
         } catch {
@@ -102,12 +86,39 @@ final class NoteSynth {
         return s
     }
 
+    static func load(_ sound: KeySound, into sampler: AVAudioUnitSampler) throws {
+        switch sound.source {
+        case .gm(let program, let bankLSB, _):
+            try sampler.loadSoundBankInstrument(at: NoteSynth.bankURL, program: program,
+                                                bankMSB: UInt8(kAUSampler_DefaultMelodicBankMSB),
+                                                bankLSB: bankLSB)
+        }
+    }
+
+    private func syncSound(_ s: AVAudioUnitSampler) {
+        guard held.isEmpty, loaded != KeySoundSettings.shared.sound else { return }
+        stopNotes()
+        loadChosenSound(into: s)
+    }
+
+    private func loadChosenSound(into s: AVAudioUnitSampler) {
+        let sound = KeySoundSettings.shared.sound
+        loaded = sound
+        do {
+            try NoteSynth.load(sound, into: s)
+        } catch {
+            if failedSounds.insert(sound).inserted {
+                AppLog.log("note synth: \(sound.title) (\(sound.detail)) would not load (\(error.localizedDescription)), plain tone")
+            }
+        }
+    }
+
     func stop() {
         idle?.cancel(); idle = nil
         stopNotes()
         for n in held { sampler?.stopNote(UInt8(n), onChannel: 0) }
         held = []
         engine?.stop()
-        engine = nil; sampler = nil
+        engine = nil; sampler = nil; loaded = nil
     }
 }
