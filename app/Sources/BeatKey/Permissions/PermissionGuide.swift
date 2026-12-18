@@ -28,10 +28,6 @@ enum PermissionKind: String, CaseIterable {
 
     func title(_ names: PrivacyPageNames = .system) -> String { names.name(page) }
 
-    func subtitle(_ names: PrivacyPageNames = .system) -> String? {
-        self == .audioCapture ? names.name(.audioOnly) : nil
-    }
-
     var title: String { title() }
 
     var bullets: [String] {
@@ -39,7 +35,7 @@ enum PermissionKind: String, CaseIterable {
         case .audioCapture, .screen: return ["Listen to anything playing"]
         case .microphone: return ["Listen to an input / interface"]
         case .accessibility: return ["Paste chords into your DAW", "Send BPM + key to the DAW"]
-        case .songNames: return ["Shows the song name from Spotify / browser tabs"]
+        case .songNames: return ["Song name from Spotify / browser tabs"]
         }
     }
 
@@ -58,7 +54,7 @@ enum PermissionKind: String, CaseIterable {
 
     var instruction: String {
         switch self {
-        case .audioCapture: return "System Settings: turn on Beat Key under \(subtitle() ?? title)."
+        case .audioCapture: return "System Settings: turn on Beat Key under \(PrivacyPageNames.system.name(.audioOnly))."
         case .songNames: return "Beat Key › Settings › Song names."
         default: return "System Settings: turn on Beat Key."
         }
