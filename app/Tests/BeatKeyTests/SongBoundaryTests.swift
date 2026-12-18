@@ -17,12 +17,11 @@ final class SongBoundaryTests: XCTestCase {
 
     final class FakeSignal: SongSignal { var count = 0; func newSong() { count += 1 } }
     final class FakeWatcher: NowPlayingWatching {
-        var current: ((String) -> Void)?
         var change: ((String) -> Void)?
+        var asks: [(String?) -> Void] = []
         var stopped = false
-        func start(onCurrent: @escaping (String) -> Void, onChange: @escaping (String) -> Void) {
-            current = onCurrent; change = onChange
-        }
+        func start(onChange: @escaping (String) -> Void) { change = onChange }
+        func ask(_ answer: @escaping (String?) -> Void) { asks.append(answer) }
         func stop() { stopped = true }
     }
 
@@ -103,7 +102,8 @@ final class SongBoundaryTests: XCTestCase {
         tracker.recents = recents
         tracker.begin(signal: sig)
         tracker.observe(.ready)
-        w.current?("Artist - First Beat")
+        XCTAssertEqual(w.asks.count, 1, "asked once when Listen starts")
+        w.asks[0]("Artist - First Beat")
         XCTAssertEqual(tracker.title, "Artist - First Beat")
         tracker.observe(.reading(reading("Ebm", 85)))
         clock += 60
@@ -122,6 +122,47 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertTrue(w.stopped)
         XCTAssertEqual(recents.readings.first?.name, "Artist - Second Beat")
         XCTAssertEqual(recents.readings.first?.keys.first?.name, "Am")
+        XCTAssertEqual(w.asks.count, 1, "a player's own change is never followed by an ask")
+    }
+
+    func testNamesAreAskedOnlyAtTheStartAndAtANewSongTheAnalyzerFound() {
+        var clock = t0
+        let w = FakeWatcher()
+        let tracker = SongTracker(makeWatcher: { w }, now: { clock })
+        tracker.begin(signal: FakeSignal())
+        tracker.observe(.ready)
+        XCTAssertEqual(w.asks.count, 1)
+        for _ in 0..<30 { tracker.observe(.reading(reading())); clock += 2 }
+        XCTAssertEqual(w.asks.count, 1, "readings never ask")
+        tracker.observe(.boundary(LiveBoundary(reason: .audio)))
+        XCTAssertEqual(w.asks.count, 2)
+        clock += 1
+        w.asks[1]("Tab Beat")
+        XCTAssertEqual(tracker.song?.title, "Tab Beat")
+        XCTAssertEqual(tracker.lastBoundary, LiveBoundary(reason: .audio, title: "Tab Beat"))
+        tracker.observe(.reset)
+        XCTAssertEqual(w.asks.count, 3)
+        w.asks[1]("Late Answer")
+        XCTAssertNil(tracker.song?.title, "an answer for an older song never names this one")
+        w.asks[2](nil)
+        XCTAssertNil(tracker.song?.title)
+    }
+
+    func testSpotifyNotificationGivesTheTrackOnlyWhilePlaying() {
+        XCTAssertNil(SpotifyTrack.entry(["Player State": "Stopped"]))
+        XCTAssertNil(SpotifyTrack.entry(["Player State": "Paused", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]))
+        XCTAssertEqual(SpotifyTrack.entry(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]),
+                       NowPlayingEntry(key: "spotify", identity: "spotify:track:1", title: "X - One"))
+        let s = SpotifyTrack()
+        var changes: [String] = []
+        s.onChange = { changes.append($0) }
+        s.heard(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"])
+        s.heard(["Player State": "Paused", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"])
+        XCTAssertNil(s.playing)
+        s.heard(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"])
+        s.heard(["Player State": "Playing", "Track ID": "spotify:track:2", "Name": "Two", "Artist": "X"])
+        XCTAssertEqual(changes, ["X - Two"])
+        XCTAssertEqual(s.playing?.title, "X - Two")
     }
 
     /// The core reports song changes by snapshot, so a flush's title echo can be folded into a gap reset
@@ -179,8 +220,7 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertEqual(TitleTracker.cleanTabTitle("Song - YouTube Music"), "Song")
         let tabs = TitleTracker.parse("12\t-\t(1) Beat One - YouTube\n13\t-\tYouTube\n", prefix: "brave")
         XCTAssertEqual(tabs, [NowPlayingEntry(key: "brave:12", identity: "Beat One", title: "Beat One")])
-        let sp = TitleTracker.parse("spotify\tspotify:track:9\tArtist - Song", prefix: "spotify")
-        XCTAssertEqual(sp, [NowPlayingEntry(key: "spotify", identity: "spotify:track:9", title: "Artist - Song")])
+        let sp = [NowPlayingEntry(key: "spotify", identity: "spotify:track:9", title: "Artist - Song")]
         XCTAssertEqual(TitleTracker.current(tabs + sp), "Artist - Song")
         XCTAssertEqual(TitleTracker.current(tabs), "Beat One")
         XCTAssertNil(TitleTracker.current(tabs + [NowPlayingEntry(key: "brave:14", identity: "B", title: "B")]))
