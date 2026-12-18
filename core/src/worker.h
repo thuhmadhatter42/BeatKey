@@ -2,11 +2,6 @@
  * worker.h: the live half's plumbing (plan A4).
  *   bk_analyzer   one per plug-in instance: the ring the audio thread fills, the LiveAnalyzer the
  *                 worker runs, and the snapshot the face reads.
- *   Worker        ONE low-priority thread per process, serving every analyzer.  It starts with
- *                 the first analyzer and is joined when the last one is destroyed, so no thread of
- *                 ours outlives the plug-in's instances.  Every 20 ms it takes each whole 0.5 s
- *                 chunk out of each ring (what `bpm.py --stream` feeds LiveAnalyzer) and publishes
- *                 what the chunk caused.  Audio waits in the ring and nowhere else.
  *   snapshot      a seqlock: the worker is the only writer, readers never lock (they retry while
  *                 a write is in progress, so the audio thread never reads it).
  *   key           the snapshot's key in one atomic, for the audio thread (never retries).
@@ -19,6 +14,7 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -37,6 +33,11 @@ struct bk_analyzer {
     bk::Ring ring;                         // audio thread -> worker
     std::atomic<bool> new_song_request{false};
     std::atomic<double> gap_request{0.0};  // bk_analyzer_set_silence_gap; 0 = nothing asked
+    uint64_t pushed = 0;
+
+    std::mutex listener_mu;
+    bk_snapshot_listener listener = nullptr;
+    void *listener_ctx = nullptr;
 
     // the snapshot (seqlock: odd = being written)
     mutable std::atomic<uint64_t> seq{0};
@@ -59,6 +60,8 @@ void worker_add(const std::shared_ptr<bk_analyzer> &a);
 // Unregisters it; joins the worker when it was the last one.  The analyzer is freed when the
 // worker has let go of it (never while it is being served).
 void worker_remove(bk_analyzer *a);
+void worker_wake();
+void worker_pushed(bk_analyzer &a, size_t n);
 
 }  // namespace bk
 

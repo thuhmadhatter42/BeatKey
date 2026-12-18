@@ -15,12 +15,6 @@
  *
  * Bring-up is rigid: bk_load_weights must succeed before anything analyzes.  There is no key-only
  * or other fallback mode; a damaged install is refused with BK_ERR_NO_WEIGHTS and a log line.
- *
- * Threads:
- *   bk_analyzer_push / bk_analyzer_push_channels   the AUDIO thread.  No allocation, no lock, no
- *       log, no system call.  A full ring drops the audio and counts it; it never waits.
- *   bk_analyzer_key, bk_reading_key, bk_key_index, bk_key_name   the AUDIO thread too (no wait).
- *   everything else                                 any non-audio thread.
  */
 #ifndef BEATKEY_H
 #define BEATKEY_H
@@ -179,6 +173,8 @@ int bk_analyzer_key(const bk_analyzer *a);
 int bk_analyzer_set_silence_gap(bk_analyzer *a, double seconds);
 /* "New song, start over" (the user, or a host that knows): everything heard is dropped. */
 void bk_analyzer_new_song(bk_analyzer *a);
+typedef void (*bk_snapshot_listener)(void *ctx);
+void bk_analyzer_set_listener(bk_analyzer *a, bk_snapshot_listener fn, void *ctx);
 
 #ifdef __cplusplus
 }

@@ -184,6 +184,7 @@ void bk_analyzer_destroy(bk_analyzer *a) {
     if (!a) return;
     char id[16];
     snprintf(id, sizeof id, "%s", a->id.c_str());
+    bk_analyzer_set_listener(a, nullptr, nullptr);
     bk_snapshot last;
     bk_analyzer_snapshot(a, &last);
     bk::worker_remove(a);                  // `a` may be gone from here on
@@ -193,12 +194,18 @@ void bk_analyzer_destroy(bk_analyzer *a) {
 
 size_t bk_analyzer_push(bk_analyzer *a, const float *mono, size_t frames) {
     if (!a || !mono) return 0;
-    return a->ring.push(mono, frames);
+    const size_t took = a->ring.push(mono, frames);
+    bk::worker_pushed(*a, frames);
+    return took;
 }
 
 size_t bk_analyzer_push_channels(bk_analyzer *a, const float *const *channels, int n_channels, size_t frames) {
     if (!a || !channels || n_channels < 1 || n_channels > 64) return 0;
-    if (n_channels == 1) return a->ring.push(channels[0], frames);
+    if (n_channels == 1) {
+        const size_t took = a->ring.push(channels[0], frames);
+        bk::worker_pushed(*a, frames);
+        return took;
+    }
     float block[512];
     const float inv = (float)n_channels;
     size_t done = 0, taken = 0;
@@ -212,6 +219,7 @@ size_t bk_analyzer_push_channels(bk_analyzer *a, const float *const *channels, i
         taken += a->ring.push(block, n);
         done += n;
     }
+    bk::worker_pushed(*a, frames);
     return taken;
 }
 
@@ -241,11 +249,21 @@ int bk_analyzer_set_silence_gap(bk_analyzer *a, double seconds) {
         return BK_ERR_BAD_ARG;
     }
     a->gap_request.store(seconds);
+    bk::worker_wake();
     return BK_OK;
 }
 
 void bk_analyzer_new_song(bk_analyzer *a) {
-    if (a) a->new_song_request.store(true);
+    if (!a) return;
+    a->new_song_request.store(true);
+    bk::worker_wake();
+}
+
+void bk_analyzer_set_listener(bk_analyzer *a, bk_snapshot_listener fn, void *ctx) {
+    if (!a) return;
+    std::lock_guard<std::mutex> lock(a->listener_mu);
+    a->listener = fn;
+    a->listener_ctx = ctx;
 }
 
 }  // extern "C"
