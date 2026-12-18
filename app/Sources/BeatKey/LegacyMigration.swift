@@ -4,6 +4,7 @@ enum LegacyName {
     static let stem = "Or" + "ion"
     static let bundleID = "com.jshriver." + stem.lowercased()
     static let agentLabel = bundleID + ".open-at-login"
+    static let pluginSuite = bundleID + ".plugin"
 }
 
 struct LegacyMigration {
@@ -15,6 +16,8 @@ struct LegacyMigration {
     var newSupport: URL
     var oldAgent: LaunchAgentLoginItem
     var newAgent: LaunchAgentLoginItem
+    var oldPluginDomain = LegacyName.pluginSuite
+    var newPluginDomain = House.bundleID + ".plugin"
     var unloadOldAgent: (String) -> Void = LegacyMigration.launchctlRemove
     var log: (String) -> Void = { AppLog.log($0) }
 
@@ -42,15 +45,21 @@ struct LegacyMigration {
     }
 
     func copyDefaults() {
-        guard let old = oldDefaults.persistentDomain(forName: oldDomain), !old.isEmpty else { return }
-        let current = newDefaults.persistentDomain(forName: newDomain) ?? [:]
+        copyDomain(from: oldDomain, to: newDomain)
+        copyDomain(from: oldPluginDomain, to: newPluginDomain)
+    }
+
+    private func copyDomain(from oldName: String, to newName: String) {
+        guard let old = oldDefaults.persistentDomain(forName: oldName), !old.isEmpty else { return }
+        let current = newDefaults.persistentDomain(forName: newName) ?? [:]
         guard current.isEmpty else {
-            log("migration: preferences already under \(newDomain), nothing copied")
+            log("migration: preferences already under \(newName), nothing copied")
             return
         }
-        for (k, v) in old { newDefaults.set(v, forKey: k) }
-        newDefaults.synchronize()
-        log("migration: copied \(old.count) preference keys from \(oldDomain) to \(newDomain)")
+        guard let target = newName == newDomain ? newDefaults : UserDefaults(suiteName: newName) else { return }
+        for (k, v) in old { target.set(v, forKey: k) }
+        target.synchronize()
+        log("migration: copied \(old.count) preference keys from \(oldName) to \(newName)")
     }
 
     func mergeSupport() {

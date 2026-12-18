@@ -34,6 +34,8 @@ final class LegacyMigrationTests: XCTestCase {
                                 oldSupport: root.appendingPathComponent("old"),
                                 newSupport: root.appendingPathComponent("new"),
                                 oldAgent: oldAgent, newAgent: newAgent)
+        m.oldPluginDomain = suite().1
+        m.newPluginDomain = suite().1
         m.unloadOldAgent = { [unowned self] in unloaded.append($0) }
         m.log = { [unowned self] in logged.append($0) }
         return m
@@ -59,6 +61,22 @@ final class LegacyMigrationTests: XCTestCase {
         XCTAssertEqual(m.newDefaults.bool(forKey: "helpMode"), true)
         XCTAssertEqual(m.newDefaults.array(forKey: "accentColor") as? [Int], [1, 2, 3])
         XCTAssertTrue(logged.contains { $0.contains("copied 3 preference keys") })
+    }
+
+    func testPluginSuiteCopiesWhenTheNewOneIsEmpty() {
+        let m = make()
+        UserDefaults(suiteName: m.oldPluginDomain)!.set([160, 120, 255], forKey: "accentColor")
+        m.copyDefaults()
+        XCTAssertEqual(UserDefaults(suiteName: m.newPluginDomain)!.array(forKey: "accentColor") as? [Int], [160, 120, 255])
+        XCTAssertTrue(logged.contains { $0.contains("copied 1 preference keys from \(m.oldPluginDomain)") })
+        UserDefaults(suiteName: m.newPluginDomain)!.set([1, 2, 3], forKey: "accentColor")
+        m.copyDefaults()
+        XCTAssertEqual(UserDefaults(suiteName: m.newPluginDomain)!.array(forKey: "accentColor") as? [Int], [1, 2, 3])
+    }
+
+    func testPluginSuiteNamesAreTheOldAndNewOnes() {
+        XCTAssertEqual(LegacyName.pluginSuite, "com.jshriver." + "or" + "ion.plugin")
+        XCTAssertEqual(LegacyMigration.appDefault().newPluginDomain, "com.jshriver.beatkey.plugin")
     }
 
     func testDefaultsAreLeftAloneWhenTheNewDomainHasKeys() {
