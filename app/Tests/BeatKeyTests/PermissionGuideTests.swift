@@ -140,7 +140,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(PermissionKind.screen.bullets, ["Listen to anything playing"])
         XCTAssertEqual(PermissionKind.microphone.bullets, ["Listen to an input / interface"])
         XCTAssertEqual(PermissionKind.accessibility.bullets, ["Paste chords into your DAW", "Send BPM + key to the DAW"])
-        XCTAssertEqual(PermissionKind.songNames.bullets, ["Shows the song name from Spotify / browser tabs"])
+        XCTAssertEqual(PermissionKind.songNames.bullets, ["Song name from Spotify / browser tabs"])
     }
 
     func testSongNamesStaysOffUnlessAllowed() {
@@ -341,11 +341,9 @@ final class PermissionGuideTests: XCTestCase {
         let n = PrivacyPageNames(table: Self.macOS27_2, os: os(27, 2))
         XCTAssertEqual(PermissionKind.accessibility.title(n), "Device Control and Data Access")
         XCTAssertEqual(PermissionKind.audioCapture.title(n), "Screen & System Audio Recording")
-        XCTAssertEqual(PermissionKind.audioCapture.subtitle(n), "System Audio Recording Only")
+        XCTAssertEqual(n.name(.audioOnly), "System Audio Recording Only")
         XCTAssertEqual(PermissionKind.microphone.title(n), "Microphone")
         XCTAssertEqual(PermissionKind.songNames.title(n), "Automation")
-        XCTAssertNil(PermissionKind.accessibility.subtitle(n))
-        XCTAssertNil(PermissionKind.screen.subtitle(n))
     }
 
     func testOlderMacsWithoutTheNameTableFallBackToTheirOwnNamesAndSaySo() {
@@ -360,7 +358,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(PermissionKind.microphone.title(sonoma), "Microphone")
         let tahoe = PrivacyPageNames(table: [:], os: os(15, 0))
         XCTAssertEqual(PermissionKind.audioCapture.title(tahoe), "Screen & System Audio Recording")
-        XCTAssertEqual(PermissionKind.audioCapture.subtitle(tahoe), "System Audio Recording Only")
+        XCTAssertEqual(tahoe.name(.audioOnly), "System Audio Recording Only")
         XCTAssertEqual(said.filter { $0.contains("gives no name for ACCESSIBILITY") }.count, 1, "\(said)")
         XCTAssertTrue(said.contains { $0.contains("macOS 14.1 gives no name for ACCESSIBILITY (no ") && $0.hasSuffix("using \"Accessibility\"") }, "\(said)")
         XCTAssertTrue(said.contains { $0.contains("macOS 15.0 gives no name for SCREEN_CAPTURE_HEADER (key missing)") }, "\(said)")
@@ -475,7 +473,7 @@ final class PermissionGuideTests: XCTestCase {
         let out = try SnapshotOutput.folder(for: self)
         func save(_ m: PermissionGuideModel, _ name: String) throws {
             let r = ImageRenderer(content: PermissionGuideView(model: m, close: {})
-                .background(Color(nsColor: NSColor(srgbRed: 8 / 255, green: 8 / 255, blue: 10 / 255, alpha: 1)))
+                .background(Plate.backdrop.color)
                 .environment(\.colorScheme, .dark))
             r.scale = 2
             let cg = try XCTUnwrap(r.cgImage)

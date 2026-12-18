@@ -12,18 +12,7 @@ struct FaceHeader: View {
         if state.surface == .app { rail } else { line }
     }
 
-    private var rail: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
-        return HStack(spacing: Theme.S.s) {
-            Wordmark(font: Theme.face(19), tracking: 5)
-            Spacer(minLength: Theme.S.s)
-            trailing(.regular)
-        }
-        .padding(.horizontal, Theme.S.l)
-        .frame(height: FaceHeader.railHeight)
-        .background(shape.fill(Plate.surface.color))
-        .ring(radius: Theme.R.well, spread: 1, Plate.hairline.color)
-    }
+    private var rail: some View { HeaderRail(trailing: trailing(.regular)) }
 
     private var line: some View {
         HStack(spacing: Theme.S.s) {
@@ -43,15 +32,36 @@ struct FaceHeader: View {
     }
 }
 
+struct HeaderRail<Trailing: View>: View {
+    var title = Brand.wordmark
+    var spoken = Brand.name
+    let trailing: Trailing
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
+        return HStack(spacing: Theme.S.s) {
+            Wordmark(font: Theme.face(19), tracking: 5, text: title, spoken: spoken)
+            Spacer(minLength: Theme.S.s)
+            trailing
+        }
+        .padding(.horizontal, Theme.S.l)
+        .frame(height: FaceHeader.railHeight)
+        .background(shape.fill(Plate.surface.color))
+        .ring(radius: Theme.R.well, spread: 1, Plate.hairline.color)
+    }
+}
+
 struct Wordmark: View {
     let font: Font
     let tracking: CGFloat
+    var text = Brand.wordmark
+    var spoken = Brand.name
 
     var body: some View {
-        Text(Brand.wordmark).font(font).tracking(tracking)
+        Text(text).font(font).tracking(tracking)
             .foregroundColor(Theme.hex(0xcdcdcf))
             .lineLimit(1).fixedSize()
-            .accessibility(label: Text(Brand.name))
+            .accessibility(label: Text(spoken))
             .helpBlocker()
     }
 }
@@ -144,13 +154,17 @@ enum AppStatus: Equatable {
         let text: Color
         let lamp: Color
         let glow: Color
+
+        static func amber(_ palette: Palette) -> Look {
+            Look(text: palette.amber, lamp: palette.amber, glow: palette.highContrast ? .clear : palette.amber)
+        }
     }
 
     func look(_ palette: Palette) -> Look {
         let l: Look = {
             switch self {
             case .ready: return Look(text: Theme.greenText, lamp: Theme.green, glow: Theme.green)
-            case .working, .live: return Look(text: palette.amber, lamp: palette.amber, glow: palette.amber)
+            case .working, .live: return .amber(palette)
             case .failed: return Look(text: Theme.redText, lamp: Theme.red, glow: Theme.red)
             }
         }()
@@ -174,19 +188,40 @@ struct StatusLegend: View {
     }
 
     var body: some View {
-        let look = status.look(palette)
-        let shape = LampShape(lamp: status.shape)
-        return HStack(spacing: metrics.gap) {
-            shape.fill(look.lamp)
-                .overlay(shape.stroke(Color.white.opacity(0.6), lineWidth: 0.5).blur(radius: 0.5).clipShape(shape))
-                .frame(width: metrics.lampSide, height: metrics.lampSide)
-                .accentGlow(HouseGlow.Full.led, active: look.glow != .clear, color: look.glow)
-            Text(status.word).labelStyle().foregroundColor(look.text)
+        LampLegend(lamp: status.shape, look: status.look(palette), word: status.word, metrics: metrics)
+            .accessibilityElement(children: .ignore)
+            .accessibility(label: Text("Status: \(status.word.lowercased())"))
+            .helpTip(HelpText.status)
+    }
+}
+
+struct LampLegend: View {
+    let lamp: Lamp
+    let look: AppStatus.Look
+    let word: String
+    var metrics: StatusLegend.Metrics = .regular
+
+    var body: some View {
+        HStack(spacing: metrics.gap) {
+            LampDot(lamp: lamp, color: look.lamp, glow: look.glow, side: metrics.lampSide)
+            Text(word).labelStyle().foregroundColor(look.text)
                 .lineLimit(1).truncationMode(.middle).frame(maxWidth: metrics.maxWidth, alignment: .trailing)
                 .fixedSize(horizontal: true, vertical: false)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibility(label: Text("Status: \(status.word.lowercased())"))
-        .helpTip(HelpText.status)
+    }
+}
+
+struct LampDot: View {
+    let lamp: Lamp
+    let color: Color
+    var glow: Color = .clear
+    var side: CGFloat = StatusLegend.Metrics.regular.lampSide
+
+    var body: some View {
+        let shape = LampShape(lamp: lamp)
+        return shape.fill(color)
+            .overlay(shape.stroke(Color.white.opacity(0.6), lineWidth: 0.5).blur(radius: 0.5).clipShape(shape))
+            .frame(width: side, height: side)
+            .accentGlow(HouseGlow.Full.led, active: glow != .clear, color: glow)
     }
 }

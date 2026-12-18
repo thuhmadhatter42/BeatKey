@@ -67,13 +67,13 @@ struct FaceplateFace: View {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .overlay(rail, alignment: .top)
         .overlay(SideTab(open: state.advanced, action: actions.toggleAdvanced), alignment: .trailing)
-        .background(plate)
+        .background(FaceplateFace.plate)
         .environment(\.helpMode, state.help)
         .helpTipLayer()
         .background(Plate.backdrop.color.edgesIgnoringSafeArea(.all))
     }
 
-    private var plate: some View {
+    static var plate: some View {
         Plate.backdrop.color
             .overlay(Rectangle().fill(Plate.hairline.color).frame(height: 1), alignment: .top)
     }

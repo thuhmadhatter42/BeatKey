@@ -28,11 +28,11 @@ struct HarmonyPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             wheelAndNotes
             Spacer(minLength: Theme.S.s)
-            HarmonyRule()
+            LCDRule()
             Spacer(minLength: Theme.S.s)
             chords
             Spacer(minLength: Theme.S.s)
-            HarmonyRule()
+            LCDRule()
             Spacer(minLength: Theme.S.s)
             MatchToRow(key: key, target: prefs.matchKey, pick: actions.pickMatchKey,
                        set: { k in var p = prefs; p.matchKey = k; actions.setHarmony(p) })
@@ -127,7 +127,7 @@ struct HarmonyPanel: View {
     }
 }
 
-struct HarmonyRule: View {
+struct LCDRule: View {
     @Environment(\.palette) private var palette
     var body: some View { Rectangle().fill(palette.a4).frame(height: 1) }
 }

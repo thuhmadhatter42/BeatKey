@@ -43,27 +43,32 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
     private func show() {
         if window == nil {
             let host = NSHostingView(rootView: PermissionGuideView(model: model, close: { [weak self] in self?.close() }))
-            let w = NSWindow(contentRect: NSRect(origin: .zero, size: PermissionGuideView.size(model)),
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
             w.title = "Permissions"
             w.titlebarAppearsTransparent = true
             w.appearance = NSAppearance(named: .darkAqua)
-            w.backgroundColor = NSColor(srgbRed: 8 / 255, green: 8 / 255, blue: 10 / 255, alpha: 1)
+            w.backgroundColor = Plate.backdrop.nsColor
             w.tabbingMode = .disallowed
             w.delegate = self
             w.contentView = host
             w.center()
             window = w
-            resizing = model.$focus.combineLatest(model.$current)
-                .map { PermissionGuideView.size(focus: $0, current: $1) }
-                .removeDuplicates()
+            resizing = model.objectWillChange
                 .receive(on: DispatchQueue.main)
-                .sink { [weak self] size in self?.window?.setContentSize(size) }
+                .sink { [weak self] _ in self?.fit() }
         }
-        window?.setContentSize(PermissionGuideView.size(model))
+        fit()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func fit() {
+        guard let w = window, let host = w.contentView else { return }
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        if w.contentRect(forFrameRect: w.frame).size != size { w.setContentSize(size) }
     }
 
     private func startPolling() {
@@ -86,11 +91,8 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
 }
 
 struct PermissionGuideView: View {
-    static func size(focus: PermissionKind?, current: PermissionKind?) -> NSSize {
-        NSSize(width: 460, height: focus != nil ? 330 : current != nil ? 630 : 530)
-    }
-
-    static func size(_ m: PermissionGuideModel) -> NSSize { size(focus: m.focus, current: m.current) }
+    private static let railBlock = FaceHeader.railInset * 2 + FaceHeader.railHeight
+    private static let textInset = StatusLegend.Metrics.regular.lampSide + Theme.S.s
 
     @ObservedObject var model: PermissionGuideModel
     @ObservedObject private var help = HelpSettings.shared
@@ -98,109 +100,137 @@ struct PermissionGuideView: View {
     private var palette: Palette { Palette(accent: AccentSettings.shared.effective) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.S.l) {
-            if let k = model.focus { single(k) } else { list }
-            Spacer(minLength: 0)
-            HStack {
-                Spacer()
-                Button(action: close) { SSLCapStyle.label(model.focus != nil && model.current != nil && model.confirming == nil ? "NOT NOW" : "DONE") }
-                    .buttonStyle(SSLCapStyle(lit: false, ready: true))
+        VStack(spacing: 0) {
+            HeaderRail(title: "PERMISSIONS", spoken: "Permissions", trailing: legend)
+                .padding(FaceHeader.railInset)
+            VStack(spacing: FaceplateFace.padding) {
+                panel
+                settingsKeys
+                Button(action: close) { SSLCapStyle.label(closeWord).lineLimit(1).frame(maxWidth: .infinity) }
+                    .buttonStyle(SSLCapStyle(ready: true))
                     .keyboardShortcut(.cancelAction)
             }
+            .padding(.horizontal, FaceplateFace.padding)
+            .padding(.top, FaceplateFace.topInset(.app) - Self.railBlock)
+            .padding(.bottom, FaceplateFace.padding)
         }
-        .padding(Theme.S.xl)
-        .frame(width: Self.size(model).width, height: Self.size(model).height, alignment: .topLeading)
+        .frame(width: FaceplateFace.frontWidth(.app))
+        .fixedSize(horizontal: false, vertical: true)
+        .background(FaceplateFace.plate)
         .environment(\.palette, palette)
         .environment(\.helpMode, help.isOn)
         .helpTipLayer()
     }
 
-    @ViewBuilder private func single(_ k: PermissionKind) -> some View {
-        Text(k.feature)
-            .font(Theme.T.title).foregroundColor(palette.a1)
-            .helpTip(HelpText.permissionGuide)
-        row(k)
+    private var closeWord: String {
+        model.focus != nil && model.current != nil && model.confirming == nil ? "NOT NOW" : "DONE"
     }
 
-    @ViewBuilder private var list: some View {
-        Text("Permissions · all optional")
-            .font(Theme.T.title).foregroundColor(palette.a1)
+    private var legend: some View {
+        LampLegend(lamp: .listening, look: .amber(palette), word: "ALL OPTIONAL")
+            .accessibilityElement(children: .ignore)
+            .accessibility(label: Text("All optional"))
             .helpTip(HelpText.permissionGuide)
-        ForEach(model.order, id: \.self) { k in row(k) }
     }
 
-    @ViewBuilder private func row(_ k: PermissionKind) -> some View {
-        let on = model.status[k] == .granted
-        let isCurrent = model.current == k && model.confirming != k
-        VStack(alignment: .leading, spacing: Theme.S.s) {
-            HStack(spacing: Theme.S.s) {
-                Text(on ? "✓" : "○").font(Theme.T.value).foregroundColor(color(k))
-                Text(k.title).font(Theme.T.value).foregroundColor(Theme.textHi)
-                Spacer()
-                Text(model.rowText(k).uppercased()).captionStyle().foregroundColor(color(k))
-            }
-            if let sub = k.subtitle() {
-                Text("› \(sub)").font(Theme.T.note).foregroundColor(Theme.textHi)
-            }
-            HStack(alignment: .center, spacing: Theme.S.s) {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(k.bullets, id: \.self) { b in
-                        Text("• \(b)").font(Theme.T.note).foregroundColor(Theme.textLo)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer()
-                if !on && !isCurrent && model.focus == nil {
-                    Button(action: { model.allow(k) }) { SSLCapStyle.label("ALLOW") }
-                        .buttonStyle(SSLCapStyle(lit: false, ready: true))
-                    if model.answers[k] != .skipped {
-                        Button(action: { model.skip(k) }) { SSLCapStyle.label("SKIP") }
-                            .buttonStyle(SSLCapStyle(lit: false, ready: true))
-                    }
-                }
-            }
-            if model.confirming == k {
-                Text(k.granted).font(Theme.T.note).foregroundColor(Theme.greenText)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if isCurrent {
-                if model.awaitingPrompt {
-                    Text("Click Allow in the macOS pop-up.").font(Theme.T.note).foregroundColor(Theme.textHi)
-                } else {
-                    Text(k.instruction).font(Theme.T.note).foregroundColor(Theme.textHi)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: Theme.S.s) {
-                        Button(action: model.openSettings) { SSLCapStyle.label("OPEN SYSTEM SETTINGS") }
-                            .buttonStyle(SSLCapStyle(lit: true))
-                        if model.offersRelaunch {
-                            Button(action: model.relaunch) { SSLCapStyle.label("QUIT & REOPEN") }
-                                .buttonStyle(SSLCapStyle(lit: false, ready: true))
-                        }
-                    }
-                    if let extra = k.addByHand {
-                        Text(extra).font(Theme.T.note).foregroundColor(Theme.textLo)
-                    }
-                    if model.offersRelaunch {
-                        Text("Still waiting? Quit & reopen Beat Key.")
-                            .font(Theme.T.note).foregroundColor(Theme.textLo)
-                    }
-                }
-                if model.openFailed {
-                    Text("Couldn't open System Settings. Privacy & Security › \(k.title).")
-                        .font(Theme.T.note).foregroundColor(Theme.redText)
-                        .fixedSize(horizontal: false, vertical: true)
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let k = model.focus {
+                Text(k.feature.uppercased()).font(Theme.T.title).tracking(Theme.T.titleTracking)
+                    .foregroundColor(palette.a1)
+                    .padding(.bottom, Theme.S.m)
+                row(k)
+            } else {
+                ForEach(Array(model.order.enumerated()), id: \.element) { i, k in
+                    if i > 0 { LCDRule().padding(.vertical, Theme.S.m) }
+                    row(k)
                 }
             }
         }
-        .padding(Theme.S.m)
-        .background(RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
-            .fill(isCurrent ? palette.a5 : Color.clear))
-        .overlay(RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
-            .stroke(isCurrent ? palette.a4 : Theme.textFaint.opacity(0.4), lineWidth: 1))
+        .padding(LCD.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lcdGlass(radius: Theme.R.well)
+        .background(LCD.lip(radius: Theme.R.well))
+    }
+
+    private func row(_ k: PermissionKind) -> some View {
+        VStack(alignment: .leading, spacing: Theme.S.xs) {
+            HStack(spacing: Theme.S.s) {
+                LampDot(lamp: .listening, color: lampColor(k), glow: lampGlow(k))
+                Text(k.title).font(Theme.T.value).foregroundColor(palette.a1).lineLimit(1)
+                Spacer(minLength: Theme.S.s)
+                answer(k)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(k.bullets, id: \.self) { b in
+                    Text("• \(b)").font(Theme.T.note).foregroundColor(palette.a2).lineLimit(1)
+                }
+            }
+            .padding(.leading, Self.textInset)
+            detail(k).padding(.leading, Self.textInset)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibility(value: Text(model.rowText(k)))
         .helpTip(HelpText.permission(k))
     }
 
-    private func color(_ k: PermissionKind) -> Color {
-        if model.status[k] == .granted { return Theme.greenText }
-        return model.current == k ? palette.a1 : Theme.textLo
+    private func isCurrent(_ k: PermissionKind) -> Bool { model.current == k && model.confirming != k }
+    private func isOn(_ k: PermissionKind) -> Bool { model.status[k] == .granted }
+
+    private func lampColor(_ k: PermissionKind) -> Color {
+        if isOn(k) || isCurrent(k) { return palette.a1 }
+        return model.answers[k] == .skipped ? palette.a4 : palette.a5
+    }
+
+    private func lampGlow(_ k: PermissionKind) -> Color {
+        isOn(k) && !palette.highContrast ? palette.amber : .clear
+    }
+
+    @ViewBuilder private func answer(_ k: PermissionKind) -> some View {
+        if model.focus == nil && !isCurrent(k) {
+            SegmentedChips(options: [.init(value: PermissionGuideModel.Answer.allowed, title: "ALLOW", spoken: "Allow"),
+                                     .init(value: .skipped, title: "SKIP", spoken: "Skip")],
+                           selected: isOn(k) ? .allowed : model.answers[k] == .skipped ? .skipped : nil,
+                           onSelect: isOn(k) ? nil : { a in a == .allowed ? model.allow(k) : model.skip(k) })
+        } else {
+            Text(model.rowText(k).uppercased()).captionStyle().foregroundColor(palette.a1)
+        }
+    }
+
+    @ViewBuilder private func detail(_ k: PermissionKind) -> some View {
+        if model.confirming == k {
+            note(k.granted, palette.a1)
+        } else if isCurrent(k) {
+            if model.awaitingPrompt {
+                note("Click Allow in the macOS pop-up.", palette.a1)
+            } else {
+                note(k.instruction, palette.a1)
+                if let extra = k.addByHand { note(extra, palette.a2) }
+                if model.offersRelaunch { note("Still waiting? Quit & reopen Beat Key.", palette.a2) }
+            }
+            if model.openFailed {
+                note("Couldn't open System Settings. Privacy & Security › \(k.title).", Theme.redText)
+            }
+        }
+    }
+
+    private func note(_ s: String, _ c: Color) -> some View {
+        Text(s).font(Theme.T.note).foregroundColor(c).fixedSize(horizontal: false, vertical: true)
+            .padding(.top, Theme.S.xs)
+    }
+
+    @ViewBuilder private var settingsKeys: some View {
+        if let k = model.current, model.confirming != k, !model.awaitingPrompt {
+            HStack(spacing: FaceplateFace.gap) {
+                Button(action: model.openSettings) {
+                    SSLCapStyle.label("OPEN SYSTEM SETTINGS").lineLimit(1).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SSLCapStyle(lit: true))
+                if model.offersRelaunch {
+                    Button(action: model.relaunch) { SSLCapStyle.label("QUIT & REOPEN").lineLimit(1).frame(maxWidth: .infinity) }
+                        .buttonStyle(SSLCapStyle(ready: true))
+                }
+            }
+        }
     }
 }

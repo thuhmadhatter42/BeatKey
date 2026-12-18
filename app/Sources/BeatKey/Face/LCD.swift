@@ -29,7 +29,6 @@ struct LCD: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.R.well, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             top.frame(height: Dial.side)
             KeyStrip(state: state, onManual: actions.manualMenu,
@@ -39,7 +38,11 @@ struct LCD: View {
         .padding(LCD.padding)
         .frame(height: LCD.height(state.surface), alignment: .top)
         .lcdGlass(radius: Theme.R.well)
-        .background(state.dropTargeted ? AnyView(dropRing) : AnyView(shape.fill(Color.white.opacity(0.06)).offset(y: 1).padding(-1)))
+        .background(state.dropTargeted ? AnyView(dropRing) : AnyView(LCD.lip(radius: Theme.R.well)))
+    }
+
+    static func lip(radius r: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: r, style: .continuous).fill(Color.white.opacity(0.06)).offset(y: 1).padding(-1)
     }
 
     private var dropRing: some View {
