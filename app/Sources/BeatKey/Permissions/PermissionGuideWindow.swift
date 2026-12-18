@@ -1,8 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// The permission walkthrough's window and its one entry point. Everything that needs a permission
-/// (launch, Listen, Send to DAW, Run Doctor, the menu) calls `PermissionGuide.shared`.
 final class PermissionGuide: NSObject, NSWindowDelegate {
     static let shared = PermissionGuide()
 
@@ -10,7 +8,6 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var timer: Timer?
 
-    /// Unit tests never open a window.
     private static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         || NSClassFromString("XCTestCase") != nil
 
@@ -18,49 +15,52 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         self.model = model
     }
 
-    /// At launch: only when something is missing and not skipped, or a Quit & Reopen was pending.
-    func openAtLaunch() {
-        let resume = model.resumePending
-        model.resumePending = false
-        if resume { AppLog.log("permissions: resuming after relaunch") }
-        guard resume || model.hasMissing else {
-            AppLog.log("permissions: nothing missing at launch")
+    func resumeAfterRelaunch() {
+        guard let k = model.resumeAt else {
+            AppLog.log("permissions: nothing asked at launch")
             return
         }
-        open(at: nil, why: resume ? "relaunch resume" : "launch")
+        model.resumeAt = nil
+        AppLog.log("permissions: resuming \(k.rawValue) after Quit & Reopen")
+        guard !PermissionGuide.testing else { return }
+        if !model.ask(k, why: "relaunch resume") { model.overview(why: "relaunch resume, \(k.rawValue) now on") }
+        show()
+        startPolling()
     }
 
-    /// A feature hit a permission error (or the menu / Doctor asked): open the guide at that step.
-    /// Safe from any queue.
-    func need(_ kind: PermissionKind?, why: String) {
+    func need(_ kind: PermissionKind, why: String) {
         guard !PermissionGuide.testing else { return }
-        DispatchQueue.main.async { self.open(at: kind, why: why) }
+        DispatchQueue.main.async {
+            guard self.model.ask(kind, why: why) else { return }
+            self.show()
+            self.startPolling()
+        }
     }
 
-    /// Set Up Permissions…: always opens, even when everything is granted.
-    func open(at kind: PermissionKind?, why: String) {
+    func openOverview(why: String) {
         guard !PermissionGuide.testing else { return }
-        _ = model.begin(at: kind, why: why)
+        model.overview(why: why)
         show()
         startPolling()
     }
 
     private func show() {
         if window == nil {
-            let size = NSSize(width: 460, height: 440)
-            let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+            let host = NSHostingView(rootView: PermissionGuideView(model: model, close: { [weak self] in self?.close() }))
+            let w = NSWindow(contentRect: NSRect(origin: .zero, size: PermissionGuideView.size(model.focus)),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
-            w.title = "Set Up Permissions"
+            w.title = "Permissions"
             w.titlebarAppearsTransparent = true
             w.appearance = NSAppearance(named: .darkAqua)
             w.backgroundColor = NSColor(srgbRed: 8 / 255, green: 8 / 255, blue: 10 / 255, alpha: 1)
             w.tabbingMode = .disallowed
             w.delegate = self
-            w.contentView = NSHostingView(rootView: PermissionGuideView(model: model, close: { [weak self] in self?.close() }))
+            w.contentView = host
             w.center()
             window = w
         }
+        window?.setContentSize(PermissionGuideView.size(model.focus))
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -73,17 +73,20 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
     }
 
     private func close() {
+        AppLog.log("permissions: closed by the user (\(model.current.map { "\($0.rawValue) still off" } ?? "nothing pending"))")
         window?.close()
     }
 
     func windowWillClose(_ notification: Notification) {
         timer?.invalidate()
         timer = nil
-        AppLog.log("permissions: guide closed")
+        AppLog.log("permissions: window closed")
     }
 }
 
-private struct PermissionGuideView: View {
+struct PermissionGuideView: View {
+    static func size(_ focus: PermissionKind?) -> NSSize { NSSize(width: 460, height: focus == nil ? 420 : 350) }
+
     @ObservedObject var model: PermissionGuideModel
     @ObservedObject private var help = HelpSettings.shared
     let close: () -> Void
@@ -91,39 +94,62 @@ private struct PermissionGuideView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.S.l) {
-            Text("Set up Beat Key")
-                .font(Theme.T.title).foregroundColor(palette.a1)
-                .helpTip(HelpText.permissionGuide)
-            Text(model.current == nil && model.confirming == nil
-                 ? "Everything Beat Key needs is set."
-                 : "A few macOS permissions. One at a time; this window checks each for you.")
-                .font(Theme.T.note).foregroundColor(Theme.textLo)
-            ForEach(PermissionGuideModel.order, id: \.self) { k in row(k) }
+            if let k = model.focus { single(k) } else { overview }
             Spacer(minLength: 0)
             HStack {
                 Spacer()
-                Button(action: close) { SSLCapStyle.label(model.current == nil ? "DONE" : "CLOSE") }
+                Button(action: close) { SSLCapStyle.label(model.current != nil && model.confirming == nil ? "NOT NOW" : "DONE") }
                     .buttonStyle(SSLCapStyle(lit: false, ready: true))
+                    .keyboardShortcut(.cancelAction)
             }
         }
         .padding(Theme.S.xl)
-        .frame(width: 460, height: 440, alignment: .topLeading)
+        .frame(width: Self.size(model.focus).width, height: Self.size(model.focus).height, alignment: .topLeading)
         .environment(\.palette, palette)
         .environment(\.helpMode, help.isOn)
         .helpTipLayer()
     }
 
-    @ViewBuilder private func row(_ k: PermissionKind) -> some View {
-        let isCurrent = model.current == k || model.confirming == k
+    @ViewBuilder private func single(_ k: PermissionKind) -> some View {
+        Text(k.feature)
+            .font(Theme.T.title).foregroundColor(palette.a1)
+            .helpTip(HelpText.permissionGuide)
+        Text(model.status[k] == .granted ? k.granted : "Beat Key needs one Mac permission for this.")
+            .font(Theme.T.note).foregroundColor(Theme.textLo)
+        row(k, open: true)
+    }
+
+    @ViewBuilder private var overview: some View {
+        Text("Permissions")
+            .font(Theme.T.title).foregroundColor(palette.a1)
+            .helpTip(HelpText.permissionGuide)
+        Text("Beat Key asks for each one only when you first use what needs it.")
+            .font(Theme.T.note).foregroundColor(Theme.textLo)
+        ForEach(PermissionGuideModel.order, id: \.self) { k in row(k, open: false) }
+    }
+
+    @ViewBuilder private func row(_ k: PermissionKind, open: Bool) -> some View {
+        let on = model.status[k] == .granted
+        let isCurrent = open && model.current == k && model.confirming != k
         VStack(alignment: .leading, spacing: Theme.S.s) {
             HStack(spacing: Theme.S.s) {
-                Text(icon(k)).font(Theme.T.value).foregroundColor(color(k))
+                Text(on ? "✓" : "○").font(Theme.T.value).foregroundColor(color(k))
                 Text(k.title).font(Theme.T.value).foregroundColor(Theme.textHi)
                 Spacer()
                 Text(model.rowText(k).uppercased()).captionStyle().foregroundColor(color(k))
             }
-            if isCurrent, model.confirming != k {
+            if !open {
+                HStack(spacing: Theme.S.s) {
+                    Text("Used by \(k.feature).").font(Theme.T.note).foregroundColor(Theme.textLo)
+                    Spacer()
+                    if !on {
+                        Button(action: { _ = model.ask(k, why: "permissions window") }) { SSLCapStyle.label("ALLOW") }
+                            .buttonStyle(SSLCapStyle(lit: false, ready: true))
+                    }
+                }
+            } else if isCurrent {
                 Text(k.why).font(Theme.T.note).foregroundColor(Theme.textLo)
+                    .fixedSize(horizontal: false, vertical: true)
                 if model.awaitingPrompt {
                     Text("Click Allow in the macOS pop-up.").font(Theme.T.note).foregroundColor(Theme.textHi)
                 } else {
@@ -132,21 +158,24 @@ private struct PermissionGuideView: View {
                         Button(action: model.openSettings) { SSLCapStyle.label("OPEN SYSTEM SETTINGS") }
                             .buttonStyle(SSLCapStyle(lit: true))
                         if model.offersRelaunch {
-                            Button(action: model.relaunch) { SSLCapStyle.label("QUIT & REOPEN BEAT KEY") }
+                            Button(action: model.relaunch) { SSLCapStyle.label("QUIT & REOPEN") }
                                 .buttonStyle(SSLCapStyle(lit: false, ready: true))
                         }
+                    }
+                    if let extra = k.addByHand {
+                        Text(extra).font(Theme.T.note).foregroundColor(Theme.textLo)
                     }
                     if model.offersRelaunch {
                         Text("Turned it on and still waiting? macOS may need Beat Key to reopen first.")
                             .font(Theme.T.note).foregroundColor(Theme.textLo)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if model.openFailed {
                     Text("Could not open System Settings. Open it yourself: Privacy & Security › \(k.title).")
                         .font(Theme.T.note).foregroundColor(Theme.redText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Button(action: model.skip) { SSLCapStyle.label(k.skipLabel.uppercased()) }
-                    .buttonStyle(SSLCapStyle(lit: false, ready: true))
             }
         }
         .padding(Theme.S.m)
@@ -157,19 +186,8 @@ private struct PermissionGuideView: View {
         .helpTip(HelpText.permission(k))
     }
 
-    private func icon(_ k: PermissionKind) -> String {
-        switch model.status[k] {
-        case .granted?: return "✓"
-        case .skipped?: return "–"
-        default: return "○"
-        }
-    }
-
     private func color(_ k: PermissionKind) -> Color {
-        switch model.status[k] {
-        case .granted?: return Theme.greenText
-        case .skipped?: return Theme.textLo
-        default: return model.current == k ? palette.a1 : Theme.textLo
-        }
+        if model.status[k] == .granted { return Theme.greenText }
+        return model.current == k ? palette.a1 : Theme.textLo
     }
 }

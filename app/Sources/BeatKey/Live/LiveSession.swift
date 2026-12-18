@@ -271,6 +271,7 @@ enum LiveSourcePlan: Equatable {
 final class LiveSettings: ObservableObject {
     static let sourceKey = "liveSource"
     static let gapKey = "liveGapSeconds"
+    static let songNamesKey = "liveSongNamesFromPlayers"
     static let gaps: [Double] = [2, 3, 5, 10]
     static let defaultGap = 3.0
     private let defaults: UserDefaults
@@ -279,6 +280,12 @@ final class LiveSettings: ObservableObject {
     @Published var source: LiveSource { didSet { defaults.set(source.stored, forKey: LiveSettings.sourceKey) } }
     /// Seconds of silence that mean a new song: everything heard is dropped and it starts over.
     @Published var gap: Double { didSet { defaults.set(gap, forKey: LiveSettings.gapKey) } }
+    @Published var songNames: Bool {
+        didSet {
+            defaults.set(songNames, forKey: LiveSettings.songNamesKey)
+            AppLog.log("listen: song names from Spotify and browser tabs \(songNames ? "on (macOS asks once per app, at the next Listen)" : "off")")
+        }
+    }
 
     init(defaults: UserDefaults = .standard, systemAvailable: Bool = LiveSource.systemAvailable) {
         self.defaults = defaults
@@ -298,6 +305,7 @@ final class LiveSettings: ObservableObject {
             AppLog.log("listen: saved gap \(g.formatted()) s is not one of \(LiveSettings.gaps.map { $0.formatted() }) s; using \(LiveSettings.defaultGap.formatted()) s")
         }
         gap = g.flatMap { LiveSettings.gaps.contains($0) ? $0 : nil } ?? LiveSettings.defaultGap
+        songNames = defaults.bool(forKey: LiveSettings.songNamesKey)
     }
 
     /// "System Audio", "MacBook Pro Microphone", "Scarlett 4i4 · Ch 3".
@@ -427,7 +435,7 @@ final class LiveController: ObservableObject {
          runningAppIDs: @escaping () -> Set<String> = AudioApps.runningBundleIDs) {
         self.runningAppIDs = runningAppIDs
         self.settings = settings
-        self.songs = songs ?? SongTracker(now: now)
+        self.songs = songs ?? SongTracker(makeWatcher: { settings.songNames && NowPlayingWatcher.inApp ? NowPlayingWatcher() : nil }, now: now)
         self.launch = launch
         self.makeCapture = makeCapture
         self.now = now

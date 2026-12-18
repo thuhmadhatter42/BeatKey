@@ -64,6 +64,10 @@ struct SettingsView: View {
                     }
                 }
                 .helpTip(HelpText.settingsStartOver)
+                SettingsRow("Song names from Spotify & browsers") {
+                    Toggle("", isOn: $live.songNames).labelsHidden().toggleStyle(PaletteToggleStyle())
+                }
+                .helpTip(HelpText.settingsSongNames)
             }
             .onAppear {
                 devices = InputDevice.all()

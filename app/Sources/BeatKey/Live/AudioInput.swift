@@ -199,7 +199,7 @@ final class InputCapture: AudioCapture {
             begin(onSamples, onError)
         case .notDetermined:
             let mine = attempt
-            AVCaptureDevice.requestAccess(for: .audio) { [weak self] ok in
+            SystemPermissions.shared.requestMicrophone { [weak self] ok in
                 DispatchQueue.main.async { self?.accessAnswered(ok, attempt: mine, onSamples: onSamples, onError: onError) }
             }
         case .denied:
@@ -209,7 +209,6 @@ final class InputCapture: AudioCapture {
         }
     }
 
-    /// The system prompt's answer (main queue). Listen stopped (or restarted) while the prompt was up: nothing starts.
     func accessAnswered(_ ok: Bool, attempt asked: Int, onSamples: @escaping ([Float]) -> Void,
                         onError: @escaping (String) -> Void) {
         guard asked == attempt else {

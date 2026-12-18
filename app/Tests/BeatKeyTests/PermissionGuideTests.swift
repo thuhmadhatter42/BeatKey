@@ -1,7 +1,8 @@
+import AppKit
+import SwiftUI
 import XCTest
 @testable import BeatKey
 
-/// The permission walkthrough's logic, with the system checks injected (no real TCC).
 final class PermissionGuideTests: XCTestCase {
     final class Fake: PermissionChecking {
         var states: [PermissionKind: PermissionState] = [.screen: .denied, .microphone: .notDetermined, .accessibility: .denied]
@@ -43,41 +44,93 @@ final class PermissionGuideTests: XCTestCase {
         return (PermissionGuideModel(checker: f, defaults: dd), f, dd)
     }
 
-    func testOrderIsScreenMicrophoneAccessibility() {
-        XCTAssertEqual(PermissionGuideModel.order, [.screen, .microphone, .accessibility])
+    private var sourceDir: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/BeatKey").standardized
     }
 
-    func testBeginOpensFirstMissingAndAsksTheSystemOnce() {
-        let (m, f, _) = make()
-        XCTAssertTrue(m.begin(why: "test"))
-        XCTAssertEqual(m.current, .screen)
-        XCTAssertEqual(f.prompts, [.screen])
-        m.tick()
-        XCTAssertEqual(f.prompts, [.screen], "polling never prompts again")
+    private func source(_ name: String) throws -> String {
+        try String(contentsOf: sourceDir.appendingPathComponent(name), encoding: .utf8)
     }
 
-    func testGrantIsConfirmedForOneTickThenAdvances() {
+    func testLaunchAsksForNothing() {
         let (m, f, _) = make()
-        m.begin(why: "test")
-        f.states[.screen] = .granted
+        PermissionGuide(model: m).resumeAfterRelaunch()
+        XCTAssertTrue(f.prompts.isEmpty)
+        XCTAssertNil(m.current)
+        XCTAssertTrue(logged().contains { $0.contains("nothing asked at launch") })
+    }
+
+    func testLaunchCodeOnlyResumesAQuitAndReopen() throws {
+        let app = try source("BeatKeyApp.swift")
+        XCTAssertTrue(app.contains("PermissionGuide.shared.resumeAfterRelaunch()"))
+        XCTAssertFalse(app.contains("openAtLaunch"))
+        XCTAssertFalse(app.contains("PermissionGuide.shared.need("))
+    }
+
+    func testEachFeatureAsksForExactlyItsPermission() throws {
+        let wiring: [(String, PermissionKind)] = [
+            ("Live/SystemAudio.swift", .screen), ("Live/AudioInput.swift", .microphone),
+            ("DAWSend/DAWSend.swift", .accessibility), ("ChordIn/ChordIn.swift", .accessibility),
+        ]
+        for (file, kind) in wiring {
+            let text = try source(file)
+            XCTAssertTrue(text.contains("PermissionGuide.shared.need(.\(kind.rawValue),"), "\(file) asks for \(kind.rawValue)")
+            for other in PermissionKind.allCases where other != kind {
+                XCTAssertFalse(text.contains("need(.\(other.rawValue),"), "\(file) must not ask for \(other.rawValue)")
+            }
+        }
+        for kind in PermissionKind.allCases {
+            let (m, f, _) = make()
+            XCTAssertTrue(m.ask(kind, why: "feature"))
+            XCTAssertEqual(f.prompts, [kind])
+            XCTAssertEqual(m.current, kind)
+            XCTAssertEqual(m.focus, kind)
+        }
+    }
+
+    func testGrantedPermissionIsNeverAskedAgain() {
+        let (m, f, _) = make()
+        for k in PermissionKind.allCases { f.states[k] = .granted }
+        for k in PermissionKind.allCases {
+            XCTAssertFalse(m.ask(k, why: "feature"), k.rawValue)
+            m.tick()
+        }
+        XCTAssertTrue(f.prompts.isEmpty)
+        XCTAssertNil(m.current)
+        XCTAssertTrue(logged().contains { $0.contains("screen already granted; not asking") })
+    }
+
+    func testGrantWhileAskingIsConfirmedThenNotAskedAgain() {
+        let (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        f.states[.accessibility] = .granted
         m.tick()
-        XCTAssertEqual(m.confirming, .screen)
-        XCTAssertEqual(m.current, .screen)
-        XCTAssertEqual(m.status[.screen], .granted)
+        XCTAssertEqual(m.confirming, .accessibility)
+        XCTAssertEqual(m.status[.accessibility], .granted)
         m.tick()
         XCTAssertNil(m.confirming)
-        XCTAssertEqual(m.current, .microphone)
-        XCTAssertTrue(logged().contains { $0.contains("screen granted") })
+        XCTAssertNil(m.current, "never moves on to another permission")
+        XCTAssertEqual(m.focus, .accessibility)
+        XCTAssertFalse(m.ask(.accessibility, why: "Send to DAW again"))
+        XCTAssertEqual(f.prompts, [.accessibility])
+        XCTAssertTrue(logged().contains { $0.contains("accessibility granted") })
+    }
+
+    func testSystemPromptIsShownOncePerLaunch() {
+        let (m, f, _) = make()
+        m.ask(.screen, why: "Listen")
+        m.tick()
+        m.ask(.screen, why: "Listen again")
+        XCTAssertEqual(f.prompts, [.screen])
+        XCTAssertTrue(logged().contains { $0.contains("no system prompt for screen (already shown this launch)") })
     }
 
     func testMicrophoneAsksTheOSDialogFirstAndOnlyThenSettings() {
         let (m, f, _) = make()
-        f.states[.screen] = .granted
-        m.begin(why: "test")
-        XCTAssertEqual(m.current, .microphone)
+        m.ask(.microphone, why: "Listen on an input")
         XCTAssertEqual(f.prompts, [.microphone])
         XCTAssertTrue(m.awaitingPrompt)
-        f.states[.microphone] = .denied   // answered No in the dialog
+        f.states[.microphone] = .denied
         m.tick()
         XCTAssertFalse(m.awaitingPrompt)
         XCTAssertEqual(m.current, .microphone, "denied stays open: Settings is the way")
@@ -87,63 +140,30 @@ final class PermissionGuideTests: XCTestCase {
 
     func testDeniedMicrophoneIsNeverPrompted() {
         let (m, f, _) = make()
-        f.states = [.screen: .granted, .microphone: .denied, .accessibility: .granted]
-        m.begin(why: "test")
+        f.states[.microphone] = .denied
+        m.ask(.microphone, why: "Listen on an input")
         XCTAssertEqual(m.current, .microphone)
         XCTAssertTrue(f.prompts.isEmpty)
         XCTAssertFalse(m.awaitingPrompt)
     }
 
-    func testSkipAdvancesAndPersists() {
-        let (m, f, d) = make()
-        m.begin(why: "test")
-        m.skip()
-        XCTAssertEqual(m.status[.screen], .skipped)
-        XCTAssertEqual(m.current, .microphone)
-        XCTAssertEqual(m.skipped, [.screen])
-        let again = PermissionGuideModel(checker: f, defaults: d)
-        XCTAssertEqual(again.skipped, [.screen])
-        XCTAssertTrue(again.hasMissing, "microphone and accessibility still missing")
-        again.refresh()
-        XCTAssertEqual(again.status[.screen], .skipped)
-    }
-
-    func testAllSkippedOrGrantedMeansNothingMissingAtLaunch() {
+    func testOverviewAsksForNothingUntilAClick() {
         let (m, f, _) = make()
-        f.states[.accessibility] = .granted
-        m.skipped = [.screen, .microphone]
-        XCTAssertFalse(m.hasMissing)
-    }
-
-    func testFeatureNeedBringsBackASkippedStepAndGoesToItFirst() {
-        let (m, _, _) = make()
-        m.skipped = [.accessibility]
-        XCTAssertTrue(m.begin(at: .accessibility, why: "Send to DAW"))
-        XCTAssertEqual(m.current, .accessibility)
-        XCTAssertEqual(m.skipped, [])
-    }
-
-    func testFeatureNeedForGrantedStepOpensFirstMissingInstead() {
-        let (m, f, _) = make()
-        f.states[.accessibility] = .granted
-        m.begin(at: .accessibility, why: "Send to DAW")
-        XCTAssertEqual(m.current, .screen)
-    }
-
-    func testFinishedWhenEverythingGranted() {
-        let (m, f, _) = make()
-        m.begin(why: "test")
-        for k in PermissionKind.allCases { f.states[k] = .granted }
-        for _ in 0..<(PermissionKind.allCases.count * 2) { m.tick() }
+        m.overview(why: "menu")
+        for _ in 0..<3 { m.tick() }
+        XCTAssertTrue(f.prompts.isEmpty)
         XCTAssertNil(m.current)
-        XCTAssertTrue(m.isComplete)
-        XCTAssertFalse(m.hasMissing)
+        XCTAssertNil(m.focus)
+        XCTAssertEqual(m.status[.screen], .denied)
+        XCTAssertTrue(m.ask(.microphone, why: "permissions window"))
+        XCTAssertEqual(f.prompts, [.microphone])
+        XCTAssertTrue(logged().contains { $0.contains("overview opened (menu); screen=off microphone=not-asked accessibility=off") })
     }
 
     func testOpenSettingsFailureIsShownAndLogged() {
         let (m, f, _) = make()
         f.openWorks = false
-        m.begin(why: "test")
+        m.ask(.screen, why: "test")
         m.openSettings()
         XCTAssertTrue(m.openFailed)
         XCTAssertTrue(logged().contains { $0.contains("FAILED to open System Settings for screen") })
@@ -151,38 +171,38 @@ final class PermissionGuideTests: XCTestCase {
 
     func testRelaunchOnlyOffersAfterSettingsForScreen() {
         let (m, f, _) = make()
-        m.begin(why: "test")
+        m.ask(.screen, why: "test")
         XCTAssertFalse(m.offersRelaunch)
         m.openSettings()
         XCTAssertTrue(m.offersRelaunch)
         m.relaunch()
         XCTAssertEqual(f.relaunched, 1)
-        XCTAssertTrue(m.resumePending)
+        XCTAssertEqual(m.resumeAt, .screen)
         f.states[.screen] = .granted
         m.tick()
-        XCTAssertFalse(m.resumePending, "a grant clears the pending resume")
+        XCTAssertNil(m.resumeAt, "a grant clears the pending resume")
     }
 
     func testFailedRelaunchClearsResume() {
         let (m, f, _) = make()
         f.relaunchWorks = false
-        m.begin(why: "test")
+        m.ask(.screen, why: "test")
         m.relaunch()
-        XCTAssertFalse(m.resumePending)
+        XCTAssertNil(m.resumeAt)
         XCTAssertTrue(logged().contains { $0.contains("FAILED to relaunch") })
     }
 
-    func testResumeAfterRelaunchContinuesWithNextMissing() {
+    func testResumeAfterRelaunchAsksOnlyForThatPermission() {
         let (m, f, d) = make()
-        m.begin(why: "test")
+        m.ask(.screen, why: "test")
         m.openSettings()
         m.relaunch()
-        // new launch: Screen Recording now reads granted
-        f.states[.screen] = .granted
         let next = PermissionGuideModel(checker: f, defaults: d)
-        XCTAssertTrue(next.resumePending)
-        next.begin(why: "relaunch resume")
-        XCTAssertEqual(next.current, .microphone)
+        XCTAssertEqual(next.resumeAt, .screen)
+        f.prompts = []
+        next.ask(.screen, why: "relaunch resume")
+        XCTAssertEqual(f.prompts, [.screen])
+        XCTAssertEqual(next.current, .screen)
     }
 
     func testSettingsURLs() {
@@ -196,10 +216,59 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(PermissionKind.screen.settingsURLs.last, PermissionKind.screen.legacyURL)
     }
 
-    func testEveryStepShownIsLogged() {
-        let (m, _, _) = make()
-        m.begin(why: "test")
-        XCTAssertTrue(logged().contains { $0.contains("step screen shown") })
-        XCTAssertTrue(logged().contains { $0.contains("guide begins (test)") })
+    func testScreenTitleIsTheNameMacOSShows() {
+        if #available(macOS 15.0, *) {
+            XCTAssertEqual(PermissionKind.screen.title, "Screen & System Audio Recording")
+        } else {
+            XCTAssertEqual(PermissionKind.screen.title, "Screen Recording")
+        }
+        XCTAssertTrue(SystemAudioCapture.permissionText.hasSuffix(PermissionKind.screen.title.uppercased()))
+        XCTAssertNotNil(PermissionKind.screen.addByHand)
+        XCTAssertNotNil(PermissionKind.accessibility.addByHand)
+        XCTAssertNil(PermissionKind.microphone.addByHand)
+    }
+
+    func testSongNamesFromPlayersAreOffUntilTurnedOn() {
+        let d = defaults()
+        let s = LiveSettings(defaults: d, systemAvailable: true)
+        XCTAssertFalse(s.songNames)
+        s.songNames = true
+        XCTAssertTrue(LiveSettings(defaults: d, systemAvailable: true).songNames)
+        XCTAssertTrue(logged().contains { $0.contains("song names from Spotify and browser tabs on") })
+    }
+
+    @MainActor
+    func testRenderPermissionWindow() throws {
+        guard #available(macOS 13.0, *) else { throw XCTSkip("ImageRenderer is macOS 13+") }
+        Pocket.snapshot = true
+        defer { Pocket.snapshot = false }
+        let out = try SnapshotOutput.folder(for: self)
+        func save(_ m: PermissionGuideModel, _ name: String) throws {
+            let r = ImageRenderer(content: PermissionGuideView(model: m, close: {})
+                .background(Color(nsColor: NSColor(srgbRed: 8 / 255, green: 8 / 255, blue: 10 / 255, alpha: 1)))
+                .environment(\.colorScheme, .dark))
+            r.scale = 2
+            let cg = try XCTUnwrap(r.cgImage)
+            try XCTUnwrap(NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]))
+                .write(to: out.appendingPathComponent("perms-0193-\(name).png"))
+        }
+        var (m, f, _) = make()
+        m.ask(.screen, why: "Listen")
+        try save(m, "a-screen-ask")
+        m.openSettings()
+        try save(m, "b-screen-after-settings")
+        f.states[.screen] = .granted
+        m.tick()
+        try save(m, "c-screen-granted")
+        (m, f, _) = make()
+        m.ask(.microphone, why: "Listen on an input")
+        try save(m, "d-microphone-popup")
+        (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        try save(m, "e-accessibility-ask")
+        (m, f, _) = make()
+        f.states[.microphone] = .granted
+        m.overview(why: "menu")
+        try save(m, "f-overview")
     }
 }

@@ -122,7 +122,7 @@ struct BeatKeyApp: App {
                 CheckForUpdatesButton(updater: updater)
                 Button(Brand.runDoctor) { engine.runDoctor() }
                     .disabled(engine.state.isBusy)
-                Button(Brand.setUpPermissions) { PermissionGuide.shared.open(at: nil, why: "menu") }
+                Button(Brand.setUpPermissions) { PermissionGuide.shared.openOverview(why: "menu") }
                 Button(Brand.licenses) { HouseHelp.open(HouseHelp.licenses) }
                 if login.loggedIn && YouTubeLogin.inApp {
                     Button("Log Out") { login.logOut() }
@@ -291,12 +291,9 @@ struct BeatKeyApp: App {
         PluginDownloadListener.shared.install()
         PluginChordListener.shared.install()
         PluginRenderListener.shared.install()
-        // Is this the latest version? One Sparkle background check per launch (the same updater as
-        // Check for Updates…); it only shows a window when a newer Beat Key exists.
         updater.checkInBackgroundAtLaunch()
         Runtime.appDefault().launchMaintenance()
-        // Permissions Beat Key needs and doesn't have: the walkthrough, once the window is up.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { PermissionGuide.shared.openAtLaunch() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { PermissionGuide.shared.resumeAfterRelaunch() }
     }
 }
 

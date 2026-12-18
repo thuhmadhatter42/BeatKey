@@ -122,7 +122,7 @@ final class SongTracker: ObservableObject {
     private var buttonFlush = false
     private var analyzerReady = false
 
-    init(makeWatcher: @escaping () -> NowPlayingWatching? = { NowPlayingWatcher.inApp ? NowPlayingWatcher() : nil },
+    init(makeWatcher: @escaping () -> NowPlayingWatching?,
          now: @escaping () -> Date = Date.init) {
         self.makeWatcher = makeWatcher
         self.now = now

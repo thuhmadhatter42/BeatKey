@@ -70,11 +70,8 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
         }
     }
 
-    /// macOS 15 renamed the privacy pane.
     static var permissionText: String {
-        let pane: String
-        if #available(macOS 15.0, *) { pane = "SCREEN & SYSTEM AUDIO RECORDING" } else { pane = "SCREEN RECORDING" }
-        return "ALLOW \(Brand.wordmark) IN SYSTEM SETTINGS › PRIVACY & SECURITY › \(pane)"
+        "ALLOW \(Brand.wordmark) IN SYSTEM SETTINGS › PRIVACY & SECURITY › \(PermissionKind.screen.title.uppercased())"
     }
 
     func start(onSamples: @escaping ([Float]) -> Void, onError: @escaping (String) -> Void) {
@@ -96,8 +93,6 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
 
     private func begin() {
         guard !stopped, let onError = onError else { return }
-        // Not allowed yet: the permission guide walks the user through it (it also asks macOS, which
-        // lists Beat Key in the pane); Listen stops with the one line until they start again.
         guard SystemPermissions.isGranted(.screen) else {
             AppLog.log("system audio: screen & system audio recording not allowed; opening the permission guide")
             PermissionGuide.shared.need(.screen, why: "Listen on Mac audio")

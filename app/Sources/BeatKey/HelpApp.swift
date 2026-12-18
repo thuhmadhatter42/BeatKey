@@ -56,14 +56,14 @@ extension HelpText {
     static let settingsListenTo = HelpTip(title: "LISTEN TO", body: "Where LISTEN hears from: System Audio, an input or an app.")
     static let settingsChannel = HelpTip(title: "CHANNEL", body: "Interface channel to read, or all.")
     static let settingsStartOver = HelpTip(title: "START OVER AFTER", body: "Silence length that ends a song.")
+    static let settingsSongNames = HelpTip(title: "SONG NAMES", body: "Title from Spotify or a YouTube tab. macOS asks per app.")
     static let settingsRename = HelpTip(title: "FILE NAMES", body: "Add key + BPM to names. Pro Tools session files: asks first.")
     static let settingsDownloadFormat = HelpTip(title: "DOWNLOAD FORMAT", body: "File type DOWNLOAD saves. Plug-in downloads follow it.")
     static let settingsOpenAtLogin = HelpTip(title: "OPEN AT LOGIN", body: "Start Beat Key at login.")
     static let settingsShortcuts = HelpTip(title: "SHORTCUTS", body: "Quick Keys: every shortcut. Click one, type new keys.")
 
     // Permissions guide
-    static let permissionGuide = HelpTip(title: "SET UP PERMISSIONS", body: "Walks you through each Mac permission Beat Key needs.")
-    /// One line per permission (the guide window's own longer text is PermissionKind.why).
+    static let permissionGuide = HelpTip(title: "SET UP PERMISSIONS", body: "Asked only when you first use what needs it.")
     static func permission(_ k: PermissionKind) -> HelpTip {
         let body: String
         switch k {
@@ -105,7 +105,7 @@ extension HelpText {
                     tips: [pitchToFit, keyWheel, notesHeard, chords, quality, voicing, bars, borrowed, matchTo, matchShift, mini]),
         HelpSection(title: "Beat Key Mini", tips: [miniPanel, miniSound]),
         HelpSection(title: "Settings",
-                    tips: [settingsHighContrast, settingsListenTo, settingsChannel, settingsStartOver, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
+                    tips: [settingsHighContrast, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
                            settingsShortcuts]),
         HelpSection(title: "Permissions guide",
                     tips: [permissionGuide, permissionScreen, permissionMicrophone, permissionAccessibility]),
