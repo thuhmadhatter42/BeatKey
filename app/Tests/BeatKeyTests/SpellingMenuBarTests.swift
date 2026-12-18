@@ -112,7 +112,7 @@ final class SpellingMenuBarTests: XCTestCase {
         let m = MenuBarReadout.of(raw, choice: nil)
         XCTAssertEqual(m.text, "Ebm 142.0")
         XCTAssertFalse(m.manual)
-        XCTAssertEqual(m.lamp, Lamp.of(raw.keys))
+        XCTAssertEqual(m.lamp, Lamp.of(raw))
         // a selection that belongs to another reading: not manual here
         let other = Result(file: URL(fileURLWithPath: "/x/other.wav"), name: "other.wav", bpm: "90", keys: [("Am", 70)], bpmExact: 90)
         let s = settings()
@@ -124,7 +124,7 @@ final class SpellingMenuBarTests: XCTestCase {
 
     func testMenuBarManualWhileListeningShowsTheKeyAtOnce() {
         let live = Result(file: LiveSession.songFile(1), name: "LIVE", bpm: "128.0",
-                          keys: [("Cm", 41), ("Eb", 20)], bpmExact: 128.02)
+                          keys: [("Cm", 41), ("Eb", 20)], bpmExact: 128.02, keyLocked: false)
         // unsure, not manual: no key yet
         XCTAssertNil(MenuBarReadout.of(live: .reading(live), source: "Mic", factor: .one, choice: nil)?.text)
         let s = settings()

@@ -3,8 +3,8 @@ import XCTest
 
 final class MenuBarTests: XCTestCase {
     func result(bpm: String? = "128.0", exact: Double? = 128.04,
-                keys: [(String, Int)] = [("Ebm", 85), ("Gb", 8), ("Bbm", 4)]) -> Result {
-        Result(file: URL(fileURLWithPath: "/x/a.wav"), name: "a.wav", bpm: bpm, keys: keys, bpmExact: exact)
+                keys: [(String, Int)] = [("Ebm", 85), ("Gb", 8), ("Bbm", 4)], locked: Bool = true) -> Result {
+        Result(file: URL(fileURLWithPath: "/x/a.wav"), name: "a.wav", bpm: bpm, keys: keys, bpmExact: exact, keyLocked: locked)
     }
 
     // MARK: 2.1 readout
@@ -17,7 +17,7 @@ final class MenuBarTests: XCTestCase {
     }
 
     func testUnsureLampAndFactor() {
-        let r = MenuBarReadout.of(result(keys: [("Cm", 41), ("Eb", 22), ("Gm", 18)]), factor: .half)
+        let r = MenuBarReadout.of(result(keys: [("Cm", 41), ("Eb", 22), ("Gm", 18)], locked: false), factor: .half)
         XCTAssertEqual(r.text, "Cm 64.0")
         XCTAssertEqual(r.lamp, .unsure)
     }
@@ -45,9 +45,10 @@ final class MenuBarTests: XCTestCase {
     }
 
     func testLampFromKeys() {
-        XCTAssertEqual(Lamp.of([("Cm", 70)]), .locked)
-        XCTAssertEqual(Lamp.of([("Cm", 69)]), .unsure)
-        XCTAssertNil(Lamp.of([]))
+        let url = URL(fileURLWithPath: "/x")
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 30)])), .locked)
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 95)], keyLocked: false)), .unsure)
+        XCTAssertNil(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [])))
     }
 
     /// LISTENING / ANALYZING wear the display colour J picked, never red (only FAILED is red); the

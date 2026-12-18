@@ -43,7 +43,7 @@ enum HelpText {
     static let pitchToFit = HelpTip(title: "PITCH TO FIT", body: "Semitones to pitch the beat into your key.")
     static let tempoFactor = HelpTip(title: "×0.5 · ×1 · ×2", body: "Halve or double the BPM.")
     static let keyDial = HelpTip(title: "KEY", body: "The song's key. Ring and % show how sure Beat Key is.")
-    static let confidence = HelpTip(title: "LOCKED · UNSURE", body: "LOCKED: 70% sure or more. UNSURE: under 70%.")
+    static let confidence = HelpTip(title: "LOCKED · UNSURE", body: "LOCKED: same top key for 10 seconds. UNSURE: still changing.")
     static let topKeys = HelpTip(title: "TOP KEYS", body: "Three likeliest keys. Click to pin, again to unpin.")
     static let manual = HelpTip(title: "MANUAL", body: "Click to pin any of the 24 keys.")
     /// Pinned key: the dial's hover card while a key is pinned (shown help mode or not, like the

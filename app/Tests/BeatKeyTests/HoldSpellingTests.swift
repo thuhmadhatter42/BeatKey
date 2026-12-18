@@ -5,9 +5,9 @@ import XCTest
 final class HoldSpellingTests: XCTestCase {
     let t0 = Date(timeIntervalSince1970: 1_000_000)
 
-    func reading(_ key: String = "Ebm", _ pct: Int = 85) -> Result {
+    func reading(_ key: String = "Ebm", _ pct: Int = 85, locked: Bool = true) -> Result {
         Result(file: LiveSession.songFile(1), name: "LIVE", bpm: "128.0",
-               keys: [(key, pct), ("F#", 8), ("Bbm", 4)], bpmExact: 128.02)
+               keys: [(key, pct), ("F#", 8), ("Bbm", 4)], bpmExact: 128.02, keyLocked: locked)
     }
 
     // MARK: hold
@@ -20,11 +20,11 @@ final class HoldSpellingTests: XCTestCase {
         XCTAssertTrue(s.isHeld)
         s.feed(.reading(reading("Am", 90)))
         s.feed(.reading(reading("Am", 90)))       // listening goes on underneath
-        XCTAssertEqual(s.state, .reading(reading("Ebm")))      // still the frozen one
-        XCTAssertEqual(s.current, .reading(reading("Am", 90)))  // listening carried on
+        XCTAssertEqual(s.state, .reading(reading("Ebm", locked: false)))      // still the frozen one
+        XCTAssertEqual(s.current, .reading(reading("Am", 90, locked: false)))  // listening carried on
         XCTAssertTrue(s.setHold(false))
         XCTAssertFalse(s.isHeld)
-        XCTAssertEqual(s.state, .reading(reading("Am", 90)))    // straight to the current reading
+        XCTAssertEqual(s.state, .reading(reading("Am", 90, locked: false)))    // straight to the current reading
     }
 
     func testHoldIsNeverAutomaticAndNeedsAReading() {
@@ -48,23 +48,23 @@ final class HoldSpellingTests: XCTestCase {
         s.setHold(true)
         s.feed(.reset)
         XCTAssertTrue(s.isHeld)
-        XCTAssertEqual(s.state, .reading(reading()))
+        XCTAssertEqual(s.state, .reading(reading(locked: false)))
         XCTAssertEqual(s.current, .listening)
         XCTAssertNil(s.heldNote)
 
         s.feed(.reading(reading("Am", 90)))
-        XCTAssertEqual(s.state, .reading(reading()))
+        XCTAssertEqual(s.state, .reading(reading(locked: false)))
         XCTAssertEqual(s.heldNote, "HELD · NOW HEARING Am")
 
         s.end(why: "test")
-        XCTAssertEqual(s.state, .held(reading()))
-        XCTAssertEqual(s.state.result, reading())
+        XCTAssertEqual(s.state, .held(reading(locked: false)))
+        XCTAssertEqual(s.state.result, reading(locked: false))
         XCTAssertFalse(s.state.isActive)
 
         s.begin(why: "test")
-        XCTAssertEqual(s.state, .reading(reading()))
+        XCTAssertEqual(s.state, .reading(reading(locked: false)))
         s.fail("x")
-        XCTAssertEqual(s.state, .held(reading()))
+        XCTAssertEqual(s.state, .held(reading(locked: false)))
         XCTAssertEqual(s.heldNote, "x")
 
         s.setHold(false)

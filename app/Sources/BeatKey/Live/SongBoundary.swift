@@ -65,7 +65,7 @@ struct SongLog {
     /// is one, the latest reading stands.
     mutating func feed(_ r: Result, secs: Double) {
         lastSecs = max(lastSecs, secs)
-        let green = Lamp.of(r.keys) == .locked
+        let green = Lamp.of(r) == .locked
         if green || !wasGreen { best = r }
         if green { wasGreen = true }
     }

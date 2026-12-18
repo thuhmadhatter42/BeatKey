@@ -79,7 +79,7 @@ struct PocketState {
             if case .working = readout { return .listening }
             return nil
         }
-        return options?.live?.lamp ?? Lamp.of(r.keys)
+        return options?.live?.lamp ?? Lamp.of(r)
     }
 
     var confidence: Double? { result?.keyInUse.map { Double(max(0, min(100, $0.percent))) / 100 } }

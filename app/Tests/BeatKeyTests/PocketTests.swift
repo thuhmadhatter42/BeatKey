@@ -5,9 +5,9 @@ import XCTest
 
 final class PocketTests: XCTestCase {
     func result(_ keys: [(String, Int)] = [("Ebm", 85), ("F#", 8), ("Bbm", 4)], bpm: String? = "128.0",
-                exact: Double? = 128.04, cents: Double? = nil) -> Result {
+                exact: Double? = 128.04, cents: Double? = nil, locked: Bool = true) -> Result {
         Result(file: URL(fileURLWithPath: "/x/Night Drive.wav"), name: "Night Drive.wav", bpm: bpm, keys: keys,
-               bpmExact: exact, tuningCents: cents)
+               bpmExact: exact, tuningCents: cents, keyLocked: locked)
     }
 
     // MARK: scale
@@ -61,7 +61,7 @@ final class PocketTests: XCTestCase {
         XCTAssertEqual(s.lampWord, "LOCKED")
         XCTAssertTrue(s.canSend)
         XCTAssertTrue(s.canAutoTune)
-        s.readout = .result(result([("Cm", 41), ("Eb", 22)]), page: nil, download: false)
+        s.readout = .result(result([("Cm", 41), ("Eb", 22)], locked: false), page: nil, download: false)
         XCTAssertEqual(s.lamp, .unsure)
         s.readout = .listening(status: "LISTENING")
         XCTAssertEqual(s.lamp, .listening)

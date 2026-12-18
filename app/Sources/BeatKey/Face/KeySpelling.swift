@@ -56,7 +56,7 @@ extension Result {
     func respelled(choice: KeyChoice?) -> Result {
         Result(file: file, name: name, bpm: bpm, keys: keys.map { (KeyChoice.autoTuneName($0.0), $0.1) },
                readError: readError, bpmExact: bpmExact, bpmSteady: bpmSteady, tuningCents: tuningCents, chroma: chroma,
-               pin: ManualKey.of(choice, raw: self), tagged: tagged)
+               pin: ManualKey.of(choice, raw: self), tagged: tagged, keyLocked: keyLocked)
     }
 
     /// THE key in use: the pin if there is one, else the detector's #1. The one accessor every

@@ -36,7 +36,7 @@ enum LiveEvent: Equatable {
             return .sound(db: db, after: after)
         case "error": return .error((obj["message"] as? String) ?? "The analyzer stopped.")
         case "reading":
-            // keys, bpm, bpm_exact, tuning_cents (null under 50 %), chroma: the same parser as files.
+            // keys, bpm, bpm_exact, tuning_cents, chroma: the same parser as files.
             // "LIVE" is the label (the DAW track's and the MIDI file's name), not the identity.
             return Event.reading(obj, file: song, name: "LIVE").map { .reading($0) }
         default: return nil
@@ -72,7 +72,7 @@ enum LiveState: Equatable {
     var lamp: Lamp? {
         switch self {
         case .listening: return .listening
-        case .reading(let r), .held(let r): return Lamp.of(r.keys) ?? .listening
+        case .reading(let r), .held(let r): return Lamp.of(r) ?? .listening
         case .off, .failed: return nil
         }
     }
@@ -82,7 +82,7 @@ enum LiveState: Equatable {
         let base: String?
         switch self {
         case .listening: base = "LISTENING · \(source.uppercased())"
-        case .reading(let r), .held(let r): base = Faceplate.confidenceLine(r.keys) ?? "LISTENING · \(source.uppercased())"
+        case .reading(let r), .held(let r): base = Faceplate.confidenceLine(r) ?? "LISTENING · \(source.uppercased())"
         case .off, .failed: base = nil
         }
         guard held, let b = base, result != nil else { return base }
@@ -113,6 +113,7 @@ struct LiveSession {
     private(set) var current: LiveState = .off
     private var frozen: Result?
     private var steady = TempoSteady()
+    private var lock = KeyLock()
 
     var state: LiveState { frozen.map { current.isActive ? .reading($0) : .held($0) } ?? current }
     var heldNote: String? {
@@ -128,6 +129,7 @@ struct LiveSession {
     mutating func begin(why: String, releasingHold: Bool = false) {
         song += 1; songWhy = why
         steady.reset()
+        lock.reset()
         current = .listening
         if releasingHold { frozen = nil }
     }
@@ -162,6 +164,7 @@ struct LiveSession {
             fail(m)
         case .reading(var r):
             r.bpmSteady = steady.feed(r.bpmExact)
+            r.keyLocked = lock.feed(r.keys.first?.0)
             current = .reading(r)
         }
     }

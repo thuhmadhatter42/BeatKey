@@ -23,19 +23,18 @@ extension Tempo {
 enum KeyConfidence: Equatable {
     case locked, unsure, none
 
-    static let lockedMin = 70
-
-    static func of(_ keys: [(String, Int)]) -> KeyConfidence {
-        guard let top = keys.first else { return .none }
-        return top.1 >= lockedMin ? .locked : .unsure
+    static func of(_ r: Result) -> KeyConfidence {
+        guard r.keys.first != nil else { return .none }
+        return r.keyLocked ? .locked : .unsure
     }
 }
 
 extension Faceplate {
     /// The status line under the key: "LOCKED 85%", or for an unsure key the candidates it is
     /// choosing between ("UNSURE · Cm 41 · Eb 22 · Gm 18"). nil when there is no key.
-    static func confidenceLine(_ keys: [(String, Int)]) -> String? {
-        switch KeyConfidence.of(keys) {
+    static func confidenceLine(_ r: Result) -> String? {
+        let keys = r.keys
+        switch KeyConfidence.of(r) {
         case .none: return nil
         case .locked: return "LOCKED \(keys[0].1)%"
         case .unsure: return "UNSURE · " + keys.prefix(3).map { "\($0.0) \($0.1)" }.joined(separator: " · ")

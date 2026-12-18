@@ -153,20 +153,53 @@ final class ReadingTests: XCTestCase {
 
     // MARK: 1.8 confidence
 
+    private func res(_ keys: [(String, Int)], locked: Bool = true) -> Result {
+        Result(file: URL(fileURLWithPath: "/x"), name: "x", bpm: nil, keys: keys, keyLocked: locked)
+    }
+
     func testConfidenceStates() {
-        XCTAssertEqual(KeyConfidence.of([("Cm", 85), ("Eb", 8), ("Gm", 4)]), .locked)
-        XCTAssertEqual(KeyConfidence.of([("Cm", 70), ("Eb", 20)]), .locked)
-        XCTAssertEqual(KeyConfidence.of([("Cm", 69), ("Eb", 20)]), .unsure)
-        XCTAssertEqual(KeyConfidence.of([("Cm", 41), ("Eb", 22), ("Gm", 18)]), .unsure)
-        XCTAssertEqual(KeyConfidence.of([]), .none)
+        XCTAssertEqual(KeyConfidence.of(res([("Cm", 20), ("Eb", 8), ("Gm", 4)])), .locked)
+        XCTAssertEqual(KeyConfidence.of(res([("Cm", 95), ("Eb", 20)], locked: false)), .unsure)
+        XCTAssertEqual(KeyConfidence.of(res([])), .none)
     }
 
     func testConfidenceLine() {
-        XCTAssertEqual(Faceplate.confidenceLine([("Cm", 85), ("Eb", 8), ("Gm", 4)]), "LOCKED 85%")
-        XCTAssertEqual(Faceplate.confidenceLine([("Cm", 41), ("Eb", 22), ("Gm", 18)]),
+        XCTAssertEqual(Faceplate.confidenceLine(res([("Cm", 85), ("Eb", 8), ("Gm", 4)])), "LOCKED 85%")
+        XCTAssertEqual(Faceplate.confidenceLine(res([("Cm", 41), ("Eb", 22), ("Gm", 18)], locked: false)),
                        "UNSURE · Cm 41 · Eb 22 · Gm 18")
-        XCTAssertEqual(Faceplate.confidenceLine([("Cm", 40)]), "UNSURE · Cm 40")
-        XCTAssertNil(Faceplate.confidenceLine([]))
+        XCTAssertEqual(Faceplate.confidenceLine(res([("Cm", 40)], locked: false)), "UNSURE · Cm 40")
+        XCTAssertNil(Faceplate.confidenceLine(res([])))
+    }
+
+    func testKeyLockSettlesAfterFiveSame() {
+        var l = KeyLock()
+        for _ in 0..<4 { XCTAssertFalse(l.feed("Cm")) }
+        XCTAssertTrue(l.feed("Cm"))
+        XCTAssertTrue(l.feed("Cm"))
+    }
+
+    func testKeyLockResetsOnAChange() {
+        var l = KeyLock()
+        for _ in 0..<5 { _ = l.feed("Cm") }
+        XCTAssertFalse(l.feed("Ebm"))
+        for _ in 0..<3 { XCTAssertFalse(l.feed("Ebm")) }
+        XCTAssertTrue(l.feed("Ebm"))
+        XCTAssertFalse(l.feed(nil))
+        XCTAssertFalse(l.feed("Ebm"))
+    }
+
+    func testSessionLocksOnFiveSameAndIgnoresOtherChoices() {
+        var s = LiveSession()
+        s.begin(why: "test")
+        func reading(_ second: String) -> LiveEvent {
+            .reading(Result(file: URL(fileURLWithPath: "/x"), name: "LIVE", bpm: nil, keys: [("Cm", 30), (second, 20), ("Gm", 10)]))
+        }
+        for i in 0..<4 {
+            s.feed(reading(["Eb", "Fm", "Ab", "Bb"][i]))
+            XCTAssertEqual(s.state.lamp, .unsure)
+        }
+        s.feed(reading("Dm"))
+        XCTAssertEqual(s.state.lamp, .locked)
     }
 
     func testAnalyzingLampIsTheAnalyzeStage() {

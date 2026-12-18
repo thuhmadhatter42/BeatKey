@@ -20,11 +20,12 @@ struct Result: Equatable {
     var pin: ManualKey? = nil
     /// The file's name already carries Beat Key's own key + BPM tag (the helper's recogniser said so).
     var tagged: Bool = false
+    var keyLocked: Bool = true
 
     static func == (a: Result, b: Result) -> Bool {
         a.file == b.file && a.name == b.name && a.bpm == b.bpm && a.readError == b.readError
             && a.bpmExact == b.bpmExact && a.bpmSteady == b.bpmSteady && a.tuningCents == b.tuningCents && a.chroma == b.chroma && a.pin == b.pin
-            && a.tagged == b.tagged && a.keys.count == b.keys.count
+            && a.tagged == b.tagged && a.keyLocked == b.keyLocked && a.keys.count == b.keys.count
             && zip(a.keys, b.keys).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }
 }

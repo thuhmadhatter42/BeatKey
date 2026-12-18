@@ -5,9 +5,9 @@ import XCTest
 @testable import BeatKey
 
 final class LiveTests: XCTestCase {
-    func reading(_ key: String = "Ebm", _ pct: Int = 85, bpm: String? = "128.0") -> Result {
+    func reading(_ key: String = "Ebm", _ pct: Int = 85, bpm: String? = "128.0", locked: Bool = true) -> Result {
         Result(file: LiveSession.songFile(1), name: "LIVE", bpm: bpm,
-               keys: [(key, pct), ("F#", 8), ("Bbm", 4)], bpmExact: bpm == nil ? nil : 128.02)
+               keys: [(key, pct), ("F#", 8), ("Bbm", 4)], bpmExact: bpm == nil ? nil : 128.02, keyLocked: locked)
     }
     func defaults() -> UserDefaults {
         let name = TestPrefs.name("beatkey-tests-")
@@ -41,19 +41,21 @@ final class LiveTests: XCTestCase {
 
     // MARK: 3.3 following the audio and start over
 
-    /// A confident key is green at once (the lamp is Lamp.of, one threshold); the next reading replaces it
-    /// (never frozen: J, 2026-11-01). The 6-second "locked" state did nothing different and is gone.
-    func testConfidentKeyIsGreenAndTheNextReadingReplacesIt() {
+    func testKeyIsGreenAfterFiveSameAndTheNextReadingReplacesIt() {
         var s = LiveSession()
         s.begin(why: "test")
         XCTAssertEqual(s.state, .listening)
         s.feed(.reading(reading()))
-        XCTAssertEqual(s.state, .reading(reading()))
-        XCTAssertEqual(s.state.lamp, .locked)
-        s.feed(.reading(reading("Ebm", 50)))
+        XCTAssertEqual(s.state, .reading(reading(locked: false)))
         XCTAssertEqual(s.state.lamp, .unsure)
+        for _ in 0..<3 { s.feed(.reading(reading())) }
+        XCTAssertEqual(s.state.lamp, .unsure)
+        s.feed(.reading(reading()))
+        XCTAssertEqual(s.state, .reading(reading(locked: true)))
+        XCTAssertEqual(s.state.lamp, .locked)
         s.feed(.reading(reading("Am", 90)))
-        XCTAssertEqual(s.state, .reading(reading("Am", 90)))
+        XCTAssertEqual(s.state, .reading(reading("Am", 90, locked: false)))
+        XCTAssertEqual(s.state.lamp, .unsure)
     }
 
     func testGapStartsOver() {
@@ -61,11 +63,11 @@ final class LiveTests: XCTestCase {
         s.begin(why: "test")
         s.feed(.reading(reading()))
         s.feed(.reading(reading()))
-        XCTAssertEqual(s.state, .reading(reading()))
+        XCTAssertEqual(s.state, .reading(reading(locked: false)))
         s.feed(.reset)
         XCTAssertEqual(s.state, .listening)
         s.feed(.reading(reading("Am", 90)))
-        XCTAssertEqual(s.state, .reading(reading("Am", 90)))   // the clock started over too
+        XCTAssertEqual(s.state, .reading(reading("Am", 90, locked: false)))   // the clock started over too
     }
 
     func testErrorsAndOffIgnoreReadings() {
@@ -82,7 +84,7 @@ final class LiveTests: XCTestCase {
     func testLampsAndCaptions() {
         XCTAssertEqual(LiveState.listening.lamp, .listening)
         XCTAssertEqual(LiveState.listening.status(source: "System Audio"), "LISTENING · SYSTEM AUDIO")
-        XCTAssertEqual(LiveState.reading(reading("Cm", 41)).lamp, .unsure)
+        XCTAssertEqual(LiveState.reading(reading("Cm", 41, locked: false)).lamp, .unsure)
         XCTAssertEqual(LiveState.reading(reading()).status(source: "x"), "LOCKED 85%")
         XCTAssertNil(LiveState.off.lamp)
         XCTAssertFalse(LiveState.failed("x").isActive)
@@ -112,7 +114,7 @@ final class LiveTests: XCTestCase {
         let m = MenuBarReadout.of(live: .reading(reading()), source: "Mic", factor: .one)
         XCTAssertEqual(m?.text, "Ebm 128.0")
         XCTAssertEqual(m?.lamp, .locked)
-        XCTAssertEqual(MenuBarReadout.of(live: .reading(reading("Cm", 41)), source: "Mic", factor: .one)?.lamp, .unsure)
+        XCTAssertEqual(MenuBarReadout.of(live: .reading(reading("Cm", 41, locked: false)), source: "Mic", factor: .one)?.lamp, .unsure)
     }
 
     // MARK: 3.1 / 3.2 sources
@@ -284,7 +286,7 @@ final class LiveTests: XCTestCase {
         let exp = expectation(description: "main hop")
         DispatchQueue.main.async { exp.fulfill() }
         wait(for: [exp], timeout: 1)
-        XCTAssertEqual(c.state, .reading(reading()))
+        XCTAssertEqual(c.state, .reading(reading(locked: false)))
         c.stop()
         XCTAssertEqual(c.state, .off)
         XCTAssertTrue(pipe.closed)
@@ -329,7 +331,7 @@ final class LiveTests: XCTestCase {
         c.start()
         c.receive(#"{"event":"ready"}"#)
         c.handle(.reading(reading()), gen: nil)
-        XCTAssertEqual(c.state, .reading(reading()))
+        XCTAssertEqual(c.state, .reading(reading(locked: false)))
         let before = c.songChange.to
         c.reset()
         XCTAssertEqual(c.state, .listening)
@@ -345,7 +347,7 @@ final class LiveTests: XCTestCase {
         c.receive(#"{"event":"boundary","reason":"title"}"#)          // the analyzer's answer
         XCTAssertEqual(c.songChange.to, song, "the answer is not another song")
         c.handle(.reading(reading("Am", 90)), gen: nil)
-        XCTAssertEqual(c.state, .reading(reading("Am", 90)))
+        XCTAssertEqual(c.state, .reading(reading("Am", 90, locked: false)))
         c.stop()
     }
 
@@ -360,7 +362,7 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(pipe.newSongs, 0)
         XCTAssertNotEqual(c.songChange.to, before)
         c.handle(.reading(reading()), gen: nil)
-        XCTAssertEqual(c.state, .reading(reading()))
+        XCTAssertEqual(c.state, .reading(reading(locked: false)))
         c.stop()
     }
 

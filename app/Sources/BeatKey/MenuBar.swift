@@ -29,10 +29,10 @@ struct MenuBarReadout: Equatable {
         let key = r.keyInUse?.name
         let parts = [key, bpm].compactMap { $0 }
         guard !parts.isEmpty else { return MenuBarReadout(text: nil, lamp: nil, detail: "Nothing read") }
-        let lampNow = manual ? nil : lamp ?? Lamp.of(r.keys)
+        let lampNow = manual ? nil : lamp ?? Lamp.of(r)
         var detail = [key.map { "Key \($0)" }, Tempo.text(r, factor: factor).map { "\($0) BPM" }].compactMap { $0 }
         if manual { detail.append(ManualLook.word.capitalized) }
-        else if let s = status ?? Faceplate.confidenceLine(r.keys) { detail.append(s.capitalized) }
+        else if let s = status ?? Faceplate.confidenceLine(r) { detail.append(s.capitalized) }
         let line = parts.joined(separator: " ")
         return MenuBarReadout(text: held ? "⏸ " + line : line, lamp: lampNow, manual: manual,
                               detail: (held ? "Held · " : "") + detail.joined(separator: " · "))

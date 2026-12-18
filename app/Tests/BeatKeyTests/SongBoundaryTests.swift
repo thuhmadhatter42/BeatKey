@@ -4,9 +4,9 @@ import XCTest
 final class SongBoundaryTests: XCTestCase {
     let t0 = Date(timeIntervalSince1970: 1_000_000)
 
-    func reading(_ key: String = "Ebm", _ pct: Int = 85, bpm: String? = "128.0") -> Result {
+    func reading(_ key: String = "Ebm", _ pct: Int = 85, bpm: String? = "128.0", locked: Bool = true) -> Result {
         Result(file: LiveSession.songFile(1), name: "LIVE", bpm: bpm,
-               keys: [(key, pct), ("Gb", 8), ("Bbm", 4)], bpmExact: bpm == nil ? nil : 128.02)
+               keys: [(key, pct), ("Gb", 8), ("Bbm", 4)], bpmExact: bpm == nil ? nil : 128.02, keyLocked: locked)
     }
     func store() -> RecentStore {
         let name = TestPrefs.name("beatkey-tests-")
@@ -73,21 +73,21 @@ final class SongBoundaryTests: XCTestCase {
         tracker.recents = recents
         tracker.begin(signal: nil)
         clock += 4
-        tracker.observe(.reading(reading("Ebm", 50)))            // amber, 4 s in
+        tracker.observe(.reading(reading("Ebm", 50, locked: false)))            // amber, 4 s in
         clock += 6
         tracker.observe(.boundary(LiveBoundary(reason: .audio)))
         XCTAssertTrue(recents.readings.isEmpty)
         clock += 16
-        tracker.observe(.reading(reading("Ebm", 50)))            // amber but 16 s long: kept
+        tracker.observe(.reading(reading("Ebm", 50, locked: false)))            // amber but 16 s long: kept
         tracker.end()
         XCTAssertEqual(recents.readings.count, 1)
     }
 
     func testLastGreenReadingWins() {
         var log = SongLog(started: t0)
-        log.feed(reading("Ebm", 50), secs: 6)
+        log.feed(reading("Ebm", 50, locked: false), secs: 6)
         log.feed(reading("Ebm", 88), secs: 10)
-        log.feed(reading("Gb", 40), secs: 20)                   // unsure later: the green one stands
+        log.feed(reading("Gb", 40, locked: false), secs: 20)                   // unsure later: the green one stands
         XCTAssertEqual(log.entry()?.keys.first?.0, "Ebm")
         XCTAssertEqual(log.entry()?.keys.first?.1, 88)
     }

@@ -8,8 +8,8 @@ enum Lamp: Equatable {
     case locked, unsure, listening
 
     /// The lamp for a key reading; nil when there is no key.
-    static func of(_ keys: [(String, Int)]) -> Lamp? {
-        switch KeyConfidence.of(keys) {
+    static func of(_ r: Result) -> Lamp? {
+        switch KeyConfidence.of(r) {
         case .locked: return .locked
         case .unsure: return .unsure
         case .none: return nil

@@ -42,8 +42,8 @@ enum PluginFace {
         if !s.status.isEmpty { return .error(s.status, download: false, hint: "REPORT SENDS THE LOG") }
         if s.error { return .error("ANALYSIS STOPPED", download: false, hint: "REPORT SENDS THE LOG") }
         if let r = result(s) {
-            let lamp: Lamp = s.stale ? .listening : (Lamp.of(r.keys) ?? .listening)
-            let status = s.stale ? "NEW SONG · LISTENING" : (Faceplate.confidenceLine(r.keys) ?? "LISTENING")
+            let lamp: Lamp = s.stale ? .listening : (Lamp.of(r) ?? .listening)
+            let status = s.stale ? "NEW SONG · LISTENING" : (Faceplate.confidenceLine(r) ?? "LISTENING")
             let source = s.file?.uppercased() ?? (s.clips ? "AUDIOSUITE SELECTION" : "TRACK INPUT")
             return .result(r, page: nil, download: false, options: ResultOptions(
                 factor: s.factor, tuning: Tuning.meter(r.tuningCents, reference: AutoTuneButton.referencePitch()),
