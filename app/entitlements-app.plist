@@ -7,8 +7,6 @@
          the core, inside this executable).
          audio-input: hardened runtime blocks microphone / input-device capture without it (Listen,
          plan 3.2); macOS still asks the user, with NSMicrophoneUsageDescription.
-         System audio (ScreenCaptureKit, plan 3.1) needs no entitlement, only the Screen (& System
-         Audio) Recording permission the user grants.
          automation.apple-events: hardened runtime blocks Apple Events without it; Listen's new-song
          detection asks Spotify / the browsers for the playing title (read-only; macOS asks the user
          per app, with NSAppleEventsUsageDescription). -->

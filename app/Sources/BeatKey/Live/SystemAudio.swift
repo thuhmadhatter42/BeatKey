@@ -4,37 +4,18 @@ import CoreGraphics
 import CoreMedia
 import ScreenCaptureKit
 
-/// What the Mac plays, through ScreenCaptureKit's audio (macOS 13+): the main display's
-/// stream with audio on and the picture shrunk to 2 x 2 px at one frame a second (SCK has no
-/// audio-only filter). By default every app is heard; with `appBundleID` (Input > Add App) the one
-/// content filter below includes only that app. Beat Key's own sound is always left out
-/// (`excludesCurrentProcessAudio`). Needs the Screen (& System Audio) Recording permission;
-/// nothing is saved.
 @available(macOS 13.0, *)
 final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStreamDelegate {
-    /// nil = every app; else only this app's sound (its bundle id).
     let appBundleID: String?
-    /// The chosen app is not open (any more): told once; the controller fails Listen with
-    /// LiveSourcePlan.appLostText, the same rule as an unplugged input (never another source).
     var onDrop: ((CaptureDrop) -> Void)?
     private var dropped = false
-    private var terminateObserver: NSObjectProtocol?
+    private var quitWatch: AppQuitWatch?
     private var stream: SCStream?
     private let queue = DispatchQueue(label: "com.jshriver.beatkey.system-audio")
     private var onSamples: (([Float]) -> Void)?
     private var onError: ((String) -> Void)?
     private var stopped = false
-    /// SCK only delivers 8/16/24/48 kHz (asking for 44.1 kHz silently gets 48 kHz), so each
-    /// buffer's real rate is read and resampled to the analyzer's 44.1 kHz. Unresampled 48 kHz
-    /// audio read as 44.1 kHz puts every key ~1.5 semitones flat and every tempo 8 % slow.
-    private var resampler: Resampler?
-    private var resamplerRate: Double = 0
-    /// Queue only: a sample-buffer problem already logged for this stream (once each, never per buffer).
-    private var saidBuffer = Set<String>()
-    /// SCK drops the stream when the display goes away (display sleep, lock, lid, monitor
-    /// unplugged: error -3815 "Failed to find any displays or windows to capture"). That is not
-    /// the user's problem, so Beat Key quietly reopens it: right away on screen wake, else after
-    /// 2, 5, 10, then every 30 s. Only a permission refusal reaches the screen.
+    private lazy var feed = MonoFeed(label: scopeLabel)
     private var retries = 0
     private var retryWork: DispatchWorkItem?
     private var wakeObserver: NSObjectProtocol?
@@ -70,9 +51,7 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
         }
     }
 
-    static var permissionText: String {
-        "ALLOW \(Brand.wordmark) IN SYSTEM SETTINGS › PRIVACY & SECURITY › \(PermissionKind.screen.title.uppercased())"
-    }
+    static let permissionText = MacAudio.screen.permissionText
 
     func start(onSamples: @escaping ([Float]) -> Void, onError: @escaping (String) -> Void) {
         self.onSamples = onSamples
@@ -81,13 +60,7 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
             forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: nil) { [weak self] _ in
             self?.queue.async { self?.reopen(now: true, why: "screen woke") }
         }
-        if let id = appBundleID {
-            terminateObserver = NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: nil) { [weak self] note in
-                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-                if app?.bundleIdentifier == id { self?.reportGone("app quit") }
-            }
-        }
+        quitWatch = appBundleID.map { id in AppQuitWatch(id) { [weak self] in self?.reportGone("app quit") } }
         begin()
     }
 
@@ -157,7 +130,7 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
         stopped = true
         retryWork?.cancel()
         if let w = wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(w); wakeObserver = nil }
-        if let t = terminateObserver { NSWorkspace.shared.notificationCenter.removeObserver(t); terminateObserver = nil }
+        quitWatch = nil
         stream?.stopCapture { _ in }
         stream = nil
     }
@@ -168,18 +141,8 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
         guard let fd = CMSampleBufferGetFormatDescription(sb),
               let rate = CMAudioFormatDescriptionGetStreamBasicDescription(fd)?.pointee.mSampleRate, rate > 0
         else { return }
-        if rate != resamplerRate { resampler = Resampler(from: rate); resamplerRate = rate }
-        guard let r = resampler else { return noteBuffer("no resampler for \(rate) Hz") }
-        let mono: [Float]
-        do { mono = try sb.withAudioBufferList { list, _ in SystemAudioCapture.mono(list) } }
-        catch { return noteBuffer("audio buffer list unreadable: \(error)") }
-        if !mono.isEmpty { emit(r.process(mono)) }
-    }
-
-    /// On `queue`: one log line per kind of sample-buffer failure (the LCD only sees no sound).
-    private func noteBuffer(_ why: String) {
-        guard saidBuffer.insert(why).inserted else { return }
-        AppLog.log("system audio: \(scopeLabel): \(why); these buffers are dropped (Listen hears nothing from them)")
+        do { emit(try sb.withAudioBufferList { list, _ in feed.process(list, rate: rate) }) }
+        catch { feed.note("audio buffer list unreadable: \(error)") }
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
@@ -214,23 +177,6 @@ final class SystemAudioCapture: NSObject, AudioCapture, SCStreamOutput, SCStream
 
     /// A rate SCK actually supports (8000, 16000, 24000, 48000).
     static let captureRate = 48000
-
-    /// Float32 buffers (one per channel, or one interleaved) averaged to mono.
-    static func mono(_ list: UnsafeMutableAudioBufferListPointer) -> [Float] {
-        var chans: [UnsafeBufferPointer<Float>] = []
-        for b in list {
-            guard let p = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
-            let ch = max(Int(b.mNumberChannels), 1)
-            let frames = Int(b.mDataByteSize) / MemoryLayout<Float>.size / ch
-            if ch == 1 {
-                chans.append(UnsafeBufferPointer(start: p, count: frames))
-            } else {
-                let all = UnsafeBufferPointer(start: p, count: frames * ch)
-                return (0..<frames).map { f in (0..<ch).reduce(Float(0)) { $0 + all[f * ch + $1] } / Float(ch) }
-            }
-        }
-        return PCM.mono(chans, channel: 0)
-    }
 
     static func text(_ error: Error) -> String {
         let e = error as NSError

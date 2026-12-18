@@ -4,49 +4,80 @@ import AVFoundation
 import CoreGraphics
 
 enum PermissionKind: String, CaseIterable {
+    case audioCapture
     case screen
     case microphone
     case accessibility
+    case songNames
 
-    var title: String {
+    static func needed(for audio: MacAudio?) -> [PermissionKind] {
+        (audio.map { [$0.permission] } ?? []) + [.microphone, .accessibility, .songNames]
+    }
+
+
+    static let needed = needed(for: MacAudio.current)
+
+    var page: PrivacyPageNames.Page {
         switch self {
-        case .screen:
-            if #available(macOS 15.0, *) { return "Screen & System Audio Recording" }
-            return "Screen Recording"
-        case .microphone: return "Microphone"
-        case .accessibility: return "Accessibility"
+        case .audioCapture, .screen: return .screen
+        case .microphone: return .microphone
+        case .accessibility: return .accessibility
+        case .songNames: return .automation
         }
     }
+
+    func title(_ names: PrivacyPageNames = .system) -> String { names.name(page) }
+
+    func subtitle(_ names: PrivacyPageNames = .system) -> String? {
+        self == .audioCapture ? names.name(.audioOnly) : nil
+    }
+
+    var title: String { title() }
+
+    var bullets: [String] {
+        switch self {
+        case .audioCapture, .screen: return ["Listen to anything playing"]
+        case .microphone: return ["Listen to an input / interface"]
+        case .accessibility: return ["Paste chords into your DAW", "Send BPM + key to the DAW"]
+        case .songNames: return ["Shows the song name from Spotify / browser tabs"]
+        }
+    }
+
+    var hasAllowDialog: Bool { self == .audioCapture || self == .microphone }
+
+    var hearsTheMac: Bool { self == .audioCapture || self == .screen }
 
     var feature: String {
         switch self {
-        case .screen: return "Listen to Mac audio"
+        case .audioCapture, .screen: return "Listen to Mac audio"
         case .microphone: return "Listen to an input"
         case .accessibility: return "Send to your DAW"
+        case .songNames: return "Song names"
         }
     }
 
-    var why: String {
+    var instruction: String {
         switch self {
-        case .screen: return "macOS keeps Mac audio under this setting. Beat Key only uses the sound and saves nothing."
-        case .microphone: return "So Beat Key can hear the mic or interface you picked. Nothing is recorded or saved."
-        case .accessibility: return "So Beat Key can type the tempo and key into your DAW for you."
+        case .audioCapture: return "System Settings: turn on Beat Key under \(subtitle() ?? title)."
+        case .songNames: return "Beat Key › Settings › Song names."
+        default: return "System Settings: turn on Beat Key."
         }
     }
-
-    var instruction: String { "In System Settings, turn on Beat Key." }
 
     var addByHand: String? {
-        self == .microphone ? nil : "Not in the list? Click +, then choose Beat Key in Applications."
+        self == .microphone || self == .songNames ? nil : "Not listed? Click + and pick Beat Key."
     }
 
-    var granted: String { "Done. \(feature) works now." }
+    var granted: String {
+        self == .songNames ? "On. macOS asks once per player at the next Listen." : "Done. \(feature) works now."
+    }
 
     var settingsAnchor: String {
         switch self {
-        case .screen: return "Privacy_ScreenCapture"
+        case .audioCapture, .screen: return "Privacy_ScreenCapture"
         case .microphone: return "Privacy_Microphone"
         case .accessibility: return "Privacy_Accessibility"
+        case .songNames: return "Privacy_Automation"
         }
     }
 
@@ -73,6 +104,7 @@ enum PermissionState: Equatable {
 protocol PermissionChecking: AnyObject {
     func state(_ kind: PermissionKind) -> PermissionState
     func prompt(_ kind: PermissionKind)
+    func recheck(_ kind: PermissionKind)
     func openSettings(_ kind: PermissionKind) -> Bool
     func relaunch() -> Bool
 }
@@ -84,6 +116,8 @@ final class SystemPermissions: PermissionChecking {
 
     func state(_ kind: PermissionKind) -> PermissionState {
         switch kind {
+        case .audioCapture:
+            return TapPermission.shared.state
         case .screen:
             return CGPreflightScreenCaptureAccess() ? .granted : .denied
         case .microphone:
@@ -94,11 +128,15 @@ final class SystemPermissions: PermissionChecking {
             }
         case .accessibility:
             return AXIsProcessTrusted() ? .granted : .denied
+        case .songNames:
+            return LiveSettings.shared.songNames ? .granted : .notDetermined
         }
     }
 
     func prompt(_ kind: PermissionKind) {
         switch kind {
+        case .audioCapture:
+            TapPermission.shared.ask()
         case .screen:
             let ok = CGRequestScreenCaptureAccess()
             AppLog.log("permissions: screen request returned \(ok ? "granted" : "not granted yet")")
@@ -106,7 +144,13 @@ final class SystemPermissions: PermissionChecking {
             requestMicrophone { _ in }
         case .accessibility:
             if !AXTrust.promptOnce() { AppLog.log("permissions: accessibility prompt already shown this launch") }
+        case .songNames:
+            LiveSettings.shared.songNames = true
         }
+    }
+
+    func recheck(_ kind: PermissionKind) {
+        if kind == .audioCapture { TapPermission.shared.recheck() }
     }
 
     func requestMicrophone(_ answered: @escaping (Bool) -> Void) {
@@ -127,8 +171,14 @@ final class SystemPermissions: PermissionChecking {
 
 final class PermissionGuideModel: ObservableObject {
     static let resumeKey = "permissionGuide.resumeAt"
+    static let answersKey = "permissionGuide.answers"
 
-    static let order: [PermissionKind] = [.screen, .microphone, .accessibility]
+    enum Answer: String {
+        case allowed
+        case skipped
+    }
+
+    let order: [PermissionKind]
 
     private let checker: PermissionChecking
     private let defaults: UserDefaults
@@ -140,12 +190,29 @@ final class PermissionGuideModel: ObservableObject {
     @Published private(set) var settingsOpened: Set<PermissionKind> = []
     @Published private(set) var openFailed = false
     @Published private(set) var awaitingPrompt = false
+    @Published private(set) var answers: [PermissionKind: Answer] = [:]
 
     private var prompted: Set<PermissionKind> = []
 
-    init(checker: PermissionChecking = SystemPermissions.shared, defaults: UserDefaults = .standard) {
+    init(checker: PermissionChecking = SystemPermissions.shared, defaults: UserDefaults = .standard,
+         order: [PermissionKind] = PermissionKind.needed) {
         self.checker = checker
         self.defaults = defaults
+        self.order = order
+        answers = Self.load(defaults)
+    }
+
+    private static func load(_ d: UserDefaults) -> [PermissionKind: Answer] {
+        var out: [PermissionKind: Answer] = [:]
+        for (k, v) in (d.dictionary(forKey: answersKey) as? [String: String]) ?? [:] {
+            if let kind = PermissionKind(rawValue: k), let a = Answer(rawValue: v) { out[kind] = a }
+        }
+        return out
+    }
+
+    private func answer(_ k: PermissionKind, _ a: Answer) {
+        answers[k] = a
+        defaults.set(Dictionary(uniqueKeysWithValues: answers.map { ($0.key.rawValue, $0.value.rawValue) }), forKey: Self.answersKey)
     }
 
     var resumeAt: PermissionKind? {
@@ -157,13 +224,67 @@ final class PermissionGuideModel: ObservableObject {
     }
 
     func refresh() {
-        for k in Self.order { status[k] = checker.state(k) }
+        for k in order { status[k] = checker.state(k) }
     }
 
-    var summary: String { Self.order.map { "\($0.rawValue)=\(Self.word(status[$0]))" }.joined(separator: " ") }
+    var summary: String {
+        order.map { "\($0.rawValue)=\(Self.word(status[$0]))\(answers[$0].map { "/\($0.rawValue)" } ?? "")" }.joined(separator: " ")
+    }
+
+    var unanswered: [PermissionKind] { order.filter { status[$0] != .granted && answers[$0] == nil } }
+
+    @discardableResult
+    func launch() -> Bool {
+        if let k = resumeAt {
+            resumeAt = nil
+            AppLog.log("permissions: resuming \(k.rawValue) after Quit & Reopen")
+            if !ask(k, why: "relaunch resume") { overview(why: "relaunch resume, \(k.rawValue) now on") }
+            return true
+        }
+        refresh()
+        let open = unanswered
+        guard !open.isEmpty else {
+            AppLog.log("permissions: nothing unanswered at launch; not showing the list; \(summary)")
+            return false
+        }
+        overview(why: "launch, unanswered: \(open.map(\.rawValue).joined(separator: " "))")
+        return true
+    }
+
+    func allow(_ k: PermissionKind) {
+        refresh()
+        confirming = nil
+        openFailed = false
+        current = k
+        answer(k, .allowed)
+        AppLog.log("permissions: ALLOW pressed for \(k.rawValue) in the list")
+        fire(k)
+    }
+
+    func skip(_ k: PermissionKind) {
+        answer(k, .skipped)
+        if current == k { current = nil; awaitingPrompt = false; confirming = nil }
+        AppLog.log("permissions: \(k.rawValue) skipped; not asked at launch again, a feature that needs it asks on use")
+    }
+
+    private func fire(_ k: PermissionKind) {
+        let st = status[k] ?? .denied
+        let promptable = k.hasAllowDialog ? st == .notDetermined : true
+        if promptable, k == .songNames || prompted.insert(k).inserted {
+            AppLog.log("permissions: asking the system for \(k.rawValue)")
+            checker.prompt(k)
+        } else {
+            AppLog.log("permissions: no system prompt for \(k.rawValue) (\(promptable ? "already shown this launch" : "answered before")); System Settings is the way")
+        }
+        awaitingPrompt = k.hasAllowDialog && st == .notDetermined
+    }
 
     @discardableResult
     func ask(_ k: PermissionKind, why: String) -> Bool {
+        guard order.contains(k) else {
+            AppLog.log("ERROR permissions: \(k.rawValue) is not used on this macOS; not asking (\(why)); used: \(order.map(\.rawValue).joined(separator: " "))")
+            return false
+        }
         refresh()
         confirming = nil
         openFailed = false
@@ -177,14 +298,7 @@ final class PermissionGuideModel: ObservableObject {
         focus = k
         current = k
         AppLog.log("permissions: asking for \(k.rawValue) only (\(why)); \(summary)")
-        let promptable = k == .microphone ? st == .notDetermined : true
-        if promptable, prompted.insert(k).inserted {
-            AppLog.log("permissions: asking the system for \(k.rawValue)")
-            checker.prompt(k)
-        } else {
-            AppLog.log("permissions: no system prompt for \(k.rawValue) (\(promptable ? "already shown this launch" : "answered before")); System Settings is the way")
-        }
-        awaitingPrompt = (k == .microphone && st == .notDetermined)
+        fire(k)
         return true
     }
 
@@ -195,7 +309,7 @@ final class PermissionGuideModel: ObservableObject {
         confirming = nil
         openFailed = false
         awaitingPrompt = false
-        AppLog.log("permissions: overview opened (\(why)); \(summary)")
+        AppLog.log("permissions: list opened (\(why)); \(summary)")
     }
 
     var isComplete: Bool { current == nil && confirming == nil }
@@ -217,10 +331,11 @@ final class PermissionGuideModel: ObservableObject {
             AppLog.log("permissions: \(k.rawValue) granted (checked)")
             return
         }
-        let waiting = (k == .microphone && st == .notDetermined)
+        if settingsOpened.contains(k) { checker.recheck(k) }
+        let waiting = k.hasAllowDialog && st == .notDetermined
         if waiting != awaitingPrompt {
             awaitingPrompt = waiting
-            AppLog.log("permissions: microphone \(waiting ? "waiting for the OS dialog" : "dialog answered, not granted: Settings is the way")")
+            AppLog.log("permissions: \(k.rawValue) \(waiting ? "waiting for the OS dialog" : "dialog answered, not granted: Settings is the way")")
         }
     }
 
@@ -234,7 +349,7 @@ final class PermissionGuideModel: ObservableObject {
     }
 
     var offersRelaunch: Bool {
-        current == .screen && settingsOpened.contains(.screen)
+        current.map { $0.hearsTheMac && settingsOpened.contains($0) } ?? false
     }
 
     func relaunch() {
@@ -256,6 +371,7 @@ final class PermissionGuideModel: ObservableObject {
 
     func rowText(_ k: PermissionKind) -> String {
         if status[k] == .granted { return "On" }
-        return current == k ? "Waiting for you" : "Off"
+        if current == k { return "Waiting for you" }
+        return answers[k] == .skipped ? "Skipped" : "Off"
     }
 }

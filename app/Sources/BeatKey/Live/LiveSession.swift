@@ -196,21 +196,12 @@ extension Faceplate {
 
 // MARK: settings
 
-/// Where live audio comes from.
 enum LiveSource: Equatable {
-    /// Everything the Mac plays (ScreenCaptureKit, macOS 13+).
     case system
-    /// An input device (nil uid = the system's default input). channel 0 = all channels mixed,
-    /// n = channel n only.
     case input(uid: String?, channel: Int)
-    /// Only one open app's sound (Input > Add App), by bundle id: the same ScreenCaptureKit
-    /// capture as `.system` with its filter narrowed to that app (macOS 13+).
     case app(bundleID: String)
 
-    static var systemAvailable: Bool {
-        if #available(macOS 13.0, *) { return true }
-        return false
-    }
+    static var systemAvailable: Bool { MacAudio.current != nil }
 
     static var defaultSource: LiveSource { systemAvailable ? .system : .input(uid: nil, channel: 0) }
 
@@ -236,19 +227,12 @@ enum LiveSource: Equatable {
     }
 }
 
-/// What Listen opens for the saved source: the source itself, or a refusal when it is not there (an
-/// input device unplugged or renamed, a chosen app not open). Rigid bring-up (J 2026-12-06): a missing
-/// source is never swapped for another one (the 2026-11-05 fallback to Mac audio is gone); Listen stays
-/// dark with the error, and the saved choice is left alone so it works again once the source is back.
 enum LiveSourcePlan: Equatable {
     case use(LiveSource)
-    /// The saved source is not there: Listen does not start; `text` is the LCD's error.
     case missing(String)
 
-    /// The same sentence InputCapture gives for the same condition (the device vanished between plan and open).
     static let inputMissingText = InputCapture.notConnectedText
     static let appMissingText = "THAT APP IS NOT OPEN · OPEN IT AND START LISTENING AGAIN"
-    /// The chosen app quit mid-listen (SystemAudioCapture's drop); an input's is InputCapture.lostText.
     static let appLostText = "THAT APP QUIT · OPEN IT AND START LISTENING AGAIN"
 
     /// Pure: `connectedUIDs` = the input devices Core Audio lists right now, `runningAppIDs` = the
@@ -269,6 +253,8 @@ enum LiveSourcePlan: Equatable {
 }
 
 final class LiveSettings: ObservableObject {
+    static let shared = LiveSettings()
+
     static let sourceKey = "liveSource"
     static let gapKey = "liveGapSeconds"
     static let songNamesKey = "liveSongNamesFromPlayers"
@@ -278,7 +264,6 @@ final class LiveSettings: ObservableObject {
     let systemAvailable: Bool
 
     @Published var source: LiveSource { didSet { defaults.set(source.stored, forKey: LiveSettings.sourceKey) } }
-    /// Seconds of silence that mean a new song: everything heard is dropped and it starts over.
     @Published var gap: Double { didSet { defaults.set(gap, forKey: LiveSettings.gapKey) } }
     @Published var songNames: Bool {
         didSet {
@@ -292,14 +277,13 @@ final class LiveSettings: ObservableObject {
         self.systemAvailable = systemAvailable
         var s = LiveSource.from(stored: defaults.string(forKey: LiveSettings.sourceKey))
             ?? (systemAvailable ? .system : .input(uid: nil, channel: 0))
-        if !systemAvailable {   // macOS 12: no ScreenCaptureKit audio, so no Mac audio and no app
+        if !systemAvailable {
             switch s {
             case .system, .app: s = .input(uid: nil, channel: 0)
             case .input: break
             }
         }
         source = s
-        // One rule for the gap: the picker's values. Anything else saved is refused, not clamped.
         let g = defaults.object(forKey: LiveSettings.gapKey) as? Double
         if let g, !LiveSettings.gaps.contains(g) {
             AppLog.log("listen: saved gap \(g.formatted()) s is not one of \(LiveSettings.gaps.map { $0.formatted() }) s; using \(LiveSettings.defaultGap.formatted()) s")
@@ -453,14 +437,9 @@ final class LiveController: ObservableObject {
 
     static func realCapture(_ s: LiveSource) -> AudioCapture? {
         switch s {
-        case .system:
-            if #available(macOS 13.0, *) { return SystemAudioCapture() }
-            return nil
-        case .input(let uid, let ch):
-            return InputCapture(deviceUID: uid, channel: ch)
-        case .app(let id):
-            if #available(macOS 13.0, *) { return SystemAudioCapture(appBundleID: id) }
-            return nil
+        case .system: return MacAudio.current?.capture(app: nil)
+        case .input(let uid, let ch): return InputCapture(deviceUID: uid, channel: ch)
+        case .app(let id): return MacAudio.current?.capture(app: id)
         }
     }
 

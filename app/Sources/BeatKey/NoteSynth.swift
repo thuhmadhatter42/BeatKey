@@ -1,12 +1,6 @@
 import AVFoundation
 import AudioToolbox
 
-/// Beat Key's one sound: the macOS General MIDI piano (the system's own DLS bank, no bundled
-/// samples) through AVAudioUnitSampler. Play to find the key sounds single notes, the chord
-/// strip whole chords. Output only, on its own AVAudioEngine: Listen's capture is a separate
-/// engine (inputs) or ScreenCaptureKit with excludesCurrentProcessAudio (System Audio), so these
-/// notes never reach the analyzer. The engine starts on the first note and stops after a few
-/// idle seconds. Main thread only.
 final class NoteSynth {
     static let shared = NoteSynth()
 

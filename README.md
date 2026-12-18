@@ -50,13 +50,15 @@ Everything is under the menus or in Settings (Beat Key > Settings, ⌘,). The gl
 - **One source, no silent switching.** If the one app you picked for Listen is not open or quits, Listen says so (THAT APP IS NOT OPEN / THAT APP QUIT) and stops; it never moves to Mac audio or another source by itself (the 2026-11-05 fallback to Mac audio is gone, `Live/LiveSession.swift`).
 - **Hold** (0.1.88). HOLD keeps the key and BPM on show through silence, the next song and Stop; click it again to follow the music. With nothing playing, a key set on the key wheel stays set.
 - **Chord drag** (0.1.88). Dragging a chord drags the chord (a `.mid`); the window moves by its top bar.
+- **How Listen hears.** `Live/MacAudio.swift` picks the capture once, by macOS version: `TapCapture` (Core Audio process tap, 14.2 or newer) or `SystemAudioCapture` (ScreenCaptureKit, 13 to 14.1); inputs use `InputCapture`. Capture → `LiveController` → `CoreLive` (the analyzer) → `LiveSession` → the LCD. The tap itself: `TapRig` opens and closes it in order and keeps the books (`TapLedger`), `CoreAudioTaps` is the only file that calls the tap API.
 - **Silent Listen.** When the source goes quiet for the gap (Settings, 3 s by default: under -50 dB, or nothing arriving) the reading starts over and the LCD says NO SOUND · CHECK SOURCE until sound returns.
 
-Permissions macOS may ask for, each only when you use the feature:
+Permissions, all optional. First launch shows one list (`Permissions/PermissionGuideWindow.swift`): each row says what it unlocks and has its own ALLOW and SKIP; nothing pops up until ALLOW, and an answered row is not shown at launch again. A skipped one is asked when its feature is used. Beat Key never asks to send notifications.
 
 - **Microphone**: listening to a microphone or audio interface.
-- **Screen & System Audio Recording**: listening to everything the Mac plays. Beat Key takes only the sound; it doesn't capture or keep your screen.
+- **System Audio Recording** (macOS 14.2 or newer): listening to what the Mac plays, or to one app. It is sound only; Beat Key doesn't ask for your screen. On macOS 13 to 14.1 the permission is **Screen Recording**, because those versions offer no sound-only way.
 - **Accessibility**: Send to DAW for Pro Tools, Logic Pro and Studio One (Beat Key fills in their tempo and key controls). Without it, Beat Key asks once and sends nothing.
+- **Song names** (Spotify, browser tabs; Automation): off unless allowed. macOS asks once per player.
 
 The sections below are for the command-line version.
 

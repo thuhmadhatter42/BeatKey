@@ -16,9 +16,8 @@ struct BeatKeyApp: App {
     @StateObject private var rename = RenameSettings()
     @StateObject private var spelling = SpellingSettings.shared
     @StateObject private var help = HelpSettings.shared
-    /// The clipboard link and the source name, shared by the window and the popover.
     @StateObject private var extras = PocketExtras()
-    @StateObject private var live = LiveController(settings: LiveSettings(),
+    @StateObject private var live = LiveController(settings: LiveSettings.shared,
                                                    launch: CoreLive.launcher())
 
     init() {
@@ -283,17 +282,14 @@ struct BeatKeyApp: App {
         let l = live
         PlayToFind.shared.install(shown: { PocketState.shown(e.state, live: l.state, page: m.pager) },
                                   sendAutoTune: windowActions.sendAutoTune)
-        // Tell Artemis (and answer its "what is the key now?") what the app shows: Broadcast.swift.
         Broadcast.shared.install(engine: engine, model: model, live: live)
-        // SEND BPM from the plug-in: the app sends the tempo for it (PluginSendListener.swift).
         PluginSendListener.shared.install()
-        // DOWNLOAD from the plug-in: the app downloads, names, and imports into Pro Tools (PluginDownloadListener.swift).
         PluginDownloadListener.shared.install()
         PluginChordListener.shared.install()
         PluginRenderListener.shared.install()
         updater.checkInBackgroundAtLaunch()
         Runtime.appDefault().launchMaintenance()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { PermissionGuide.shared.resumeAfterRelaunch() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { PermissionGuide.shared.atLaunch() }
     }
 }
 

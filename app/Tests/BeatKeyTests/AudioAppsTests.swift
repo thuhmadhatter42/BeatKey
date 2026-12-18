@@ -43,24 +43,36 @@ final class AudioAppsTests: XCTestCase {
                     app("Brave", "com.brave.Browser", pid: 200),
                     app("Safari", "com.apple.Safari", pid: 300),
                     app("Mail", "com.apple.mail", pid: 400)]
-        let procs = [AudioProcess(pid: 100, bundleID: "com.spotify.client"),      // the app itself
-                     AudioProcess(pid: 250, bundleID: "com.brave.Browser.helper"), // a helper by name
-                     AudioProcess(pid: 350, bundleID: "com.apple.WebKit.GPU")]    // a helper by parent
+        let procs = [AudioProcess(object: 100, pid: 100, bundleID: "com.spotify.client", isPlaying: true),      // the app itself
+                     AudioProcess(object: 250, pid: 250, bundleID: "com.brave.Browser.helper", isPlaying: true), // a helper by name
+                     AudioProcess(object: 350, pid: 350, bundleID: "com.apple.WebKit.GPU", isPlaying: true)]    // a helper by parent
         let parents: [Int32: Int32] = [350: 340, 340: 300]
-        let out = AudioApps.playingIDs(outputProcesses: procs, apps: apps, parentOf: { parents[$0] })
+        let out = AudioApps.playingIDs(processes: procs, apps: apps, parentOf: { parents[$0] })
         XCTAssertEqual(out, ["com.spotify.client", "com.brave.Browser", "com.apple.Safari"])
+    }
+
+    func testAnAppsAudioProcessesAreItsOwnItsHelpersAndItsChildrenPlayingOrNot() {
+        let apps = [app("Pro Tools", "com.avid.ProTools", pid: 100), app("Brave", "com.brave.Browser", pid: 200)]
+        let procs = [AudioProcess(object: 13, pid: 100, bundleID: "com.avid.ProTools", isPlaying: false),
+                     AudioProcess(object: 12, pid: 101, bundleID: nil, isPlaying: true),
+                     AudioProcess(object: 11, pid: 250, bundleID: "com.brave.Browser.helper", isPlaying: true),
+                     AudioProcess(object: 10, pid: 900, bundleID: "com.avid.ProTools", isPlaying: true),
+                     AudioProcess(object: 9, pid: 901, bundleID: nil, isPlaying: true)]
+        let out = AudioApps.objects(of: "com.avid.ProTools", processes: procs, apps: apps, parentOf: { $0 == 101 ? 100 : nil })
+        XCTAssertEqual(out, [10, 12, 13])
+        XCTAssertEqual(AudioApps.playingIDs(processes: [procs[0]], apps: apps, parentOf: { _ in nil }), [], "open but silent")
     }
 
     func testBundlePrefixNeedsADotBoundary() {
         let apps = [app("Music", "com.apple.Music", pid: 1)]
-        let out = AudioApps.playingIDs(outputProcesses: [AudioProcess(pid: 9, bundleID: "com.apple.MusicBox")],
+        let out = AudioApps.playingIDs(processes: [AudioProcess(object: 9, pid: 9, bundleID: "com.apple.MusicBox", isPlaying: true)],
                                        apps: apps, parentOf: { _ in nil })
         XCTAssertEqual(out, [])
     }
 
     func testAncestorWalkIsBounded() {
         // a parent loop must not hang
-        let out = AudioApps.playingIDs(outputProcesses: [AudioProcess(pid: 5, bundleID: nil)],
+        let out = AudioApps.playingIDs(processes: [AudioProcess(object: 5, pid: 5, bundleID: nil, isPlaying: true)],
                                        apps: [app("A", pid: 1)], parentOf: { $0 == 5 ? 6 : 5 })
         XCTAssertEqual(out, [])
     }
@@ -72,7 +84,7 @@ final class AudioAppsTests: XCTestCase {
         AppLog.sink = { lines.append($0) }
         defer { AppLog.sink = nil }
         let apps = [app("Mail", pid: 1), app("Spotify", pid: 2)]
-        let l = AudioApps.listing(apps: apps, outputProcesses: [AudioProcess(pid: 2, bundleID: "com.test.spotify")],
+        let l = AudioApps.listing(apps: apps, processes: [AudioProcess(object: 2, pid: 2, bundleID: "com.test.spotify", isPlaying: true)],
                                   parentOf: { _ in nil })
         XCTAssertEqual(l.apps.map(\.name), ["Spotify", "Mail"])
         XCTAssertEqual(l.playingCount, 1)
@@ -85,8 +97,8 @@ final class AudioAppsTests: XCTestCase {
         defer { AppLog.sink = nil }
         AudioApps.resetUnavailableLogForTests()
         let apps = [app("Mail"), app("Arc")]
-        let a = AudioApps.listing(apps: apps, outputProcesses: nil, parentOf: { _ in nil })
-        let b = AudioApps.listing(apps: apps, outputProcesses: nil, parentOf: { _ in nil })
+        let a = AudioApps.listing(apps: apps, processes: nil, parentOf: { _ in nil })
+        let b = AudioApps.listing(apps: apps, processes: nil, parentOf: { _ in nil })
         XCTAssertEqual(a.apps.map(\.name), ["Arc", "Mail"])
         XCTAssertEqual(b.playingCount, 0)
         XCTAssertEqual(lines.filter { $0.contains("playing-now is not available") }.count, 1, "\(lines)")

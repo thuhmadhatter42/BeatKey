@@ -9,20 +9,12 @@ struct InputDevice: Identifiable, Equatable {
     let name: String
     let channels: Int
 
-    /// Every device with at least one input channel.
     static func all() -> [InputDevice] {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
-                                              mScope: kAudioObjectPropertyScopeGlobal,
-                                              mElement: kAudioObjectPropertyElementMain)
-        var size: UInt32 = 0
-        let sys = AudioObjectID(kAudioObjectSystemObject)
-        guard AudioObjectGetPropertyDataSize(sys, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
-        guard AudioObjectGetPropertyData(sys, &addr, 0, nil, &size, &ids) == noErr else { return [] }
+        guard let ids = try? HAL.objects(HAL.system, kAudioHardwarePropertyDevices) else { return [] }
         return ids.compactMap { id in
             let ch = inputChannels(id)
-            guard ch > 0, let uid = string(id, kAudioDevicePropertyDeviceUID) else { return nil }
-            return InputDevice(id: id, uid: uid, name: string(id, kAudioObjectPropertyName) ?? uid, channels: ch)
+            guard ch > 0, let uid = try? HAL.string(id, kAudioDevicePropertyDeviceUID) else { return nil }
+            return InputDevice(id: id, uid: uid, name: (try? HAL.string(id, kAudioObjectPropertyName)) ?? uid, channels: ch)
         }
     }
 
@@ -39,45 +31,6 @@ struct InputDevice: Identifiable, Equatable {
         guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, raw) == noErr else { return 0 }
         let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
         return list.reduce(0) { $0 + Int($1.mNumberChannels) }
-    }
-
-    private static func string(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
-        var addr = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
-                                              mElement: kAudioObjectPropertyElementMain)
-        var value: Unmanaged<CFString>?
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &value) == noErr, let v = value else { return nil }
-        return v.takeRetainedValue() as String
-    }
-}
-
-/// Mono mixing and resampling to the analyzer's 44.1 kHz.
-enum PCM {
-    /// Channel `channel` (1-based) of a deinterleaved buffer, or all channels averaged (0, or a
-    /// channel the device doesn't have).
-    static func mono(_ channels: [UnsafeBufferPointer<Float>], channel: Int) -> [Float] {
-        guard let first = channels.first else { return [] }
-        if channel >= 1 && channel <= channels.count { return Array(channels[channel - 1]) }
-        if channels.count == 1 { return Array(first) }
-        let n = channels.map(\.count).min() ?? 0
-        var out = [Float](repeating: 0, count: n)
-        let scale = 1 / Float(channels.count)
-        for c in channels { for i in 0..<n { out[i] += c[i] * scale } }
-        return out
-    }
-
-    static func mono(_ buffer: AVAudioPCMBuffer, channel: Int) -> [Float] {
-        guard let data = buffer.floatChannelData else { return [] }
-        let frames = Int(buffer.frameLength)
-        let fmt = buffer.format
-        if fmt.isInterleaved {
-            let ch = Int(fmt.channelCount)
-            let all = UnsafeBufferPointer(start: data[0], count: frames * ch)
-            if channel >= 1 && channel <= ch { return stride(from: channel - 1, to: all.count, by: ch).map { all[$0] } }
-            return (0..<frames).map { f in (0..<ch).reduce(Float(0)) { $0 + all[f * ch + $1] } / Float(ch) }
-        }
-        let chans = (0..<Int(fmt.channelCount)).map { UnsafeBufferPointer(start: data[$0], count: frames) }
-        return mono(chans, channel: channel)
     }
 }
 
