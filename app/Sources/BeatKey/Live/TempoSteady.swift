@@ -2,8 +2,7 @@ import Foundation
 
 struct TempoSteady {
     static let window = 4
-    static let enterBand = 0.25
-    static let leaveBand = 0.4
+    static let band = 0.05
 
     private var recent: [Double] = []
     private(set) var whole: Double?
@@ -21,11 +20,15 @@ struct TempoSteady {
         }
         recent.append(v)
         if recent.count > TempoSteady.window { recent.removeFirst(recent.count - TempoSteady.window) }
-        if let w = whole, abs(v - w) > TempoSteady.leaveBand { whole = nil }
-        if whole == nil, recent.count == TempoSteady.window {
-            let n = (recent.reduce(0, +) / Double(recent.count)).rounded()
-            if recent.allSatisfy({ abs($0 - n) <= TempoSteady.enterBand }) { whole = n }
-        }
+        whole = TempoSteady.crossing(recent)
         return whole
+    }
+
+    static func crossing(_ readings: [Double]) -> Double? {
+        guard readings.count == window else { return nil }
+        let n = (readings.reduce(0, +) / Double(readings.count)).rounded()
+        let near = readings.allSatisfy { abs($0 - n) <= band + 1e-9 }
+        let above = readings.contains { $0 > n }, below = readings.contains { $0 < n }
+        return near && above && below ? n : nil
     }
 }
