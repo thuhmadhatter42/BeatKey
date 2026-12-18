@@ -91,6 +91,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
     private var item: NSStatusItem?
     private var bag = Set<AnyCancellable>()
     private(set) var readout = MenuBarReadout.idle
+    private var palette = Palette(accent: AccentSettings.shared.effective, highContrast: false)
     private let menu = NSMenu()
     private let detailRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let popover = NSPopover()
@@ -143,6 +144,12 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
                 _ = readings; self?.show(r, palette: palette)
             }
             .store(in: &bag)
+        UpdateReminder.shared.$pending.removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                self.show(self.readout, palette: self.palette)
+            }
+            .store(in: &bag)
 
         var actions = PocketActions.wired(surface: "pocket", engine: engine, model: model, live: live, tuning: tuning,
                                           recents: recents, extras: extras, toggleListening: toggleListening,
@@ -166,6 +173,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
 
     /// Draws `r`, its key in `palette` (the display colour in use, from AccentSettings).
     func show(_ r: MenuBarReadout, palette: Palette) {
+        self.palette = palette
         if r.manual != readout.manual { AppLog.log(StatusItemController.manualSwitchLine(r)) }
         readout = r
         guard let button = item?.button else { return }
@@ -176,12 +184,18 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
         button.alignment = .center
         let quiet = r.dim || r.text == nil
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
-        button.attributedTitle = NSAttributedString(string: r.text.map { $0 + " " } ?? "", attributes: [
+        let title = NSMutableAttributedString()
+        if UpdateReminder.shared.pending != nil {
+            title.append(NSAttributedString(string: "● ", attributes: [.font: font, .foregroundColor: NSColor.systemOrange]))
+        }
+        title.append(NSAttributedString(string: r.text.map { $0 + " " } ?? "", attributes: [
             .font: font,
             .foregroundColor: quiet ? NSColor.secondaryLabelColor : NSColor.labelColor,
-        ])
-        button.setAccessibilityLabel(r.accessibilityLabel)
-        button.toolTip = r.detail
+        ]))
+        button.attributedTitle = title
+        let note = UpdateReminder.shared.pending.map { "Update ready: \(Brand.name) \($0). " } ?? ""
+        button.setAccessibilityLabel(note + r.accessibilityLabel)
+        button.toolTip = note + r.detail
         if let f = button.window?.frame, f != lastItemFrame {
             AppLog.log("menu-bar item frame \(NSStringFromRect(f)) showing \(r.text ?? "-")")
             lastItemFrame = f
@@ -204,7 +218,9 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
         let e = NSApp.currentEvent
-        if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true { showMenu() } else { togglePopover() }
+        if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true { showMenu() }
+        else if UpdateReminder.shared.pending != nil { UpdateReminder.shared.open() }
+        else { togglePopover() }
     }
 
     private func showMenu() {
@@ -235,6 +251,11 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
         detailRow.title = readout.detail
         detailRow.isEnabled = false
         menu.addItem(detailRow)
+        if let v = UpdateReminder.shared.pending {
+            let update = NSMenuItem(title: "\(Brand.name) \(v) is ready…", action: #selector(showUpdate), keyEquivalent: "")
+            update.target = self
+            menu.addItem(update)
+        }
         menu.addItem(.separator())
         let active = live?.state.isActive ?? false
         let source = live?.settings.sourceName(devices: InputDevice.all()) ?? ""
@@ -273,6 +294,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
         Intake.analyzeAFile()
     }
 
+    @objc private func showUpdate() { UpdateReminder.shared.open() }
     @objc private func showWindow() { StatusItemController.bringWindowForward() }
     @objc private func quit() {
         AppLog.log("pocket: menu-bar menu: quit")

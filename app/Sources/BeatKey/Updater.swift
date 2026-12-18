@@ -6,12 +6,14 @@ import SwiftUI
 final class AppUpdater: ObservableObject {
     @Published private(set) var canCheck = false
     private let controller: SPUStandardUpdaterController?
-    private let log = UpdaterLog()
+    private let log: UpdaterLog
 
     init(bundle: Bundle = .main) {
+        log = UpdaterLog()
         guard AppUpdater.isUpdatable(bundle: bundle) else { controller = nil; return }
         let c = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: log, userDriverDelegate: log)
         controller = c
+        log.reminder.show = { c.updater.checkForUpdates() }
         c.updater.publisher(for: \.canCheckForUpdates).receive(on: DispatchQueue.main).assign(to: &$canCheck)
     }
 
@@ -54,10 +56,28 @@ final class AppUpdater: ObservableObject {
 }
 
 final class UpdaterLog: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
-    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        guard handleShowingUpdate, !state.userInitiated else { return }
-        NSApp.activate(ignoringOtherApps: true)
+    let reminder: UpdateReminder
+    private let appIsActive: () -> Bool
+
+    init(reminder: UpdateReminder = .shared, appIsActive: @escaping () -> Bool = { NSApp.isActive }) {
+        self.reminder = reminder
+        self.appIsActive = appIsActive
     }
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
+        false
+    }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        guard !handleShowingUpdate else { return }
+        if appIsActive() { reminder.open() } else { reminder.remind(version: update.displayVersionString) }
+    }
+
+    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) { reminder.clear() }
+
+    func standardUserDriverWillFinishUpdateSession() { reminder.clear() }
 
     private static func describe(_ e: Error) -> String {
         let n = e as NSError
