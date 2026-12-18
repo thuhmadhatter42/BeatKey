@@ -21,10 +21,8 @@ struct FaceHeader: View {
         }
         .padding(.horizontal, Theme.S.l)
         .frame(height: FaceHeader.railHeight)
-        .background(Theme.vertical([(Theme.hex(0x303033), 0), (Theme.hex(0x232325), 1)]).clipShape(shape))
-        .innerShadow(shape, Color.white.opacity(0.11), blur: 0, y: 1)
-        .ring(radius: Theme.R.well, spread: 1, Color.black.opacity(0.6))
-        .dropShadow(radius: Theme.R.well, Color.black.opacity(0.4), blur: 4, y: 2)
+        .background(shape.fill(Plate.surface.color))
+        .ring(radius: Theme.R.well, spread: 1, Plate.hairline.color)
     }
 
     private var line: some View {
@@ -77,14 +75,13 @@ struct FaceNav: View {
         let shape = RoundedRectangle(cornerRadius: Theme.R.key, style: .continuous)
         HStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                if i > 0 { Rectangle().fill(Theme.hex(0x2b2b2d)).frame(width: 1) }
+                if i > 0 { Rectangle().fill(Plate.hairline.color).frame(width: 1) }
                 FaceNavButton(item: it)
             }
         }
         .frame(height: FaceNav.height)
-        .background(shape.fill(Theme.hex(0x101011)))
-        .ring(radius: Theme.R.key, spread: 1, Theme.black)
-        .background(shape.fill(Color.white.opacity(0.06)).offset(y: 1).padding(-1))
+        .background(shape.fill(Plate.surface.color))
+        .ring(radius: Theme.R.key, spread: 1, Plate.hairline.color)
     }
 }
 

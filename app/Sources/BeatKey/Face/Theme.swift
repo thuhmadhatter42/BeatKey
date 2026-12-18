@@ -1,31 +1,22 @@
 import AppKit
 import SwiftUI
 
-/// The design tokens, as used by beatkey-v1-mockup.html.
-/// CSS sizes are in points; `em` letter-spacing becomes tracking = em * font size.
 enum Theme {
-    // The display colour ("amber") and High Contrast are not here: they come through the
-    // environment as a `Palette` (below), so the views that use them redraw when they change.
     static let green = rgb(61, 220, 122)
-    static let greenText = rgb(89, 225, 141)           // #59e18d
+    static let greenText = rgb(89, 225, 141)
     static let red = rgb(226, 55, 44)
-    static let redText = rgb(255, 106, 92)             // #ff6a5c
-    /// The small red line under a FAILED readout (the hint, Doctor's line): one opacity everywhere.
+    static let redText = rgb(255, 106, 92)
     static func redHint(highContrast: Bool) -> Color { rgb(255, 106, 92, highContrast ? 1 : 0.75) }
     static let textHi = rgb(238, 238, 242, 0.9)
     static let textLo = rgb(235, 235, 240, 0.5)
     static let textFaint = rgb(235, 235, 240, 0.28)
     static let panelDeep = hex(0x050505)
-    static let capTop = hex(0x3b3a38)
-    static let capMid = hex(0x2a2928)
-    static let capLow = hex(0x201f1e)
     static let stopCap: (top: Color, mid: Color, bottom: Color, legend: Color) =
         (rgb(240, 84, 70), red, rgb(166, 30, 24), rgb(255, 245, 242))
-    static let facePlate = PlateGrey.color
-    static let black = hex(0x000000)                   // rings and shadows only, never a surface
+    static let black = hex(0x000000)
 
-        static let desk = RadialGradient(
-        gradient: Gradient(stops: [.init(color: PlateGrey.color, location: 0),
+    static let desk = RadialGradient(
+        gradient: Gradient(stops: [.init(color: Plate.backdrop.color, location: 0),
                                    .init(color: hex(0x08080a), location: 0.65),
                                    .init(color: hex(0x030304), location: 1)]),
         center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420)
@@ -272,8 +263,6 @@ struct Palette: Equatable {
     /// the display colour by the same tint; High Contrast pure white, no glow.
     var manualWhite: Color { capWhite }
 }
-
-// CapWhite (the one owner of "white") lives in BeatKeyShared/Look.swift: one copy with the plug-in's face.
 
 private struct PaletteKey: EnvironmentKey { static let defaultValue = Palette() }
 

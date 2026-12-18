@@ -285,8 +285,8 @@ struct RenameAskView: View {
         }
         .padding(14)
         .frame(width: 240, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.12)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.15)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Plate.raised.color))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Plate.hairline.color))
         .environment(\.colorScheme, .dark)
     }
 }

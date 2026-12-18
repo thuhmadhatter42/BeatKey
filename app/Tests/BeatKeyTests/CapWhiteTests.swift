@@ -43,16 +43,42 @@ final class CapWhiteTests: XCTestCase {
     }
 
     func testDarkCapLegendReadsOnTheCapInEveryAccent() {
-        let capTop = Accent(0x3b, 0x3a, 0x38)
         for a in [Accent.amber, Accent(255, 60, 60), Accent(80, 170, 255), Accent(40, 220, 90), Accent(200, 80, 255), Accent(0, 0, 255), Accent(255, 0, 0)] {
             let c = CapWhite.legend(accent: a, highContrast: false)
-            let r = Accent(c.0, c.1, c.2).contrast(with: capTop)
-            print("LEGEND-CONTRAST \(a.described) \(String(format: "%.2f", r))")
-            XCTAssertGreaterThanOrEqual(r, 4.5, "\(a.described)")
+            for cap in [Plate.raised, Plate.surface] {
+                let r = Accent(c.0, c.1, c.2).contrast(with: cap)
+                print("LEGEND-CONTRAST \(a.described) on \(cap.described) \(String(format: "%.2f", r))")
+                XCTAssertGreaterThanOrEqual(r, 4.5, "\(a.described)")
+            }
             let h = CapWhite.legend(accent: a, highContrast: false, hover: true)
             XCTAssertGreaterThan(Accent(h.0, h.1, h.2).luminance, Accent(c.0, c.1, c.2).luminance)
             let w = CapWhite.legend(accent: a, highContrast: true)
             XCTAssertEqual([w.0, w.1, w.2], [255, 255, 255])
+        }
+    }
+
+    func testThePlateIsTwoCloseTonesDarkerThanTheDashboard() {
+        let dashBackdrop = Accent(0x0e, 0x0f, 0x11), dashPanel = Accent(0x16, 0x18, 0x1b)
+        XCTAssertLessThan(Plate.backdrop.luminance, dashBackdrop.luminance)
+        XCTAssertLessThan(Plate.surface.luminance, dashPanel.luminance)
+        XCTAssertLessThan(Plate.backdrop.luminance, Plate.surface.luminance)
+        XCTAssertLessThan(Plate.surface.luminance, Plate.raised.luminance)
+        XCTAssertLessThan(Plate.raised.luminance, Plate.hairline.luminance)
+        XCTAssertLessThan(Plate.surface.contrast(with: Plate.backdrop), 1.15, "close, not a light grey")
+        XCTAssertLessThan(Plate.hairline.contrast(with: Plate.backdrop), 1.4)
+        for g in [Plate.backdrop, Plate.surface, Plate.raised, Plate.hairline] {
+            XCTAssertLessThan(max(g.r, g.g, g.b), 0x30, "\(g.described) is a dark tone")
+        }
+    }
+
+    func testTextOnThePlateReads() {
+        let wordmark = Accent(0xcd, 0xcd, 0xcf), ready = Accent(89, 225, 141)
+        for bg in [Plate.backdrop, Plate.surface, Plate.raised] {
+            for (name, ink) in [("wordmark", wordmark), ("help ?", Plate.dim), ("READY", ready)] {
+                let r = ink.contrast(with: bg)
+                print("TEXT-CONTRAST \(name) on \(bg.described) \(String(format: "%.2f", r))")
+                XCTAssertGreaterThanOrEqual(r, 4.5, "\(name) on \(bg.described)")
+            }
         }
     }
 

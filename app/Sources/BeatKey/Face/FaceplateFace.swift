@@ -70,13 +70,12 @@ struct FaceplateFace: View {
         .background(plate)
         .environment(\.helpMode, state.help)
         .helpTipLayer()
-        .background(Theme.hex(0x39393c).edgesIgnoringSafeArea(.all))
+        .background(Plate.backdrop.color.edgesIgnoringSafeArea(.all))
     }
 
     private var plate: some View {
-        Theme.facePlate
-            .overlay(Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1), alignment: .top)
-            .overlay(Rectangle().fill(Theme.black).frame(height: 1).offset(y: -1), alignment: .top)
+        Plate.backdrop.color
+            .overlay(Rectangle().fill(Plate.hairline.color).frame(height: 1), alignment: .top)
     }
 
     @ViewBuilder private var rail: some View {
@@ -166,8 +165,7 @@ struct FaceplateFace: View {
         if let s = state.status {
             StatusLine(status: s)
         } else {
-            Rectangle().fill(Theme.black).frame(height: 1)
-                .overlay(Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).offset(y: 1))
+            Rectangle().fill(Plate.hairline.color).frame(height: 1)
         }
     }
 
@@ -236,9 +234,8 @@ struct SideTab: View {
     var body: some View {
         Button(action: action) {
             Trapezoid()
-                .fill(LinearGradient(gradient: Gradient(colors: hover ? [Theme.hex(0x5a5853), Theme.hex(0x5a5853)]
-                                                                      : [Theme.hex(0x4a4946), Theme.hex(0x343331)]),
-                                     startPoint: .leading, endPoint: .trailing))
+                .fill(hover ? Plate.raised.color : Plate.surface.color)
+                .overlay(Trapezoid().stroke(Plate.hairline.color, lineWidth: 1))
                 .overlay(Image(systemName: open ? "chevron.left" : "chevron.right")
                     .font(.system(size: 9, weight: .bold)).foregroundColor(palette.a1))
                 .frame(width: SideTab.size.width, height: SideTab.size.height)

@@ -228,9 +228,9 @@ private struct CapBody<Label: View>: View {
             .padding(.horizontal, style.padding)
             .frame(height: style.height)
             .background(fill.clipShape(shape))
-            .innerShadow(shape, pressed ? Color.black.opacity(0.6) : Color.white.opacity(style.lit ? 0.4 : 0.14),
+            .innerShadow(shape, pressed ? Color.black.opacity(0.6) : Color.white.opacity(style.lit || style.stop ? 0.4 : 0.05),
                          blur: pressed ? 4 : 0, y: pressed ? 2 : 1)
-            .ring(radius: r, spread: SSLCapStyle.ring, Theme.black)
+            .ring(radius: r, spread: SSLCapStyle.ring, Plate.hairline.color)
             .background(shape.fill(Color.black.opacity(0.5)).padding(-SSLCapStyle.ring).offset(y: 2).blur(radius: 1.5))
             .background(shape.fill(Theme.black).paletteGlow(radius: 5, opacity: 0.3, palette, active: style.lit))
             .contentShape(shape)
@@ -257,7 +257,7 @@ private struct CapBody<Label: View>: View {
             return pressed ? Theme.vertical([(c.bottom.color, 0), (c.mid.color, 1)])
                            : Theme.vertical([(c.top.color, 0), (c.mid.color, 0.4), (c.bottom.color, 1)])
         }
-        return pressed ? Theme.vertical([(Theme.capLow, 0), (Theme.capMid, 1)])
-                       : Theme.vertical([(Theme.capTop, 0), (Theme.capMid, 0.45), (Theme.capLow, 1)])
+        return pressed ? Theme.vertical([(Plate.backdrop.color, 0), (Plate.surface.color, 1)])
+                       : Theme.vertical([(Plate.raised.color, 0), (Plate.surface.color, 1)])
     }
 }

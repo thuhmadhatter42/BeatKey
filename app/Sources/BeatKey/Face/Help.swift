@@ -632,10 +632,10 @@ struct HelpChip: View {
     var body: some View {
         Button(action: action) {
             Text("?").font(Theme.T.label)
-                .foregroundColor(on ? palette.ink : hover ? palette.a1 : Theme.hex(0x9a9a9d))
+                .foregroundColor(on ? palette.ink : hover ? palette.a1 : Plate.dim.color)
                 .frame(width: HelpChip.side, height: HelpChip.side)
-                .background(Circle().fill(on ? palette.a1 : Color.clear))
-                .overlay(Circle().strokeBorder(on || hover ? palette.a1 : Theme.hex(0x55555a), lineWidth: 1))
+                .background(Circle().fill(on ? palette.a1 : Plate.raised.color))
+                .overlay(Circle().strokeBorder(on || hover ? palette.a1 : Plate.hairline.color, lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(PlainButtonStyle())

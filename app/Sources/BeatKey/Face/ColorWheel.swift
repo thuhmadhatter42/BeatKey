@@ -82,8 +82,8 @@ struct ColorWheelPanel: View {
         }
         .padding(Theme.S.m)
         .frame(width: ColorWheelPanel.side + Theme.S.m * 2)
-        .background(shape.fill(Theme.hex(0x2b2b2d)).shadow(color: Color.black.opacity(0.7), radius: 10, y: 5))
-        .ring(radius: Theme.R.well, spread: 1, Theme.black)
+        .background(shape.fill(Plate.raised.color).shadow(color: Color.black.opacity(0.7), radius: 10, y: 5))
+        .ring(radius: Theme.R.well, spread: 1, Plate.hairline.color)
         .contentShape(shape)
         .accessibilityElement(children: .contain)
         .accessibility(label: Text("Display color"))

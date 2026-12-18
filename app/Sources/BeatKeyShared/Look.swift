@@ -1,17 +1,16 @@
 import AppKit
 import SwiftUI
 
-// The look's primitives, one copy for the app's faceplate and the plug-in's face: the display colour
-// (Accent), the one white of every white button (CapWhite) and the faceplate greys (PlateGrey). The app's
-// Theme / Palette / AccentSettings build on these; the plug-in's FaceLook does the same.
-
-/// An sRGB colour from 0...255 components (Theme.rgb in the app is the same maths).
 @inline(__always) func lookRGB(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color {
     Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: a)
 }
 
-public enum PlateGrey {
-    public static let color = lookRGB(0x0c, 0x0c, 0x0d)
+public enum Plate {
+    public static let backdrop = Accent(0x0a, 0x0b, 0x0d)
+    public static let surface = Accent(0x12, 0x14, 0x17)
+    public static let raised = Accent(0x18, 0x1a, 0x1e)
+    public static let hairline = Accent(0x22, 0x25, 0x2a)
+    public static let dim = Accent(0x8b, 0x8f, 0x96)
 }
 
 public struct Accent: Hashable {

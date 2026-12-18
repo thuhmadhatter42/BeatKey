@@ -120,7 +120,7 @@ struct SettingsView: View {
         }
         .padding(Theme.S.xl)
         .frame(width: 460)
-        .background(Theme.facePlate)
+        .background(Plate.backdrop.color)
         .environment(\.colorScheme, .dark)
         .tint(palette.a1)
         .environment(\.helpMode, help.isOn)
