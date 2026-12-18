@@ -17,39 +17,30 @@ enum PermissionKind: String, CaseIterable {
 
     static let needed = needed(for: MacAudio.current)
 
-    var title: String {
+    var page: PrivacyPageNames.Page {
         switch self {
-        case .audioCapture: return "System Audio Recording"
-        case .screen: return "Screen Recording"
-        case .microphone: return "Microphone"
-        case .accessibility: return "Accessibility"
-        case .songNames: return "Song names from Spotify & browsers"
+        case .audioCapture, .screen: return .screen
+        case .microphone: return .microphone
+        case .accessibility: return .accessibility
+        case .songNames: return .automation
         }
     }
 
-    var label: String {
-        switch self {
-        case .audioCapture: return "Mac audio · sound only"
-        case .screen: return "Mac audio · Screen Recording"
-        case .microphone: return "Microphone"
-        case .accessibility: return "Accessibility"
-        case .songNames: return "Song names · Spotify, browser tabs"
-        }
+    func title(_ names: PrivacyPageNames = .system) -> String { names.name(page) }
+
+    func subtitle(_ names: PrivacyPageNames = .system) -> String? {
+        self == .audioCapture ? names.name(.audioOnly) : nil
     }
+
+    var title: String { title() }
 
     var bullets: [String] {
         switch self {
-        case .audioCapture, .screen: return ["Listen to anything playing", "BPM + key from your Mac"]
+        case .audioCapture, .screen: return ["Listen to anything playing"]
         case .microphone: return ["Listen to an input / interface"]
         case .accessibility: return ["Paste chords into your DAW", "Send BPM + key to the DAW"]
-        case .songNames: return ["Names the song you're hearing"]
+        case .songNames: return ["Shows the song name from Spotify / browser tabs", "Optional"]
         }
-    }
-
-    var pane: String {
-        guard self == .audioCapture else { return title }
-        if #available(macOS 15.0, *) { return "Screen & System Audio Recording" }
-        return "Screen Recording"
     }
 
     var hasAllowDialog: Bool { self == .audioCapture || self == .microphone }
@@ -67,7 +58,7 @@ enum PermissionKind: String, CaseIterable {
 
     var instruction: String {
         switch self {
-        case .audioCapture: return "System Settings: turn on Beat Key under System Audio Recording Only."
+        case .audioCapture: return "System Settings: turn on Beat Key under \(subtitle() ?? title)."
         case .songNames: return "Beat Key › Settings › Song names."
         default: return "System Settings: turn on Beat Key."
         }

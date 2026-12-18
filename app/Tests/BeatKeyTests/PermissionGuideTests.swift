@@ -132,14 +132,15 @@ final class PermissionGuideTests: XCTestCase {
             XCTAssertFalse(k.bullets.isEmpty, k.rawValue)
             XCTAssertLessThanOrEqual(k.bullets.count, 3, k.rawValue)
             for b in k.bullets {
-                XCTAssertLessThanOrEqual(b.split(separator: " ").count, 7, b)
+                XCTAssertLessThanOrEqual(b.split(separator: " ").count, 9, b)
                 XCTAssertFalse(b.hasSuffix("."), b)
             }
         }
-        XCTAssertEqual(PermissionKind.audioCapture.bullets, ["Listen to anything playing", "BPM + key from your Mac"])
+        XCTAssertEqual(PermissionKind.audioCapture.bullets, ["Listen to anything playing"])
+        XCTAssertEqual(PermissionKind.screen.bullets, ["Listen to anything playing"])
         XCTAssertEqual(PermissionKind.microphone.bullets, ["Listen to an input / interface"])
         XCTAssertEqual(PermissionKind.accessibility.bullets, ["Paste chords into your DAW", "Send BPM + key to the DAW"])
-        XCTAssertEqual(PermissionKind.songNames.bullets, ["Names the song you're hearing"])
+        XCTAssertEqual(PermissionKind.songNames.bullets, ["Shows the song name from Spotify / browser tabs", "Optional"])
     }
 
     func testSongNamesStaysOffUnlessAllowed() {
@@ -324,20 +325,69 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(PermissionKind.screen.settingsURLs.last, PermissionKind.screen.legacyURL)
     }
 
-    func testTitlesAreTheNamesMacOSShows() {
-        XCTAssertEqual(PermissionKind.screen.title, "Screen Recording")
-        XCTAssertEqual(PermissionKind.screen.pane, "Screen Recording")
-        XCTAssertEqual(PermissionKind.audioCapture.title, "System Audio Recording")
-        if #available(macOS 15.0, *) {
-            XCTAssertEqual(PermissionKind.audioCapture.pane, "Screen & System Audio Recording")
-        } else {
-            XCTAssertEqual(PermissionKind.audioCapture.pane, "Screen Recording")
+    private static let macOS27_2 = [
+        "SCREEN_CAPTURE_HEADER": "Screen & System Audio Recording",
+        "AUDIO_CAPTURE_HEADER": "System Audio Recording Only",
+        "MICROPHONE": "Microphone",
+        "ACCESSIBILITY": "Device Control and Data Access",
+        "AUTOMATION": "Automation",
+    ]
+
+    private func os(_ major: Int, _ minor: Int) -> OperatingSystemVersion {
+        OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0)
+    }
+
+    func testRowTitlesAreThePrivacyPageNamesMacOSShows() {
+        let n = PrivacyPageNames(table: Self.macOS27_2, os: os(27, 2))
+        XCTAssertEqual(PermissionKind.accessibility.title(n), "Device Control and Data Access")
+        XCTAssertEqual(PermissionKind.audioCapture.title(n), "Screen & System Audio Recording")
+        XCTAssertEqual(PermissionKind.audioCapture.subtitle(n), "System Audio Recording Only")
+        XCTAssertEqual(PermissionKind.microphone.title(n), "Microphone")
+        XCTAssertEqual(PermissionKind.songNames.title(n), "Automation")
+        XCTAssertNil(PermissionKind.accessibility.subtitle(n))
+        XCTAssertNil(PermissionKind.screen.subtitle(n))
+    }
+
+    func testOlderMacsWithoutTheNameTableFallBackToTheirOwnNamesAndSaySo() {
+        var said: [String] = []
+        AppLog.sink = { said.append($0) }
+        defer { AppLog.sink = nil }
+        let sonoma = PrivacyPageNames(table: nil, os: os(14, 1))
+        XCTAssertEqual(PermissionKind.screen.title(sonoma), "Screen Recording")
+        XCTAssertEqual(PermissionKind.accessibility.title(sonoma), "Accessibility")
+        XCTAssertEqual(PermissionKind.accessibility.title(sonoma), "Accessibility")
+        XCTAssertEqual(PermissionKind.songNames.title(sonoma), "Automation")
+        XCTAssertEqual(PermissionKind.microphone.title(sonoma), "Microphone")
+        let tahoe = PrivacyPageNames(table: [:], os: os(15, 0))
+        XCTAssertEqual(PermissionKind.audioCapture.title(tahoe), "Screen & System Audio Recording")
+        XCTAssertEqual(PermissionKind.audioCapture.subtitle(tahoe), "System Audio Recording Only")
+        XCTAssertEqual(said.filter { $0.contains("gives no name for ACCESSIBILITY") }.count, 1, "\(said)")
+        XCTAssertTrue(said.contains { $0.contains("macOS 14.1 gives no name for ACCESSIBILITY (no ") && $0.hasSuffix("using \"Accessibility\"") }, "\(said)")
+        XCTAssertTrue(said.contains { $0.contains("macOS 15.0 gives no name for SCREEN_CAPTURE_HEADER (key missing)") }, "\(said)")
+    }
+
+    func testThisMacsTableGivesEveryRowItsName() throws {
+        let table = try XCTUnwrap(PrivacyPageNames.load(languages: ["en"]), "no \(PrivacyPageNames.tablePath)")
+        for p in PrivacyPageNames.Page.allCases {
+            XCTAssertFalse((table[p.rawValue] ?? "").isEmpty, p.rawValue)
         }
-        XCTAssertTrue(PermissionKind.audioCapture.instruction.hasSuffix("under System Audio Recording Only."))
-        XCTAssertEqual(PermissionKind.audioCapture.label, "Mac audio · sound only")
-        XCTAssertEqual(PermissionKind.audioCapture.settingsAnchor, "Privacy_ScreenCapture")
-        XCTAssertTrue(SystemAudioCapture.permissionText.hasSuffix("PRIVACY & SECURITY › SCREEN RECORDING"))
-        XCTAssertTrue(MacAudio.tap.permissionText.hasSuffix("PRIVACY & SECURITY › \(PermissionKind.audioCapture.pane.uppercased())"))
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        if (v.majorVersion, v.minorVersion) == (27, 2) {
+            XCTAssertEqual(table["ACCESSIBILITY"], "Device Control and Data Access")
+            XCTAssertEqual(table["AUDIO_CAPTURE_HEADER"], "System Audio Recording Only")
+            XCTAssertEqual(table["SCREEN_CAPTURE_HEADER"], "Screen & System Audio Recording")
+            XCTAssertEqual(table["AUTOMATION"], "Automation")
+        }
+        XCTAssertNil(PrivacyPageNames.load(path: "/nonexistent/Localizable.loctable"))
+    }
+
+    func testTitlesAreTheNamesMacOSShows() {
+        let a = PermissionKind.audioCapture
+        XCTAssertEqual(a.title, PrivacyPageNames.system.name(.screen))
+        XCTAssertTrue(a.instruction.hasSuffix("under \(PrivacyPageNames.system.name(.audioOnly))."))
+        XCTAssertEqual(a.settingsAnchor, "Privacy_ScreenCapture")
+        XCTAssertTrue(SystemAudioCapture.permissionText.hasSuffix("PRIVACY & SECURITY › \(PermissionKind.screen.title.uppercased())"))
+        XCTAssertTrue(MacAudio.tap.permissionText.hasSuffix("PRIVACY & SECURITY › \(a.title.uppercased())"))
         XCTAssertNotNil(PermissionKind.screen.addByHand)
         XCTAssertNotNil(PermissionKind.accessibility.addByHand)
         XCTAssertNil(PermissionKind.microphone.addByHand)

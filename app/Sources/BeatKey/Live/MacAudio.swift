@@ -20,7 +20,7 @@ enum MacAudio: CaseIterable, Equatable {
     }
 
     var permissionText: String {
-        "ALLOW \(Brand.wordmark) IN SYSTEM SETTINGS › PRIVACY & SECURITY › \(permission.pane.uppercased())"
+        "ALLOW \(Brand.wordmark) IN SYSTEM SETTINGS › PRIVACY & SECURITY › \(permission.title.uppercased())"
     }
 
     func capture(app: String?) -> AudioCapture? {

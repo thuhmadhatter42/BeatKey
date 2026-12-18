@@ -87,7 +87,7 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
 
 struct PermissionGuideView: View {
     static func size(focus: PermissionKind?, current: PermissionKind?) -> NSSize {
-        NSSize(width: 460, height: focus != nil ? 330 : current != nil ? 600 : 500)
+        NSSize(width: 460, height: focus != nil ? 330 : current != nil ? 630 : 530)
     }
 
     static func size(_ m: PermissionGuideModel) -> NSSize { size(focus: m.focus, current: m.current) }
@@ -135,14 +135,18 @@ struct PermissionGuideView: View {
         VStack(alignment: .leading, spacing: Theme.S.s) {
             HStack(spacing: Theme.S.s) {
                 Text(on ? "✓" : "○").font(Theme.T.value).foregroundColor(color(k))
-                Text(k.label).font(Theme.T.value).foregroundColor(Theme.textHi)
+                Text(k.title).font(Theme.T.value).foregroundColor(Theme.textHi)
                 Spacer()
                 Text(model.rowText(k).uppercased()).captionStyle().foregroundColor(color(k))
+            }
+            if let sub = k.subtitle() {
+                Text("› \(sub)").font(Theme.T.note).foregroundColor(Theme.textHi)
             }
             HStack(alignment: .center, spacing: Theme.S.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(k.bullets, id: \.self) { b in
                         Text("• \(b)").font(Theme.T.note).foregroundColor(Theme.textLo)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer()
@@ -181,7 +185,7 @@ struct PermissionGuideView: View {
                     }
                 }
                 if model.openFailed {
-                    Text("Couldn't open System Settings. Privacy & Security › \(k.pane).")
+                    Text("Couldn't open System Settings. Privacy & Security › \(k.title).")
                         .font(Theme.T.note).foregroundColor(Theme.redText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
