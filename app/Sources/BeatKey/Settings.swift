@@ -9,6 +9,7 @@ struct SettingsView: View {
     @ObservedObject var rename: RenameSettings
     @ObservedObject private var help = HelpSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
+    @ObservedObject private var keySound = KeySoundSettings.shared
     @State private var devices: [InputDevice] = InputDevice.all()
 
     @Environment(\.palette) private var palette
@@ -25,6 +26,7 @@ struct SettingsView: View {
                 }
                 .helpTip(HelpText.settingsHighContrast)
             }
+            KeyPlayerGroup(settings: keySound, catalog: .system)
             SettingsGroup("Listen") {
                 SettingsRow("Listen to") {
                     SettingsMenu(current: LiveSettings.name(of: live.source, devices: devices)) {
@@ -305,10 +307,12 @@ struct SettingsRow<Trailing: View>: View {
 struct SettingsMenu<Items: View>: View {
     @Environment(\.palette) private var palette
     let current: String
+    let alarm: Bool
     let items: Items
 
-    init(current: String, @ViewBuilder items: () -> Items) {
+    init(current: String, alarm: Bool = false, @ViewBuilder items: () -> Items) {
         self.current = current
+        self.alarm = alarm
         self.items = items()
     }
 
@@ -317,7 +321,7 @@ struct SettingsMenu<Items: View>: View {
             items
         } label: {
             HStack(spacing: Theme.S.xs) {
-                Text(current).font(Theme.T.value).foregroundColor(palette.a1).lineLimit(1)
+                Text(current).font(Theme.T.value).foregroundColor(alarm ? Theme.redText : palette.a1).lineLimit(1)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundColor(palette.a2)
             }
         }

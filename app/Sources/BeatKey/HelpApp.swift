@@ -53,6 +53,7 @@ extension HelpText {
 
     // Settings (the Settings window)
     static let settingsHighContrast = HelpTip(title: "HIGH CONTRAST", body: "Brighter text, no glow.")
+    static let settingsKeySound = HelpTip(title: "KEY PLAYER SOUND", body: "Keyboard, chords and Mini: built-in or any AU instrument.")
     static let settingsListenTo = HelpTip(title: "LISTEN TO", body: "Where LISTEN hears from: System Audio, an input or an app.")
     static let settingsChannel = HelpTip(title: "CHANNEL", body: "Interface channel to read, or all.")
     static let settingsStartOver = HelpTip(title: "START OVER AFTER", body: "Silence length that ends a song.")
@@ -103,7 +104,7 @@ extension HelpText {
                     tips: [pitchToFit, keyWheel, notesHeard, chords, quality, voicing, bars, borrowed, matchTo, matchShift, mini]),
         HelpSection(title: "Beat Key Mini", tips: [miniPanel, miniSound]),
         HelpSection(title: "Settings",
-                    tips: [settingsHighContrast, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
+                    tips: [settingsHighContrast, settingsKeySound, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
                            settingsShortcuts]),
         HelpSection(title: "Permissions guide",
                     tips: [permissionGuide] + PermissionKind.needed.map(permission)),

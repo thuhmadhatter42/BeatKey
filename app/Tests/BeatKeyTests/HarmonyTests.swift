@@ -455,6 +455,12 @@ final class HarmonyTests: XCTestCase {
                                                        bankLSB: UInt8(kAUSampler_DefaultBankLSB)))
     }
 
+    func testEveryKeySoundLoadsAndSoundsDifferent() throws {
+        let r = try KeySound.builtIn.map { try OfflineVoice.render($0) }
+        for a in r { XCTAssertGreaterThan(a.map(abs).max() ?? 0, 0.001) }
+        for i in 0..<r.count { for j in (i + 1)..<r.count { XCTAssertNotEqual(r[i], r[j]) } }
+    }
+
     // MARK: offscreen renders (swift test --filter HarmonyTests/testRender)
 
     @MainActor

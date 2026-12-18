@@ -544,6 +544,7 @@ struct PocketContainer: View {
     @ObservedObject private var help = HelpSettings.shared
     @ObservedObject private var mini = MiniController.shared
     @ObservedObject private var accent = AccentSettings.shared
+    @ObservedObject private var keySound = KeySoundSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
     @State private var fieldFocused = false
     let actions: PocketActions
@@ -577,7 +578,8 @@ extension PocketState {
     static func make(engine: Engine, model: FaceplateModel, live: LiveController, tuning: TuningSettings,
                      recents: RecentStore, display: DisplaySettings, shortcuts: ShortcutStore, extras: PocketExtras,
                      spelling: SpellingSettings, daw: String?, help: HelpSettings = .shared,
-                     downloadFormat: DownloadFormat = DownloadFormatSettings.shared.format) -> PocketState {
+                     downloadFormat: DownloadFormat = DownloadFormatSettings.shared.format,
+                     keySound: KeySoundSettings = .shared) -> PocketState {
         var s = PocketState()
         s.readout = Faceplate.readout(engine.state, live: live.state, liveSource: live.sourceName, page: model.pager,
                                       factor: model.tempoFactor, lastAction: model.lastAction, note: engine.note,
@@ -600,6 +602,7 @@ extension PocketState {
         s.harmony = HarmonyPrefs(display)
         s.help = help.isOn
         s.downloadFormat = downloadFormat
+        s.status = keySound.problem.flatMap { p in p.lcd.map { FaceStatus(text: $0, kind: .error, detail: p.message) } }
         return s
     }
 }
