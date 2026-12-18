@@ -35,12 +35,12 @@ constexpr AAX_CTypeID kBeatKeyAaxChunkID = 'BKst';        // the one chunk: the 
 constexpr int32_t kBeatKeyAaxChunkVersion = 1;            // the blob carries its own version inside
 constexpr AAX_CTypeID kBeatKeyAaxViewTokenBlock = 'BKtk'; // GetCustomData: the face's token (uint64_t)
 #if BKP_MIDI
-#define BEATKEY_AAX_EFFECT_ID "com.jshriver.orion.plugin.midi"
+#define BEATKEY_AAX_EFFECT_ID "com.jshriver.beatkey.plugin.midi"
 #define BEATKEY_AAX_BUNDLE_ID "com.jshriver.beatkey.plugin.midi.aax"
 #define BEATKEY_AAX_FORMAT "AAX-MIDI"
 #define BEATKEY_AAX_NAME "Beat Key MIDI"
 #else
-#define BEATKEY_AAX_EFFECT_ID "com.jshriver.orion.plugin"
+#define BEATKEY_AAX_EFFECT_ID "com.jshriver.beatkey.plugin"
 #define BEATKEY_AAX_BUNDLE_ID "com.jshriver.beatkey.plugin.aax"
 #define BEATKEY_AAX_FORMAT "AAX"
 #define BEATKEY_AAX_NAME "Beat Key"
@@ -51,7 +51,7 @@ constexpr AAX_CTypeID kBeatKeyAaxViewTokenBlock = 'BKtk'; // GetCustomData: the 
 constexpr AAX_CTypeID kBeatKeyAaxASProductID = 'BtKA';
 constexpr AAX_CTypeID kBeatKeyAaxASPlugInID = 'BKas';
 constexpr AAX_CTypeID kBeatKeyAaxInstanceBlock = 'BKin'; // GetCustomData: the instance (bkp_instance *), same process
-#define BEATKEY_AAX_AS_EFFECT_ID "com.jshriver.orion.plugin.audiosuite"
+#define BEATKEY_AAX_AS_EFFECT_ID "com.jshriver.beatkey.plugin.audiosuite"
 
 /* The algorithm context: audio in, audio out, buffer length, and the instance (private data the data model
  * fills in ResetFieldData).  Bypass and the host tempo reach the instance from the data model, not here. */
