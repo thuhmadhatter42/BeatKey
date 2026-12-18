@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mach/mach.h>
 #include <mutex>
 #include <pthread.h>
 #include <thread>
@@ -35,7 +36,6 @@ size_t ring_frames(double rate) { return (size_t)(rate * 10.0); }
 #define BK_WORKER_QOS QOS_CLASS_UTILITY
 #endif
 
-const auto kPoll = std::chrono::milliseconds(20);
 const auto kLogEvery = std::chrono::seconds(60);
 
 }  // namespace
@@ -65,6 +65,11 @@ struct State {
     std::vector<std::shared_ptr<bk_analyzer>> list;
     std::thread thread;                            // the running worker, if any
     std::shared_ptr<std::atomic<bool>> stop;       // that worker's own stop flag (set under mu)
+    semaphore_t wake = MACH_PORT_NULL;
+    State() {
+        if (semaphore_create(mach_task_self(), &wake, SYNC_POLICY_FIFO, 0) != KERN_SUCCESS)
+            throw bk::Error("the analysis thread's wake semaphore could not be made");
+    }
 };
 
 State &state() {
@@ -77,6 +82,8 @@ void publish(bk_analyzer &a, const bk_snapshot &next) {
     a.snap = next;
     a.seq.fetch_add(1, std::memory_order_release);
     a.key.store(next.has_reading ? bk_reading_key(&next.reading) : -2, std::memory_order_release);
+    std::lock_guard<std::mutex> lock(a.listener_mu);
+    if (a.listener) a.listener(a.listener_ctx);
 }
 
 void to_public(const LiveReading &r, bk_reading &out) {
@@ -227,7 +234,7 @@ void run(std::shared_ptr<std::atomic<bool>> stop) {
         }
         bool worked = false;
         for (const auto &a : list) worked = serve(*a) || worked;
-        if (!worked) std::this_thread::sleep_for(kPoll);
+        if (!worked) semaphore_wait(state().wake);
     }
 }
 
@@ -260,7 +267,16 @@ void worker_remove(bk_analyzer *a) {
             last = std::move(s.thread);            // a later worker_add starts a fresh worker
         }
     }
-    if (last.joinable()) last.join();              // no thread of ours outlives the last instance
+    worker_wake();
+    if (last.joinable()) last.join();
+}
+
+void worker_wake() { semaphore_signal(state().wake); }
+
+void worker_pushed(bk_analyzer &a, size_t n) {
+    const uint64_t before = a.pushed / a.chunk;
+    a.pushed += n;
+    if (a.pushed / a.chunk != before) worker_wake();
 }
 
 }  // namespace bk

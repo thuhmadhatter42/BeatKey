@@ -30,15 +30,18 @@ final class WindowParityTests: XCTestCase {
         a.openLogin = { log.append("login") }
         a.download = { log.append("download") }
         a.pasteAndDownload = { log.append("paste \($0)") }
+        var reads = 0
+        a.readClipboard = { reads += 1; return "https://youtu.be/y" }
         var s = PocketState()
         s.needsLogin = true
         a.downloadPressed(s)
         s.needsLogin = false
         s.url = "https://youtu.be/x"
         a.downloadPressed(s)
+        XCTAssertEqual(reads, 0, "the clipboard is read only when a press needs it")
         s.url = ""
-        s.clipboardLink = "https://youtu.be/y"
         a.downloadPressed(s)
+        XCTAssertEqual(reads, 1)
         XCTAssertEqual(log, ["login", "download", "paste https://youtu.be/y"])
     }
 
@@ -50,23 +53,17 @@ final class WindowParityTests: XCTestCase {
         XCTAssertEqual(PocketState.downloadTitle(url: "https://youtu.be/x", needsLogin: true), "LOG IN…")
         var s = PocketState()
         XCTAssertEqual(s.downloadTitle, "PASTE + DOWNLOAD")
-        s.clipboardLink = "https://youtu.be/y"
-        XCTAssertEqual(s.downloadTitle, "PASTE + DOWNLOAD")
-        s.url = "https://youtu.be/x"            // a typed link wins over the clipboard
+        s.url = "https://youtu.be/x"
         XCTAssertEqual(s.downloadTitle, "DOWNLOAD")
     }
 
-    /// Lit for a typed link, or for an empty field with a link on the clipboard; dim with neither.
     func testDownloadCapLitRules() {
         var s = PocketState()
-        XCTAssertFalse(s.downloadLit || s.clipboardReady)
-        s.clipboardLink = "https://youtu.be/y"
-        XCTAssertTrue(s.clipboardReady)
-        s.clipboardLink = nil
+        XCTAssertFalse(s.downloadLit)
         s.url = "https://youtu.be/x"
         XCTAssertTrue(s.downloadLit)
         s.busy = true
-        XCTAssertFalse(s.downloadLit || s.clipboardReady)
+        XCTAssertFalse(s.downloadLit)
     }
 
     /// An empty field and no link on the clipboard: the press still reaches download (it beeps).
@@ -75,6 +72,7 @@ final class WindowParityTests: XCTestCase {
         var a = PocketActions()
         a.download = { log.append("download") }
         a.pasteAndDownload = { log.append("paste \($0)") }
+        a.readClipboard = { nil }
         a.downloadPressed(PocketState())
         XCTAssertEqual(log, ["download"])
     }
@@ -90,13 +88,11 @@ final class WindowParityTests: XCTestCase {
 
         var idle = PocketState()
         idle.source = "System Audio"
-        idle.clipboardLink = "https://www.youtube.com/watch?v=xxxxxxxxxxx"
 
         var locked = idle
         let l = result()
         locked.readout = .result(l, page: nil, download: true, options: ResultOptions(
             factor: .one, tuning: Tuning.meter(12, reference: 440), onCycleTempo: {}))
-        locked.clipboardLink = nil
         locked.daw = "Pro Tools"
         locked.recents = [Reading(l)]
 
@@ -109,7 +105,6 @@ final class WindowParityTests: XCTestCase {
         listening.readout = .listening(status: "LISTENING · SYSTEM AUDIO")
         listening.listening = true
         listening.level = 0.62
-        listening.clipboardLink = nil
 
         var held = listening
         let h = Result(file: LiveSession.songFile(1), name: "LIVE", bpm: "93.0",
@@ -123,7 +118,6 @@ final class WindowParityTests: XCTestCase {
         var login = idle
         login.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"
         login.needsLogin = true
-        login.clipboardLink = nil
         login.readout = .login("THIS VIDEO IS AGE-RESTRICTED", Faceplate.loginNextLine, caption: nil)
 
         var drop = idle

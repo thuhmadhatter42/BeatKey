@@ -380,14 +380,7 @@ final class LiveController: ObservableObject {
     @Published private(set) var sourceName = ""
     /// What this Listen hears ("all apps except Beat Key", "input Scarlett 4i4 · Ch 3"), for the log.
     private var hearingLabel = ""
-    /// A short non-error line that stands in for the lamp's caption (WAITING FOR MUSIC..., NO SOUND).
-    /// nil = none.
     @Published private(set) var notice: String?
-    /// The input's level while listening, 0...1 (peak, dB-scaled, falling back slowly), for the
-    /// meters. 0 when Listen is off. Its own object, not a @Published here: it ticks 20 times a
-    /// second, and every tick of the controller re-derived and redrew the whole face (12.6 ms of
-    /// main thread per tick in the window), dropping frames from the readout's animations (0.1.50,
-    /// J 2026-11-09: "very jerky clicky movements"). Only the meter segments observe it.
     let meter = LiveLevel()
     var level: Float { meter.value }
     let settings: LiveSettings
@@ -404,10 +397,8 @@ final class LiveController: ObservableObject {
     private var pipe: LivePipe?
     private var capture: AudioCapture?
     private var filler: SilenceFiller?
-    private var fillTimer: Timer?
-    private var levelTimer: Timer?
+    private var clock: Timer?
     private var peak: Float = 0
-    /// This second's input, for the log's level line (fillLock guards it).
     private var window = LevelWindow()
     private var windowSince = Date.distantPast
     private var stateLine = ChangeLine(last: LiveController.summary(.off))   // off at launch: nothing to say
@@ -513,15 +504,12 @@ final class LiveController: ObservableObject {
         fillLock.lock(); filler = SilenceFiller(now: now())
         window = LevelWindow(); windowSince = now(); fillLock.unlock()
         run(cap, into: p, gen: gen)
-        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.fillSilence() }
+        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
-        fillTimer = t
-        let lt = Timer(timeInterval: 1.0 / 20, repeats: true) { [weak self] _ in self?.tickLevel() }
-        RunLoop.main.add(lt, forMode: .common)
-        levelTimer = lt
+        clock = t
+        meter.listening = true
     }
 
-    /// Starts `cap` feeding the analyzer.
     private func run(_ cap: AudioCapture, into p: LivePipe, gen: Int) {
         cap.onDrop = { [weak self] drop in
             DispatchQueue.main.async { self?.inputDropped(drop, gen: gen) }
@@ -532,6 +520,7 @@ final class LiveController: ObservableObject {
             self.fillLock.lock(); self.filler?.heard(at: self.now()); self.peak = max(self.peak, pk)
             self.window.add(samples, peak: pk)
             self.fillLock.unlock()
+            self.meter.hear(pk)
             p?.write(samples)
         }, onError: { [weak self] message in
             DispatchQueue.main.async { self?.fail(message, gen: gen) }
@@ -564,18 +553,16 @@ final class LiveController: ObservableObject {
         }
     }
 
-    /// The meter (20 Hz): the loudest sample since the last tick, falling back at most 20 % per
-    /// tick. Once a second it also logs the level; never per tick.
-    func tickLevel() {
+    func tick() {
         let t = now()
         fillLock.lock()
-        let pk = peak; peak = 0
+        let zeros = filler?.zeros(at: t) ?? 0
+        let pk = peak
+        peak = 0
         var second: LevelSecond?
         if t.timeIntervalSince(windowSince) >= 1 { second = window.take(); windowSince = t }
         fillLock.unlock()
-        let next = max(LevelMeter.scale(pk), level * 0.8)
-        if abs(next - level) > 0.004 { meter.value = next < 0.01 ? 0 : next }
-        // "Waiting for music" ends with the first real sound after the drop.
+        if zeros > 0 { pipe?.write([Float](repeating: 0, count: zeros)) }
         if pk > LiveController.musicPeak, notice == LiveController.waitingNotice, state.isActive {
             AppLog.log("listen: sound is back after the input dropped; \"\(LiveController.waitingNotice)\" cleared")
             notice = nil
@@ -604,13 +591,6 @@ final class LiveController: ObservableObject {
         case .input: return "input \(name)"
         case .app(let id): return "only the app \(id)"
         }
-    }
-
-    func fillSilence() {
-        fillLock.lock()
-        let n = filler?.zeros(at: now()) ?? 0
-        fillLock.unlock()
-        if n > 0 { pipe?.write([Float](repeating: 0, count: n)) }
     }
 
     /// `reason` lands in the log: user stop, new song, source changed, app quit, a download took
@@ -655,16 +635,14 @@ final class LiveController: ObservableObject {
     private func teardown() {
         if notice != nil { notice = nil }
         songs.end()
-        fillTimer?.invalidate()
-        fillTimer = nil
-        levelTimer?.invalidate()
-        levelTimer = nil
-        if level != 0 { meter.value = 0 }
+        clock?.invalidate()
+        clock = nil
+        meter.listening = false
         capture?.stop()
         capture = nil
         pipe?.close()
         pipe = nil
-        fillLock.lock(); filler = nil; fillLock.unlock()
+        fillLock.lock(); filler = nil; peak = 0; fillLock.unlock()
     }
 
     /// What took the LCD from Listen, for its stop reason ("download / analysis (downloading)").

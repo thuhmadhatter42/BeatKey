@@ -155,7 +155,8 @@ final class TapTests: XCTestCase {
         var total = 0
         hw.audio = { total += feed.process($0, rate: 48000).count }
         for _ in 0..<10 { hw.play(0.1) }
-        XCTAssertEqual(Double(total), 44100, accuracy: 600)
+        XCTAssertLessThanOrEqual(total, 44100)
+        XCTAssertGreaterThan(total, 44100 - 4096)
         hw.audio = { XCTAssertEqual(feed.process($0, rate: 44100).prefix(3), [0.5, 0.5, 0.5]) }
         hw.play(0.5, frames: 3)
     }

@@ -521,11 +521,9 @@ extension MenuBarImage {
 /// The popover's own live values: the clipboard link and the source name (Core Audio is asked
 /// when the popover opens, not on every redraw).
 final class PocketExtras: ObservableObject {
-    @Published var clipboardLink: String?
     @Published var sourceName = ""
 
     func refresh(live: LiveController?) {
-        clipboardLink = Clipboard.currentLink()
         if let l = live { sourceName = l.state.isActive ? l.sourceName : l.settings.sourceName(devices: InputDevice.all()) }
     }
 }
@@ -592,7 +590,6 @@ extension PocketState {
         s.url = model.url
         s.busy = engine.state.isBusy
         s.needsLogin = Faceplate.loginPrompt(engine.state, url: model.url) != nil
-        s.clipboardLink = extras.clipboardLink
         s.daw = daw
         s.recents = recents.readings
         s.newSongKeys = shortcuts.shortcut(.newSong)?.display

@@ -191,12 +191,45 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(PCM.mono(buf, channel: 1), [1, 1, 1, 1])
     }
 
+    static func oneShot(_ x: [Float], from rate: Double) -> [Float] {
+        let i = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false)!
+        let o = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 44100, channels: 1, interleaved: false)!
+        let c = AVAudioConverter(from: i, to: o)!
+        let ib = AVAudioPCMBuffer(pcmFormat: i, frameCapacity: AVAudioFrameCount(x.count))!
+        ib.frameLength = AVAudioFrameCount(x.count)
+        x.withUnsafeBufferPointer { ib.floatChannelData![0].update(from: $0.baseAddress!, count: x.count) }
+        let ob = AVAudioPCMBuffer(pcmFormat: o, frameCapacity: AVAudioFrameCount(x.count))!
+        var fed = false
+        c.convert(to: ob, error: nil) { _, s in
+            if fed { s.pointee = .endOfStream; return nil }
+            fed = true; s.pointee = .haveData; return ib
+        }
+        return Array(UnsafeBufferPointer(start: ob.floatChannelData![0], count: Int(ob.frameLength)))
+    }
+
     func testResamplerTo44k() {
-        XCTAssertEqual(Resampler(from: 44100)!.process([1, 2, 3]), [1, 2, 3])   // pass-through
+        XCTAssertEqual(Resampler(from: 44100)!.process([1, 2, 3]), [1, 2, 3])
+        let sizes = [4800, 512, 1024, 4800, 333, 4096, 480, 4800, 4800, 4800, 1000, 4800]
+        let x = (0..<sizes.reduce(0, +)).map { Float(sin(Double($0) * 0.0371) * 0.5 + sin(Double($0) * 0.31) * 0.2) }
         let r = Resampler(from: 48000)!
-        var total = 0
-        for _ in 0..<10 { total += r.process([Float](repeating: 0.1, count: 4800)).count }
-        XCTAssertEqual(Double(total), 44100, accuracy: 600)                      // 1 s in, ~1 s out
+        var out: [Float] = []
+        var at = 0
+        for n in sizes { out += r.process(Array(x[at..<at + n])); at += n }
+        let whole = LiveTests.oneShot(x, from: 48000)
+        XCTAssertEqual(out, Array(whole.prefix(out.count)), "buffer by buffer must give the same stream as one conversion")
+        XCTAssertLessThan(whole.count - out.count, 4096, "the converter holds back more than one block")
+    }
+
+    func testResamplerRefusesABufferBiggerThanPlanned() {
+        var lines: [String] = []
+        AppLog.sink = { lines.append($0) }
+        defer { AppLog.sink = nil }
+        let r = Resampler(from: 48000)!
+        XCTAssertEqual(r.maxFrames, 48000)
+        XCTAssertEqual(r.process([Float](repeating: 0.1, count: 48001)), [])
+        XCTAssertFalse(r.process([Float](repeating: 0.1, count: 48000)).isEmpty)
+        AppLog.flush()
+        XCTAssertEqual(lines.filter { $0.contains("ERROR resampler") && $0.contains("48001 frames") }.count, 1)
     }
 
     func testSystemAudioBuffersToMono() {
@@ -293,28 +326,33 @@ final class LiveTests: XCTestCase {
         XCTAssertTrue(cap.stopped)
     }
 
-    /// 0.1.50: the 20 Hz input level ticks its own object (LiveLevel), never the controller, so a
-    /// tick redraws the meter and not the whole face (the jerky animations J saw in 0.1.49).
-    func testLevelTicksNeverRepublishTheController() {
+    func testTheMeterRunsOnlyWhileShownAndNeverRepublishesTheController() {
         let pipe = FakePipe(), cap = FakeCapture()
         let c = LiveController(settings: LiveSettings(defaults: defaults(), systemAvailable: false),
                                launch: { _, _, _ in pipe }, makeCapture: { _ in cap })
         c.start()
-        var controllerChanges = 0, meterChanges = 0
+        XCTAssertFalse(c.meter.running, "no meter on screen: no clock")
+        var drawn: [Float] = []
+        c.meter.watch(ObjectIdentifier(self)) { drawn.append($0) }
+        XCTAssertTrue(c.meter.running)
+        var controllerChanges = 0
         let a = c.objectWillChange.sink { controllerChanges += 1 }
-        let b = c.meter.objectWillChange.sink { meterChanges += 1 }
         let end = Date().addingTimeInterval(0.4)
         while Date() < end {
             cap.onSamples?([0.5, -0.4, 0.2])
             RunLoop.main.run(until: Date().addingTimeInterval(0.02))
         }
         XCTAssertGreaterThan(c.level, 0)
-        XCTAssertEqual(c.level, c.meter.value)
-        XCTAssertGreaterThan(meterChanges, 0)
+        XCTAssertEqual(drawn.last, c.level)
         XCTAssertEqual(controllerChanges, 0, "a level tick republished LiveController")
+        c.meter.unwatch(ObjectIdentifier(self))
+        XCTAssertFalse(c.meter.running, "the meter left the screen: no clock")
+        c.meter.watch(ObjectIdentifier(self)) { _ in }
         c.stop()
+        XCTAssertFalse(c.meter.running, "Listen off: no clock")
         XCTAssertEqual(c.level, 0)
-        a.cancel(); b.cancel()
+        c.meter.unwatch(ObjectIdentifier(self))
+        a.cancel()
     }
 
     /// New Song (11-10 1-core #3): the analyzer is told to start over (the control channel the player
@@ -396,7 +434,7 @@ final class LiveTests: XCTestCase {
                                launch: { _, _, _ in pipe }, makeCapture: { _ in FakeCapture() }, now: { clock })
         c.start()
         clock = t0 + 0.6
-        c.fillSilence()
+        c.tick()
         XCTAssertEqual(pipe.written, 22050)
         c.stop()
     }

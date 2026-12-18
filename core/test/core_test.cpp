@@ -647,6 +647,7 @@ void test_live() {
         a = bk_analyzer_create(&cfg, err, sizeof err);
         CHECK(a != nullptr, "create: %s", err);
         if (!a) return;
+        mark = log_mark();
         CHECK(bk_analyzer_set_silence_gap(a, 0.5) == BK_ERR_BAD_ARG, "a 0.5 s gap was taken");
         CHECK(bk_analyzer_set_silence_gap(a, NAN) == BK_ERR_BAD_ARG, "a NaN gap was taken");
         CHECK(bk_analyzer_set_silence_gap(a, 5.0) == BK_OK, "a 5 s gap was refused");
@@ -660,7 +661,6 @@ void test_live() {
             sleep_ms(100);
             bk_analyzer_snapshot(a, &s);
         };
-        mark = log_mark();
         feed(music);
         feed(quiet);
         CHECK(s.silent == 0, "4 s of silence tripped a 5 s gap");
@@ -669,6 +669,31 @@ void test_live() {
         CHECK(log_has_since(mark, "a new song after 5 s of silence from now on"), "no log line for the gap");
         CHECK(log_has_since(mark, "silence: 5 s under -50 dB"), "the silence line does not name the 5 s gap");
         bk_analyzer_destroy(a);
+    }
+
+    {
+        a = bk_analyzer_create(&cfg, err, sizeof err);
+        CHECK(a != nullptr, "create: %s", err);
+        if (!a) return;
+        static std::atomic<int> calls{0};
+        calls = 0;
+        bk_analyzer_set_listener(a, [](void *ctx) { static_cast<std::atomic<int> *>(ctx)->fetch_add(1); }, &calls);
+        sleep_ms(300);
+        CHECK(calls.load() == 0, "the listener was called %d times with no audio", calls.load());
+        const std::vector<float> one = clip(rate, 1.0, 120);
+        bk_analyzer_push(a, one.data(), chunk - 1);
+        sleep_ms(300);
+        CHECK(calls.load() == 0, "less than a chunk woke the worker (%d calls)", calls.load());
+        bk_analyzer_push(a, one.data() + chunk - 1, 1);
+        for (int waited = 0; calls.load() == 0 && waited < 5000; waited += 2) sleep_ms(2);
+        CHECK(calls.load() == 1, "one whole chunk gave %d listener calls, not 1", calls.load());
+        bk_analyzer_new_song(a);
+        for (int waited = 0; calls.load() < 2 && waited < 5000; waited += 2) sleep_ms(2);
+        CHECK(calls.load() == 2, "new_song did not wake the worker at once (%d calls)", calls.load());
+        bk_analyzer_destroy(a);
+        const int after = calls.load();
+        sleep_ms(100);
+        CHECK(calls.load() == after, "the listener was called after destroy");
     }
 
     // any order, many times: nothing hangs, nothing crashes, the worker starts again each time

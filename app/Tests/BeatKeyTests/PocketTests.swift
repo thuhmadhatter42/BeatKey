@@ -47,7 +47,6 @@ final class PocketTests: XCTestCase {
         XCTAssertNil(Clipboard.link("look at https://youtu.be/abc"))
         XCTAssertNil(Clipboard.link("file:///x.mp3"))
         XCTAssertNil(Clipboard.link(nil))
-        XCTAssertEqual(PocketText.shortLink("https://www.youtube.com/watch?v=x"), "youtube.com/watch?v=x")
     }
 
     // MARK: state
@@ -81,12 +80,6 @@ final class PocketTests: XCTestCase {
         s.busy = false
         s.needsLogin = true
         XCTAssertFalse(s.downloadLit)
-        // an empty field with a link on the clipboard: DOWNLOAD takes the clipboard's link
-        var c = PocketState()
-        c.clipboardLink = "https://youtu.be/y"
-        XCTAssertTrue(c.clipboardReady)
-        c.url = "https://youtu.be/x"
-        XCTAssertFalse(c.clipboardReady)
     }
 
     func testShownFollowsPagerAndListen() {
@@ -170,20 +163,17 @@ final class PocketTests: XCTestCase {
 
         var idle = PocketState()
         idle.source = "System Audio"
-        idle.clipboardLink = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
         idle.daw = "Pro Tools"
 
         var working = idle
         working.readout = .working(stage: "downloading", download: true)
         working.busy = true
         working.url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-        working.clipboardLink = nil
 
         var listening = idle
         listening.readout = .listening(status: "LISTENING · SYSTEM AUDIO")
         listening.listening = true
         listening.level = 0.62
-        listening.clipboardLink = nil
         listening.newSongKeys = "⌃⌥⌘R"
 
         var unsure = listening
@@ -197,7 +187,6 @@ final class PocketTests: XCTestCase {
         let l = result([("Ebm", 86), ("F#", 9), ("Bbm", 5)], exact: 128.04, cents: 12)
         locked.readout = .result(l, page: nil, download: true, options: ResultOptions(
             factor: .one, tuning: Tuning.meter(12, reference: 440), onCycleTempo: {}))
-        locked.clipboardLink = nil
 
         let hc = locked   // drawn with High Contrast (the palette below)
 

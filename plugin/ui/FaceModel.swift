@@ -19,9 +19,6 @@ final class FaceModel: ObservableObject {
     /// The DOWNLOAD menu is open (Pro Tools: where the beat goes).
     @Published var downloadMenuOpen = false
     @Published var colorOpen = false
-    /// The clipboard holds a link (PASTE + DOWNLOAD lights).
-    @Published private(set) var clipboardLink: String?
-    private var pasteboardCount = -1
 
     private var timer: Timer?
     private var lineExpiry: Timer?
@@ -60,13 +57,11 @@ final class FaceModel: ObservableObject {
     func refresh() {
         let s = FaceState.read(token)
         if s != state { state = s }
-        let n = NSPasteboard.general.changeCount
-        if n != pasteboardCount {
-            pasteboardCount = n
-            let link = PluginDownload.isLink(NSPasteboard.general.string(forType: .string) ?? "")
-                ? NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
-            if link != clipboardLink { clipboardLink = link }
-        }
+    }
+
+    static func clipboardLink() -> String? {
+        let text = NSPasteboard.general.string(forType: .string) ?? ""
+        return PluginDownload.isLink(text) ? text.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 
     // MARK: DOWNLOAD (overnight plan §4-§5)
