@@ -79,7 +79,7 @@ typedef struct bk_key {
 
 typedef struct bk_reading {
     bk_key keys[3];          /* best first.  Files: 0.1 steps.  Live: whole numbers */
-    int    has_tuning;       /* 0 while the key is under 50 % sure (atonal, drums) or nothing tonal was heard */
+    int    has_tuning;       /* 0 when no tuning could be measured */
     double tuning_cents;     /* against A = 440, -50..+50, + = sharp */
     double chroma[12];       /* C..B, 0..1: the notes heard */
     int    has_bpm;          /* live: 0 until 12 s have been heard.  Files: always 1 */

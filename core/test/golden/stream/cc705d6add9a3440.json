@@ -37,7 +37,7 @@
      ]
     ],
     "secs": 4.0,
-    "tuning_cents": null
+    "tuning_cents": -5.0
    }
   ],
   [
@@ -75,7 +75,7 @@
      ]
     ],
     "secs": 6.0,
-    "tuning_cents": null
+    "tuning_cents": -4.8
    }
   ],
   [
@@ -113,7 +113,7 @@
      ]
     ],
     "secs": 8.0,
-    "tuning_cents": null
+    "tuning_cents": -5.1
    }
   ],
   [
@@ -151,7 +151,7 @@
      ]
     ],
     "secs": 10.0,
-    "tuning_cents": null
+    "tuning_cents": -5.0
    }
   ],
   [
@@ -189,7 +189,7 @@
      ]
     ],
     "secs": 11.5,
-    "tuning_cents": null
+    "tuning_cents": -5.1
    }
   ]
  ],

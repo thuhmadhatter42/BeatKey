@@ -109,7 +109,6 @@ bool run_file(const std::string &prefix, const std::vector<float> &pcm, double r
     o << "{\n \"analyze_ms\": " << num(ms) << ",\n \"key\": {\"keys\": [";
     for (int i = 0; i < 3; i++) o << (i ? ", " : "") << "[\"" << a.key.keys[i].name << "\", " << num(a.key.keys[i].percent) << "]";
     o << "], \"tuning_cents\": " << (a.key.has_tuning ? num(a.key.tuning_cents) : "null")
-      << ", \"tuning_raw\": " << (a.key.has_tuning_raw ? num(a.key.tuning_raw) : "null")
       << ", \"retuned\": " << (a.key.retuned ? "true" : "false") << ", \"chroma\": [";
     for (int i = 0; i < 12; i++) o << (i ? ", " : "") << num(a.key.chroma[i]);
     o << "], \"pcp12\": [";

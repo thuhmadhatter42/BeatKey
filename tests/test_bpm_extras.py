@@ -207,7 +207,7 @@ class TestTuning(unittest.TestCase):
             a_key, _ = bpm.load_audio_essentia(p)
             peaks = []
             keys = bpm.detect_keys_essentia(a_key, peaks)
-            return bpm.detect_tuning(peaks, 90), keys
+            return bpm.estimate_tuning(peaks), keys
 
     def test_in_tune(self):
         c, _k = self.measure(0)
@@ -223,9 +223,8 @@ class TestTuning(unittest.TestCase):
         self.assertLess(c, 0)
         self.assertAlmostEqual(c, -44, delta=6)
 
-    def test_low_confidence_gives_none(self):
-        self.assertIsNone(bpm.detect_tuning([(np.array([440.0], np.float32), np.array([1.0], np.float32))], 49))
-        self.assertIsNone(bpm.detect_tuning([], 90))
+    def test_no_peaks_gives_none(self):
+        self.assertIsNone(bpm.estimate_tuning([]))
 
     def test_hpcp_frames_unchanged_by_peak_capture(self):
         with tempfile.TemporaryDirectory() as d:

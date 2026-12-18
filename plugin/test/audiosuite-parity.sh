@@ -70,7 +70,7 @@ for r in rows:
         ck = [[k[0], round(k[1], 1)] for k in r["keys"]]
         if gk != ck:
             miss.append(f"keys: app {gk} audiosuite {ck}")
-        gt = g["key"]["tuning_cents"]   # None = the app offers no tuning (key under 50 %)
+        gt = g["key"]["tuning_cents"]
         if (gt is None) != (r["has_tuning"] == 0):
             miss.append(f"tuning offered: app {gt is not None} audiosuite {r['has_tuning'] == 1}")
         elif gt is not None and abs(gt - r["tuning_cents"]) > 0.5 + 1e-9:

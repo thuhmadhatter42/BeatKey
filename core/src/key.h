@@ -21,12 +21,10 @@ struct KeyGuess {
 
 struct KeyReading {
     KeyGuess keys[3];            // best first; NO_KEYS (C, Am, G at 0 %) when nothing tonal was heard
-    bool has_tuning = false;     // false: under 50 % sure, or no peaks to measure
+    bool has_tuning = false;     // false: no peaks to measure
     double tuning_cents = 0.0;   // against A = 440, rounded to 0.1
     double chroma[12] = {0};     // C..B, 0..1, rounded to 0.001
     // --- what the parity runner compares layer by layer (not part of the readout) ---
-    bool has_tuning_raw = false; // estimate_tuning before the 50 % gate
-    double tuning_raw = 0.0;
     bool retuned = false;        // the HPCP was rebuilt at the track's own A
     float pcp12[12] = {0};       // the 12-bin profile the key came from, bin 0 = C
     double scores[24] = {0};     // correlation per key, index 2 * pitch class + (0 major, 1 minor)

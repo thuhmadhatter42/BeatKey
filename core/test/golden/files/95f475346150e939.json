@@ -46,8 +46,7 @@
   ],
   "retuned": false,
   "scores": {},
-  "tuning_cents": null,
-  "tuning_raw": null
+  "tuning_cents": null
  },
  "pcm_sha256": "2a30c57a4d9493dee87b67431a6df0c02af11468bf0ef3e0f952dff48c24df53",
  "resampled": {

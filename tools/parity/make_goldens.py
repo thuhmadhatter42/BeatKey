@@ -172,7 +172,6 @@ def analyze_item(path, bpm, tempocnn_np, es, np):
     key = {
         "keys": [[name, pct] for name, pct in reading["keys"]],
         "tuning_cents": reading["tuning_cents"],
-        "tuning_raw": tuning_raw,
         "retuned": retuned,
         "chroma": reading["chroma"],
         "pcp12": [float(v) for v in pcp],

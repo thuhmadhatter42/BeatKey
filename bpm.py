@@ -301,7 +301,7 @@ def key_reading(H, peaks=None):
     """The key readout from HPCP frames H (n, 36) and their peaks (hpcp_frames' peaks_out, or None):
       keys          top-3 [(name, %)], as keys_from_hpcp
       tuning_cents  the audio's tuning against A = 440 (-50..+50, + = sharp), or None when the key
-                    is under TUNING_MIN_CONF (atonal / drum-only) or there are no peaks
+                    there are no peaks
       chroma        12 floats C..B, 0..1: the profile the key came from (the app's "notes heard")
     Detune-robust: the 440 Hz HPCP grid is 33 cents a bin, so audio 14 or 50 cents off smears over
     two bins and the 10 s windows stop agreeing (J, 2026-11-08: Spotify pitched +7 / +14 / +50 ¢,
@@ -318,8 +318,6 @@ def key_reading(H, peaks=None):
     keys, pcp = _keys_and_pcp(H)
     top = pcp.max() if len(pcp) else 0.0
     chroma = [round(float(v / top), 3) if top > 0 else 0.0 for v in pcp]
-    if keys[0][1] < TUNING_MIN_CONF:
-        tuning = None
     return {"keys": keys, "tuning_cents": tuning, "chroma": chroma}
 
 
@@ -357,23 +355,11 @@ def refine_bpm(audio_11k, bpm, span=1.5, step=0.01, sr=TEMPOCNN_SR):
     return round(float(cands[best]), 2)
 
 
-TUNING_MIN_CONF = 50   # key confidence (%) below which a tuning estimate is not offered
-
-
-def detect_tuning(peaks, conf):
-    """Tuning of the track in cents against A = 440 Hz (+ = sharp), folded to the nearest semitone
-    grid (-50..+50), from every frame's spectral peaks (estimate_tuning). None when the key
-    readout is not confident (atonal / drum-only audio has no tuning to speak of)."""
-    if conf < TUNING_MIN_CONF:
-        return None
-    return estimate_tuning(peaks)
-
-
 TUNING_MIN_HZ = 200.0   # peaks below this are left out of the tuning estimate
 
 
 def estimate_tuning(peaks):
-    """detect_tuning without the confidence gate: cents against A = 440 (-50..+50) from peaks
+    """Cents against A = 440 (-50..+50) from peaks
     (hpcp_frames' peaks_out), or None when there are none or the math fails (logged).
     Each peak's distance from the 440 Hz semitone grid is a point on a 100-cent circle; the answer
     is their magnitude-weighted circular mean. Peaks under TUNING_MIN_HZ are left out: a 4096-point

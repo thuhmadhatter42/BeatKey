@@ -37,7 +37,7 @@
      ]
     ],
     "secs": 4.5,
-    "tuning_cents": null
+    "tuning_cents": -0.5
    }
   ],
   [
@@ -75,7 +75,7 @@
      ]
     ],
     "secs": 7.0,
-    "tuning_cents": null
+    "tuning_cents": -2.6
    }
   ],
   [
@@ -113,7 +113,7 @@
      ]
     ],
     "secs": 9.5,
-    "tuning_cents": null
+    "tuning_cents": -3.1
    }
   ],
   [
@@ -151,7 +151,7 @@
      ]
     ],
     "secs": 12.0,
-    "tuning_cents": null
+    "tuning_cents": -2.6
    }
   ],
   [
@@ -189,7 +189,7 @@
      ]
     ],
     "secs": 14.5,
-    "tuning_cents": null
+    "tuning_cents": -3.3
    }
   ],
   [
@@ -227,7 +227,7 @@
      ]
     ],
     "secs": 17.0,
-    "tuning_cents": null
+    "tuning_cents": -3.0
    }
   ],
   [
@@ -265,7 +265,7 @@
      ]
     ],
     "secs": 19.5,
-    "tuning_cents": null
+    "tuning_cents": -3.2
    }
   ],
   [
@@ -303,7 +303,7 @@
      ]
     ],
     "secs": 22.0,
-    "tuning_cents": null
+    "tuning_cents": -2.9
    }
   ],
   [
@@ -341,7 +341,7 @@
      ]
     ],
     "secs": 24.5,
-    "tuning_cents": null
+    "tuning_cents": -2.7
    }
   ],
   [
@@ -379,7 +379,7 @@
      ]
     ],
     "secs": 27.0,
-    "tuning_cents": null
+    "tuning_cents": -2.1
    }
   ],
   [
@@ -417,7 +417,7 @@
      ]
     ],
     "secs": 29.5,
-    "tuning_cents": null
+    "tuning_cents": -1.1
    }
   ],
   [
@@ -455,7 +455,7 @@
      ]
     ],
     "secs": 32.0,
-    "tuning_cents": null
+    "tuning_cents": -1.0
    }
   ],
   [
@@ -493,7 +493,7 @@
      ]
     ],
     "secs": 34.5,
-    "tuning_cents": null
+    "tuning_cents": -1.1
    }
   ],
   [
@@ -531,7 +531,7 @@
      ]
     ],
     "secs": 37.0,
-    "tuning_cents": null
+    "tuning_cents": 0.2
    }
   ],
   [
@@ -569,7 +569,7 @@
      ]
     ],
     "secs": 39.5,
-    "tuning_cents": null
+    "tuning_cents": 1.5
    }
   ],
   [
@@ -607,7 +607,7 @@
      ]
     ],
     "secs": 42.0,
-    "tuning_cents": null
+    "tuning_cents": 1.6
    }
   ],
   [
@@ -645,7 +645,7 @@
      ]
     ],
     "secs": 44.5,
-    "tuning_cents": null
+    "tuning_cents": 2.6
    }
   ],
   [
@@ -683,7 +683,7 @@
      ]
     ],
     "secs": 45.0,
-    "tuning_cents": null
+    "tuning_cents": 2.9
    }
   ]
  ],

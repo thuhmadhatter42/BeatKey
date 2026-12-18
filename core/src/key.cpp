@@ -25,7 +25,6 @@ const double kFifthNoteAbsent = 0.20;
 const double kFifthNotePresent = 0.35;
 const double kParallelThirdRatio = 1.3;
 const double kRetuneCents = 5.0;         // TUNING_RETUNE_CENTS
-const double kTuningMinConf = 50.0;      // TUNING_MIN_CONF
 const double kTuningMinHz = 200.0;       // TUNING_MIN_HZ
 
 using Scores = KeyScores;
@@ -193,12 +192,12 @@ std::string key_name(int index) { return key_name_c(index); }
 
 KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vector<Peaks> &peaks) {
     KeyReading out;
-    if (!peaks.empty()) out.has_tuning_raw = estimate_tuning(peaks, out.tuning_raw);
+    if (!peaks.empty()) out.has_tuning = estimate_tuning(peaks, out.tuning_cents);
 
     const std::vector<HpcpFrame> *H = &frames_440;
     std::vector<HpcpFrame> rebuilt;
-    if (out.has_tuning_raw && std::abs(out.tuning_raw) >= kRetuneCents && peaks.size() == frames_440.size()) {
-        rebuilt = hpcp_from_peaks(peaks, 440.0 * std::pow(2.0, out.tuning_raw / 1200));
+    if (out.has_tuning && std::abs(out.tuning_cents) >= kRetuneCents && peaks.size() == frames_440.size()) {
+        rebuilt = hpcp_from_peaks(peaks, 440.0 * std::pow(2.0, out.tuning_cents / 1200));
         H = &rebuilt;
         out.retuned = true;
     }
@@ -227,8 +226,6 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
     float ptop = out.pcp12[0];
     for (float v : out.pcp12) ptop = std::max(ptop, v);
     for (int i = 0; i < 12; i++) out.chroma[i] = ptop > 0 ? np::py_round((double)(out.pcp12[i] / ptop), 3) : 0.0;
-    out.has_tuning = out.has_tuning_raw && !(out.keys[0].percent < kTuningMinConf);
-    out.tuning_cents = out.has_tuning ? out.tuning_raw : 0.0;
     return out;
 }
 

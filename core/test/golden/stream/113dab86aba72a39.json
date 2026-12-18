@@ -37,7 +37,7 @@
      ]
     ],
     "secs": 4.0,
-    "tuning_cents": null
+    "tuning_cents": -43.5
    }
   ],
   [
@@ -75,7 +75,7 @@
      ]
     ],
     "secs": 6.0,
-    "tuning_cents": null
+    "tuning_cents": -44.6
    }
   ],
   [
@@ -189,7 +189,7 @@
      ]
     ],
     "secs": 12.0,
-    "tuning_cents": null
+    "tuning_cents": -45.3
    }
   ],
   [
@@ -227,7 +227,7 @@
      ]
     ],
     "secs": 14.0,
-    "tuning_cents": null
+    "tuning_cents": -46.2
    }
   ],
   [
@@ -265,7 +265,7 @@
      ]
     ],
     "secs": 16.0,
-    "tuning_cents": null
+    "tuning_cents": -45.9
    }
   ],
   [
@@ -303,7 +303,7 @@
      ]
     ],
     "secs": 18.0,
-    "tuning_cents": null
+    "tuning_cents": -45.9
    }
   ],
   [
@@ -341,7 +341,7 @@
      ]
     ],
     "secs": 20.0,
-    "tuning_cents": null
+    "tuning_cents": -45.6
    }
   ],
   [
@@ -531,7 +531,7 @@
      ]
     ],
     "secs": 30.0,
-    "tuning_cents": null
+    "tuning_cents": -44.4
    }
   ],
   [
@@ -569,7 +569,7 @@
      ]
     ],
     "secs": 32.0,
-    "tuning_cents": null
+    "tuning_cents": -45.1
    }
   ],
   [
@@ -721,7 +721,7 @@
      ]
     ],
     "secs": 40.0,
-    "tuning_cents": null
+    "tuning_cents": -46.3
    }
   ],
   [
@@ -759,7 +759,7 @@
      ]
     ],
     "secs": 42.0,
-    "tuning_cents": null
+    "tuning_cents": -47.9
    }
   ],
   [
@@ -797,7 +797,7 @@
      ]
     ],
     "secs": 44.0,
-    "tuning_cents": null
+    "tuning_cents": -48.1
    }
   ],
   [
@@ -835,7 +835,7 @@
      ]
     ],
     "secs": 45.0,
-    "tuning_cents": null
+    "tuning_cents": -48.4
    }
   ]
  ],

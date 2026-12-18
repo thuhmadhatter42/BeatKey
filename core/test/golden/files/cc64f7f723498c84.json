@@ -71,8 +71,7 @@
    "G#m": 0.10691437776261117,
    "Gm": 0.5152628681721141
   },
-  "tuning_cents": -23.3,
-  "tuning_raw": -23.3
+  "tuning_cents": -23.3
  },
  "pcm_sha256": "1236c52d3aa842ef31f76d49cce9787d2ab4bd4c95738816ba7e508822a368d1",
  "resampled": {

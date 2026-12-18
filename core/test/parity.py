@@ -68,7 +68,7 @@ def check_key(g, c):
     if [list(k) for k in g["keys"]] != [list(k) for k in c["keys"]]:
         miss.append(f"keys: golden {g['keys']} core {c['keys']}")
     if g["retuned"] != c["retuned"]:
-        miss.append(f"retune decision: golden {g['retuned']} core {c['retuned']} (raw tuning {g['tuning_raw']} / {c['tuning_raw']})")
+        miss.append(f"retune decision: golden {g['retuned']} core {c['retuned']} (tuning {g['tuning_cents']} / {c['tuning_cents']})")
     if not close(g["tuning_cents"], c["tuning_cents"], TUNING_TOL):
         miss.append(f"tuning: golden {g['tuning_cents']} core {c['tuning_cents']}")
     if g["n_frames"] != c["n_frames"]:
