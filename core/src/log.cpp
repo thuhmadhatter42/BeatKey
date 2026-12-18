@@ -37,7 +37,7 @@ State &state() {
 }
 
 os_log_t os() {
-    static os_log_t l = os_log_create("com.jshriver.orion", "core");
+    static os_log_t l = os_log_create("com.jshriver.beatkey", "core");
     return l;
 }
 

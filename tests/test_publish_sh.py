@@ -32,7 +32,7 @@ case "$name $*" in
   "curl "*appcast.xml*)
     [ -n "${STUB_FEED_DOWN:-}" ] && exit 22
     fv=${STUB_FEED_V:-9.8.7}
-    printf '<rss><channel><item><sparkle:version>%s</sparkle:version><enclosure url="https://github.com/thuhmadhatter42/Orion/releases/download/Beat-Key-%s/Beat-Key-%s.pkg" sparkle:installationType="package" /></item></channel></rss>' "$fv" "$fv" "$fv"
+    printf '<rss><channel><item><sparkle:version>%s</sparkle:version><enclosure url="https://github.com/thuhmadhatter42/BeatKey/releases/download/Beat-Key-%s/Beat-Key-%s.pkg" sparkle:installationType="package" /></item></channel></rss>' "$fv" "$fv" "$fv"
     exit 0 ;;
   "curl "*Beat-Key-*.pkg*) printf '%s' "${STUB_ENCLOSURE_HTTP:-200}"; exit 0 ;;
   "curl "*) printf '%s' "${STUB_HTTP:-303}"; exit 0 ;;
@@ -48,7 +48,7 @@ echo "unexpected stub call: $name $*" >&2; exit 99
 APPCAST = """<rss><channel><item>
 <sparkle:version>{v}</sparkle:version>
 <sparkle:shortVersionString>{v}</sparkle:shortVersionString>
-<enclosure url="https://github.com/thuhmadhatter42/Orion/releases/download/Beat-Key-{v}/Beat-Key-{v}.pkg" sparkle:installationType="package" />
+<enclosure url="https://github.com/thuhmadhatter42/BeatKey/releases/download/Beat-Key-{v}/Beat-Key-{v}.pkg" sparkle:installationType="package" />
 </item></channel></rss>
 """
 

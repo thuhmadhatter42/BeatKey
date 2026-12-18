@@ -1,7 +1,7 @@
-diff --git a/app/Sources/Orion/Face/Help.swift b/app/Sources/Orion/Face/Help.swift
+diff --git a/app/Sources/BeatKey/Face/Help.swift b/app/Sources/BeatKey/Face/Help.swift
 index 7caaaaf..dcabebd 100644
---- a/app/Sources/Orion/Face/Help.swift
-+++ b/app/Sources/Orion/Face/Help.swift
+--- a/app/Sources/BeatKey/Face/Help.swift
++++ b/app/Sources/BeatKey/Face/Help.swift
 @@ -320,16 +320,20 @@ enum HelpTipLogic {
          let blocked = blockers(others, control: control)
          let baseCovers = coverage(CGRect(origin: base, size: card), control: control, blockers: blocked)

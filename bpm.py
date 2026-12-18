@@ -146,10 +146,10 @@ def top3_with_confidence(scores, agree, winner):
 # ---------------------------------------------------------------- essentia path (main)
 
 def _tool(name):
-    """ORION_BIN (the Orion app's runtime) if set, then ./bin, else whatever is on PATH."""
+    """BEATKEY_BIN (the BeatKey app's runtime) if set, then ./bin, else whatever is on PATH."""
     import os
     import shutil
-    ob = os.environ.get("ORION_BIN")
+    ob = os.environ.get("BEATKEY_BIN")
     if ob and (Path(ob) / name).is_file():
         return str(Path(ob) / name)
     p = HERE / "bin" / name

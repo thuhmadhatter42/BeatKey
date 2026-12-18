@@ -1,4 +1,4 @@
-"""The scripts Beat Key installs into DAWs (app/Sources/Orion/Resources), run outside the DAW:
+"""The scripts Beat Key installs into DAWs (app/Sources/BeatKey/Resources), run outside the DAW:
 the Ableton Remote Script under Python with a fake Song, the REAPER ReaScript under `lua` with a
 fake reaper table, the Bitwig controller script under `node`. Lua / node missing = skipped."""
 import importlib.util
@@ -9,7 +9,7 @@ import struct
 import subprocess
 import unittest
 
-RES = pathlib.Path(__file__).resolve().parent.parent / "app" / "Sources" / "Orion" / "Resources"
+RES = pathlib.Path(__file__).resolve().parent.parent / "app" / "Sources" / "BeatKey" / "Resources"
 
 
 def load_ableton():

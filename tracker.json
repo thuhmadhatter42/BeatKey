@@ -170,7 +170,7 @@
     },
     {
       "status": "done",
-      "title": "Orion spec",
+      "title": "BeatKey spec",
       "size": "",
       "detail": "b804057 + a1046d6, Sep 12: menu-bar app that listens to the interface main outs, shows \"140 · A min\" live, opens a panel with Camelot code and a playable piano roll; loading state until confident, collapsed history list persisted. Draft; feature 2 of the Beat Key app, not started as of 2026-10-28. [SUPERSEDED 2026-11-10: built and public in the app (Listen, menu-bar readout, Advanced mode)]",
       "weight": 4
@@ -198,9 +198,9 @@
     },
     {
       "status": "done",
-      "title": "Beat Key (internal Orion) 0.1.18 released",
+      "title": "Beat Key (internal BeatKey) 0.1.18 released",
       "size": "0.1.0 to 0.1.18",
-      "detail": "beat_dl as a signed, notarized Mac app, free on fourletterrecords.com behind an FLR account. 0.1.16 released 2026-10-28 (tag Beat-Key-0.1.16), 0.1.18 (tag Beat-Key-0.1.18): Sparkle auto-update, golden key icon, in-app YouTube login (since 0.1.15), repo AGPL-3.0 (f9e0031), orion-v1 merged to main. Friends link beatkey.jshriver.com (friends-page/). Owed: J backs up the Sparkle private key; FLR site page update (icon, licences link). [CLOSED 2026-11-10: Sparkle key backed up to Sofia 2026-10-29, signing keys in Passwords 2026-11-09, FLR /beat-key page live 2026-11-10 00:08; latest public release is 0.1.59]",
+      "detail": "beat_dl as a signed, notarized Mac app, free on fourletterrecords.com behind an FLR account. 0.1.16 released 2026-10-28 (tag Beat-Key-0.1.16), 0.1.18 (tag Beat-Key-0.1.18): Sparkle auto-update, golden key icon, in-app YouTube login (since 0.1.15), repo AGPL-3.0 (f9e0031), beatkey-v1 merged to main. Friends link beatkey.jshriver.com (friends-page/). Owed: J backs up the Sparkle private key; FLR site page update (icon, licences link). [CLOSED 2026-11-10: Sparkle key backed up to Sofia 2026-10-29, signing keys in Passwords 2026-11-09, FLR /beat-key page live 2026-11-10 00:08; latest public release is 0.1.59]",
       "weight": 6
     },
     {

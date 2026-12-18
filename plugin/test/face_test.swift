@@ -263,8 +263,8 @@ struct FaceTest {
                 e.launch = { _, done in self.launched = true; self.running = true; DispatchQueue.main.async { done(nil) } }
                 e.post = { name, info in
                     DispatchQueue.main.async {
-                        if name.rawValue == "com.jshriver.orion.request", self.running, self.answersPing {
-                            self.handlers[Notification.Name("com.jshriver.orion.reading")]?.forEach { $0(["source": "none", "songID": ""]) }
+                        if name.rawValue == "com.jshriver.beatkey.request", self.running, self.answersPing {
+                            self.handlers[Notification.Name("com.jshriver.beatkey.reading")]?.forEach { $0(["source": "none", "songID": ""]) }
                         }
                         if name == PluginDownload.requestName, let r = PluginDownload.Request.decode(info).request {
                             self.downloadsSeen.append(r)

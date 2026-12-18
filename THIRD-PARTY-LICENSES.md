@@ -2,9 +2,9 @@
 
 Beat Key bundles free and open-source software. This file lists each component, its exact licence, where to get its source, and the full text of every licence that requires it.
 
-**Source for Beat Key and its modifications: https://github.com/thuhmadhatter42/Orion**
+**Source for Beat Key and its modifications: https://github.com/thuhmadhatter42/BeatKey**
 
-That repository holds all of Beat Key's own code (the Swift app in `app/`, the native analysis core in `core/`, the plug-ins in `plugin/`, the build scripts in `app/` and `tools/build-old-mac/`) and the build recipe for the macOS 11 ffmpeg. For the third-party programs below that Beat Key does not build itself, the table gives the upstream source location. If a link ever goes dead, open an issue at https://github.com/thuhmadhatter42/Orion/issues and the source will be supplied.
+That repository holds all of Beat Key's own code (the Swift app in `app/`, the native analysis core in `core/`, the plug-ins in `plugin/`, the build scripts in `app/` and `tools/build-old-mac/`) and the build recipe for the macOS 11 ffmpeg. For the third-party programs below that Beat Key does not build itself, the table gives the upstream source location. If a link ever goes dead, open an issue at https://github.com/thuhmadhatter42/BeatKey/issues and the source will be supplied.
 
 ## How the licences combine
 
@@ -19,7 +19,7 @@ That repository holds all of Beat Key's own code (the Swift app in `app/`, the n
 
 | Component | Version | Licence | Upstream / source |
 |---|---|---|---|
-| Beat Key (Swift app, native analysis core `core/`, plug-ins `plugin/`) | current release (file `VERSION`) | AGPL-3.0 (`LICENSE`) | https://github.com/thuhmadhatter42/Orion |
+| Beat Key (Swift app, native analysis core `core/`, plug-ins `plugin/`) | current release (file `VERSION`) | AGPL-3.0 (`LICENSE`) | https://github.com/thuhmadhatter42/BeatKey |
 | Essentia (the algorithms the native core ports; not shipped as a library) | 2.1b6.dev1110, commit 77a6a954f9497278ac214467e8040d40cbecdc30 (the reference the core's answers are checked against) | AGPL-3.0 | https://github.com/MTG/essentia , https://essentia.upf.edu |
 | TempoCNN model `deeptemp-k16-3` (`.pb`, its numpy conversion `.npz`, and the `.bkw` conversion the native core loads; always a separate data file, never compiled into a binary) | as published by Essentia | CC BY-NC-SA 4.0 | https://essentia.upf.edu/models.html#tempocnn , https://github.com/hendriks73/tempo-cnn |
 | libsamplerate (compiled into the native core, so into the app and every plug-in, from `core/vendor/libsamplerate-0.2.2`, medium sinc converter only, see its `VENDOR.txt`) | 0.2.2 | BSD-2-Clause | https://github.com/libsndfile/libsamplerate |
@@ -39,7 +39,7 @@ That repository holds all of Beat Key's own code (the Swift app in `app/`, the n
 | TempoCNN model licence | `models/README.md`; Essentia models page, https://essentia.upf.edu/models.html: "All the models created by the MTG are licensed under CC BY-NC-SA 4.0". |
 | ffmpeg 9.0.2 licence | `app/build/runtime/arm64/bin/ffmpeg -version` ("--enable-gpl --enable-version3 ... --enable-libx264 --enable-libx265") and `-L` ("GNU General Public License ... either version 3 of the License, or (at your option) any later version"). |
 | ffmpeg 7.1.1 Intel licence | `x86_64/bin/ffmpeg -version` ("7.1.1-tessus", "--enable-gpl ... --enable-version3") and `-L` (GPL version 3 or later). |
-| yt-dlp and Deno not shipped | The app downloads them on the user's request from `github.com/yt-dlp/yt-dlp` and `github.com/denoland/deno` (`app/Sources/Orion/DownloadTools/ToolFetcher.swift`); no copy is in the repository or the app. |
+| yt-dlp and Deno not shipped | The app downloads them on the user's request from `github.com/yt-dlp/yt-dlp` and `github.com/denoland/deno` (`app/Sources/BeatKey/DownloadTools/ToolFetcher.swift`); no copy is in the repository or the app. |
 | ffmpeg macOS 11 licence | `arm64/bin-legacy/ffmpeg -L` ("GNU Lesser General Public License ... version 2.1 or later"); its configuration has no `--enable-gpl`; `tools/build-old-mac/ffmpeg-arm64.sh` (ffmpeg 7.1.1, LAME 3.100). |
 
 ## Notes for redistributors

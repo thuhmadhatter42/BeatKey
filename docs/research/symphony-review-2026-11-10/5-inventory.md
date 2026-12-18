@@ -22,44 +22,44 @@ Total matching lines: **159** in **48** files. Exit status of the grep: 0.
 | 15 | `tools/pt-harvest/beatfind.py` |
 | 12 | `bpm.py` |
 | 10 | `THIRD-PARTY-LICENSES.md` |
-| 10 | `app/Sources/Orion/Live/LiveSession.swift` |
+| 10 | `app/Sources/BeatKey/Live/LiveSession.swift` |
 | 9 | `PICKUP.md` |
-| 7 | `app/Sources/Orion/Faceplate/FaceplateModel.swift` |
-| 7 | `app/Sources/Orion/LoginItem.swift` |
+| 7 | `app/Sources/BeatKey/Faceplate/FaceplateModel.swift` |
+| 7 | `app/Sources/BeatKey/LoginItem.swift` |
 | 7 | `tests/test_bpm_extras.py` |
 | 7 | `tools/pt-harvest/harvest.py` |
 | 6 | `app/runtime.sh` |
-| 5 | `app/Tests/OrionTests/DAWSendTests.swift` |
-| 5 | `app/Tests/OrionTests/EngineTests.swift` |
-| 5 | `app/Tests/OrionTests/LoginItemTests.swift` |
+| 5 | `app/Tests/BeatKeyTests/DAWSendTests.swift` |
+| 5 | `app/Tests/BeatKeyTests/EngineTests.swift` |
+| 5 | `app/Tests/BeatKeyTests/LoginItemTests.swift` |
 | 4 | `tests/test_app_run.py` |
 | 4 | `tools/build-old-mac/essentia.sh` |
-| 3 | `app/Tests/OrionTests/FaceplateTests.swift` |
-| 3 | `app/Tests/OrionTests/LiveFallbackTests.swift` |
-| 3 | `app/Tests/OrionTests/LoginTests.swift` |
-| 3 | `app/Tests/OrionTests/WindowParityTests.swift` |
+| 3 | `app/Tests/BeatKeyTests/FaceplateTests.swift` |
+| 3 | `app/Tests/BeatKeyTests/LiveFallbackTests.swift` |
+| 3 | `app/Tests/BeatKeyTests/LoginTests.swift` |
+| 3 | `app/Tests/BeatKeyTests/WindowParityTests.swift` |
 | 3 | `tools/build-old-mac/ffmpeg-arm64.sh` |
-| 2 | `app/Sources/Orion/DAWSend/ProToolsDriver.swift` |
-| 2 | `app/Sources/Orion/Runtime.swift` |
+| 2 | `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift` |
+| 2 | `app/Sources/BeatKey/Runtime.swift` |
 | 2 | `deps.sh` |
-| 1 | `app/Sources/Orion/DAWSend/AXRoutes.swift` |
-| 1 | `app/Sources/Orion/DAWSend/DAWSend.swift` |
-| 1 | `app/Sources/Orion/Faceplate/LCD.swift` |
-| 1 | `app/Sources/Orion/Harmony.swift` |
-| 1 | `app/Sources/Orion/HarmonyView.swift` |
-| 1 | `app/Sources/Orion/Live/SystemAudio.swift` |
-| 1 | `app/Sources/Orion/MenuBar.swift` |
-| 1 | `app/Sources/Orion/OrionApp.swift` |
-| 1 | `app/Sources/Orion/YouTubeLogin.swift` |
-| 1 | `app/Tests/OrionTests/AXDriverTests.swift` |
-| 1 | `app/Tests/OrionTests/AutoTuneSendTests.swift` |
-| 1 | `app/Tests/OrionTests/HarmonyTests.swift` |
-| 1 | `app/Tests/OrionTests/KeyTeachTests.swift` |
-| 1 | `app/Tests/OrionTests/LiveTests.swift` |
-| 1 | `app/Tests/OrionTests/MidiExportTests.swift` |
-| 1 | `app/Tests/OrionTests/PocketTests.swift` |
-| 1 | `app/Tests/OrionTests/ReadingTests.swift` |
-| 1 | `app/Tests/OrionTests/WavesTuneSendTests.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/AXRoutes.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/DAWSend.swift` |
+| 1 | `app/Sources/BeatKey/Faceplate/LCD.swift` |
+| 1 | `app/Sources/BeatKey/Harmony.swift` |
+| 1 | `app/Sources/BeatKey/HarmonyView.swift` |
+| 1 | `app/Sources/BeatKey/Live/SystemAudio.swift` |
+| 1 | `app/Sources/BeatKey/MenuBar.swift` |
+| 1 | `app/Sources/BeatKey/BeatKeyApp.swift` |
+| 1 | `app/Sources/BeatKey/YouTubeLogin.swift` |
+| 1 | `app/Tests/BeatKeyTests/AXDriverTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/AutoTuneSendTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/HarmonyTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/KeyTeachTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/LiveTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MidiExportTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/PocketTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/ReadingTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/WavesTuneSendTests.swift` |
 | 1 | `app/icon/archive/make_icon-staff-key.swift` |
 | 1 | `app_run.py` |
 | 1 | `models/README.md` |
@@ -68,7 +68,7 @@ Total matching lines: **159** in **48** files. Exit status of the grep: 0.
 | 1 | `tools/train-tempocnn/key_baseline.py` |
 | 1 | `tools/train-tempocnn/runs/key-baseline-2026-11-05/eval.md` |
 
-Top five: `tools/pt-harvest/beatfind.py` (15), `bpm.py` (12), `THIRD-PARTY-LICENSES.md` (10), `app/Sources/Orion/Live/LiveSession.swift` (10), `PICKUP.md` (9)
+Top five: `tools/pt-harvest/beatfind.py` (15), `bpm.py` (12), `THIRD-PARTY-LICENSES.md` (10), `app/Sources/BeatKey/Live/LiveSession.swift` (10), `PICKUP.md` (9)
 
 ### Table: file:line and line text
 
@@ -93,80 +93,80 @@ Top five: `tools/pt-harvest/beatfind.py` (15), `bpm.py` (12), `THIRD-PARTY-LICEN
 | `THIRD-PARTY-LICENSES.md:9345` | `URL: https://www.pycryptodome.org/` |
 | `THIRD-PARTY-LICENSES.md:9347` | `The source code in PyCryptodome is partially in the public domain` |
 | `THIRD-PARTY-LICENSES.md:9385` | `All direct contributions to PyCryptodome are released under the following` |
-| `app/Sources/Orion/DAWSend/AXRoutes.swift:176` | `/// Pro Tools, Logic Pro and Studio One / Studio Pro through Accessibility. No MIDI-file fallback` |
-| `app/Sources/Orion/DAWSend/DAWSend.swift:166` | `        case .logic, .studioOne: return AXDAWDriver(daw: d)   // Accessibility, MIDI fallback (AXRoutes.swift)` |
-| `app/Sources/Orion/DAWSend/ProToolsDriver.swift:6` | `/// and Key Change dialogs), and the tempo is read back over PTSL. No MIDI-file fallback.` |
-| `app/Sources/Orion/DAWSend/ProToolsDriver.swift:20` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("BeatKey-PT-\(UUID().uuidString)", isDirectory: true)` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:60` | `    /// fallback readout, which only says the video can't be downloaded.` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:187` | `/// needs-login-off = the fallback readout (YouTubeLogin.inApp off).` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:195` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:205` | `            model.url = "https://youtu.be/xxxxxxxxxxx"` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:215` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:218` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:224` | `            model.url = "https://youtu.be/xxxxxxxxxxx"` |
-| `app/Sources/Orion/Faceplate/LCD.swift:45` | `    /// same 182 pt the old layout spent there, so the window keeps its height.` |
-| `app/Sources/Orion/Harmony.swift:288` | `        FileManager.default.temporaryDirectory.appendingPathComponent("Beat Key Chords", isDirectory: true)` |
-| `app/Sources/Orion/HarmonyView.swift:486` | `    /// key whose name does not resolve is skipped and logged once (the fallback spelling stands).` |
-| `app/Sources/Orion/Live/LiveSession.swift:213` | `    case fallback(LiveSource, missingUID: String, channel: Int)` |
-| `app/Sources/Orion/Live/LiveSession.swift:217` | `        case .use(let s), .fallback(let s, _, _): return s` |
-| `app/Sources/Orion/Live/LiveSession.swift:221` | `    static let fallbackNotice = "SAVED INPUT MISSING · USING MAC AUDIO"` |
-| `app/Sources/Orion/Live/LiveSession.swift:231` | `        return .fallback(.system, missingUID: uid, channel: ch)` |
-| `app/Sources/Orion/Live/LiveSession.swift:344` | `    /// EOF on stdin ends the analyzer; it is stopped outright if it lingers past 'grace' s` |
-| `app/Sources/Orion/Live/LiveSession.swift:346` | `    func close() { close(grace: 2) }` |
-| `app/Sources/Orion/Live/LiveSession.swift:348` | `    func close(grace: TimeInterval) {` |
-| `app/Sources/Orion/Live/LiveSession.swift:355` | `        DispatchQueue.global().asyncAfter(deadline: .now() + grace) { if p.isRunning { p.terminate() } }` |
-| `app/Sources/Orion/Live/LiveSession.swift:489` | `        if case .fallback(_, let uid, let ch) = plan {` |
-| `app/Sources/Orion/Live/LiveSession.swift:493` | `            showNotice(LiveSourcePlan.fallbackNotice, gen: gen)` |
-| `app/Sources/Orion/Live/SystemAudio.swift:54` | `        // First time: macOS shows its own prompt and says no for now; the user allows it in` |
-| `app/Sources/Orion/LoginItem.swift:60` | `    private let legacy: LaunchAgentLoginItem?` |
-| `app/Sources/Orion/LoginItem.swift:62` | `    init(backend: LoginItemBackend? = nil, legacy: LaunchAgentLoginItem? = nil) {` |
-| `app/Sources/Orion/LoginItem.swift:65` | `            self.legacy = legacy` |
-| `app/Sources/Orion/LoginItem.swift:68` | `            self.legacy = LaunchAgentLoginItem()` |
-| `app/Sources/Orion/LoginItem.swift:71` | `            self.legacy = nil` |
-| `app/Sources/Orion/LoginItem.swift:77` | `        enabled = backend.isEnabled \|\| (legacy?.isEnabled ?? false)` |
-| `app/Sources/Orion/LoginItem.swift:86` | `            try legacy?.setEnabled(false)` |
-| `app/Sources/Orion/MenuBar.swift:87` | `/// would need a second, fallback path for 12). The title follows the LCD's reading. A click opens` |
-| `app/Sources/Orion/OrionApp.swift:201` | `                let scratch = CookieFile(url: FileManager.default.temporaryDirectory` |
-| `app/Sources/Orion/Runtime.swift:28` | `        let legacy = arch == "arm64" && osMajor == 11` |
-| `app/Sources/Orion/Runtime.swift:29` | `        return root.appendingPathComponent(arch).appendingPathComponent(legacy ? "bin-legacy" : "bin")` |
-| `app/Sources/Orion/YouTubeLogin.swift:9` | `    /// THE switch. true = LOG IN TO YOUTUBE opens Beat Key's login window. false = the fallback:` |
-| `app/Tests/OrionTests/AXDriverTests.swift:261` | `    func testLogicTempoFallsBackToDoubleClickAndTyping() {` |
-| `app/Tests/OrionTests/AutoTuneSendTests.swift:29` | `        let root = FileManager.default.temporaryDirectory.appendingPathComponent("atk-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/DAWSendTests.swift:129` | `        let lib = FileManager.default.temporaryDirectory.appendingPathComponent("bk-ul-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/DAWSendTests.swift:164` | `        let box = FileManager.default.temporaryDirectory.appendingPathComponent("bk-reaper-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/DAWSendTests.swift:183` | `        let box = FileManager.default.temporaryDirectory.appendingPathComponent("bk-reaper-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/DAWSendTests.swift:193` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bk-midi-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/DAWSendTests.swift:322` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bk-pt-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/EngineTests.swift:149` | `    func testLegacyBinOnArm64Macos11() {` |
-| `app/Tests/OrionTests/EngineTests.swift:150` | `        XCTAssertEqual(rt(os: 11).environment()["ORION_BIN"], "/R/runtime/arm64/bin-legacy")` |
-| `app/Tests/OrionTests/EngineTests.swift:151` | `        XCTAssertTrue(rt(os: 11).environment()["PATH"]!.contains("/R/runtime/arm64/bin-legacy:"))` |
-| `app/Tests/OrionTests/EngineTests.swift:157` | `        // deno lives in bin/ even when ffmpeg comes from bin-legacy, and only from macOS 12` |
-| `app/Tests/OrionTests/EngineTests.swift:166` | `        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("orion-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/FaceplateTests.swift:82` | `        // the window keeps its height: the band is what the old layout spent above the hairline` |
-| `app/Tests/OrionTests/FaceplateTests.swift:193` | `        let dir = fm.temporaryDirectory.appendingPathComponent("orion-drop-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/FaceplateTests.swift:210` | `        let dir = fm.temporaryDirectory.appendingPathComponent("orion-formats-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/HarmonyTests.swift:184` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("orion-test-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/KeyTeachTests.swift:12` | `        root = FileManager.default.temporaryDirectory.appendingPathComponent("teach-tests-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/LiveFallbackTests.swift:5` | `final class LiveFallbackTests: XCTestCase {` |
-| `app/Tests/OrionTests/LiveFallbackTests.swift:19` | `        XCTAssertEqual(p, .fallback(.system, missingUID: "scarlett", channel: 3))` |
-| `app/Tests/OrionTests/LiveFallbackTests.swift:56` | `        XCTAssertEqual(c.notice, LiveSourcePlan.fallbackNotice)` |
-| `app/Tests/OrionTests/LiveTests.swift:412` | `        p.close(grace: 100)   // let it finish the backlog (the app's Stop gives it 2 s)` |
-| `app/Tests/OrionTests/LoginItemTests.swift:6` | `        let u = FileManager.default.temporaryDirectory.appendingPathComponent("orion-la-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/LoginItemTests.swift:61` | `        let legacy = LaunchAgentLoginItem(folder: tempFolder(), bundleID: "com.jshriver.orion")` |
-| `app/Tests/OrionTests/LoginItemTests.swift:62` | `        try legacy.setEnabled(true)` |
-| `app/Tests/OrionTests/LoginItemTests.swift:64` | `        let s = LoginItemSettings(backend: b, legacy: legacy)` |
-| `app/Tests/OrionTests/LoginItemTests.swift:68` | `        XCTAssertFalse(legacy.isEnabled)         // one login item, not two` |
-| `app/Tests/OrionTests/LoginTests.swift:11` | `        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("orion-login-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/LoginTests.swift:138` | `        // the fallback: a plain readout` |
-| `app/Tests/OrionTests/LoginTests.swift:147` | `        XCTAssertNil(Faceplate.loginCap(busy: false, inApp: false))   // fallback: no button` |
-| `app/Tests/OrionTests/MidiExportTests.swift:63` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("midiexport-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/PocketTests.swift:178` | `        failed.url = "https://youtu.be/xxxxxxxxxxx"` |
-| `app/Tests/OrionTests/ReadingTests.swift:274` | `        let dir = fm.temporaryDirectory.appendingPathComponent("orion-intake-\(UUID().uuidString)")` |
-| `app/Tests/OrionTests/WavesTuneSendTests.swift:6` | `        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wt-\(UUID()).xps")` |
-| `app/Tests/OrionTests/WindowParityTests.swift:73` | `    func testDownloadPressedWithNothingToPasteFallsToDownload() {` |
-| `app/Tests/OrionTests/WindowParityTests.swift:97` | `        idle.clipboardLink = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
-| `app/Tests/OrionTests/WindowParityTests.swift:128` | `        login.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
-| `app/icon/archive/make_icon-staff-key.swift:227` | `let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Orion-\(getpid()).iconset")` |
+| `app/Sources/BeatKey/DAWSend/AXRoutes.swift:176` | `/// Pro Tools, Logic Pro and Studio One / Studio Pro through Accessibility. No MIDI-file fallback` |
+| `app/Sources/BeatKey/DAWSend/DAWSend.swift:166` | `        case .logic, .studioOne: return AXDAWDriver(daw: d)   // Accessibility, MIDI fallback (AXRoutes.swift)` |
+| `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift:6` | `/// and Key Change dialogs), and the tempo is read back over PTSL. No MIDI-file fallback.` |
+| `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift:20` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("BeatKey-PT-\(UUID().uuidString)", isDirectory: true)` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:60` | `    /// fallback readout, which only says the video can't be downloaded.` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:187` | `/// needs-login-off = the fallback readout (YouTubeLogin.inApp off).` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:195` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:205` | `            model.url = "https://youtu.be/xxxxxxxxxxx"` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:215` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:218` | `            model.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:224` | `            model.url = "https://youtu.be/xxxxxxxxxxx"` |
+| `app/Sources/BeatKey/Faceplate/LCD.swift:45` | `    /// same 182 pt the old layout spent there, so the window keeps its height.` |
+| `app/Sources/BeatKey/Harmony.swift:288` | `        FileManager.default.temporaryDirectory.appendingPathComponent("Beat Key Chords", isDirectory: true)` |
+| `app/Sources/BeatKey/HarmonyView.swift:486` | `    /// key whose name does not resolve is skipped and logged once (the fallback spelling stands).` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:213` | `    case fallback(LiveSource, missingUID: String, channel: Int)` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:217` | `        case .use(let s), .fallback(let s, _, _): return s` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:221` | `    static let fallbackNotice = "SAVED INPUT MISSING · USING MAC AUDIO"` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:231` | `        return .fallback(.system, missingUID: uid, channel: ch)` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:344` | `    /// EOF on stdin ends the analyzer; it is stopped outright if it lingers past 'grace' s` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:346` | `    func close() { close(grace: 2) }` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:348` | `    func close(grace: TimeInterval) {` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:355` | `        DispatchQueue.global().asyncAfter(deadline: .now() + grace) { if p.isRunning { p.terminate() } }` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:489` | `        if case .fallback(_, let uid, let ch) = plan {` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:493` | `            showNotice(LiveSourcePlan.fallbackNotice, gen: gen)` |
+| `app/Sources/BeatKey/Live/SystemAudio.swift:54` | `        // First time: macOS shows its own prompt and says no for now; the user allows it in` |
+| `app/Sources/BeatKey/LoginItem.swift:60` | `    private let legacy: LaunchAgentLoginItem?` |
+| `app/Sources/BeatKey/LoginItem.swift:62` | `    init(backend: LoginItemBackend? = nil, legacy: LaunchAgentLoginItem? = nil) {` |
+| `app/Sources/BeatKey/LoginItem.swift:65` | `            self.legacy = legacy` |
+| `app/Sources/BeatKey/LoginItem.swift:68` | `            self.legacy = LaunchAgentLoginItem()` |
+| `app/Sources/BeatKey/LoginItem.swift:71` | `            self.legacy = nil` |
+| `app/Sources/BeatKey/LoginItem.swift:77` | `        enabled = backend.isEnabled \|\| (legacy?.isEnabled ?? false)` |
+| `app/Sources/BeatKey/LoginItem.swift:86` | `            try legacy?.setEnabled(false)` |
+| `app/Sources/BeatKey/MenuBar.swift:87` | `/// would need a second, fallback path for 12). The title follows the LCD's reading. A click opens` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:201` | `                let scratch = CookieFile(url: FileManager.default.temporaryDirectory` |
+| `app/Sources/BeatKey/Runtime.swift:28` | `        let legacy = arch == "arm64" && osMajor == 11` |
+| `app/Sources/BeatKey/Runtime.swift:29` | `        return root.appendingPathComponent(arch).appendingPathComponent(legacy ? "bin-legacy" : "bin")` |
+| `app/Sources/BeatKey/YouTubeLogin.swift:9` | `    /// THE switch. true = LOG IN TO YOUTUBE opens Beat Key's login window. false = the fallback:` |
+| `app/Tests/BeatKeyTests/AXDriverTests.swift:261` | `    func testLogicTempoFallsBackToDoubleClickAndTyping() {` |
+| `app/Tests/BeatKeyTests/AutoTuneSendTests.swift:29` | `        let root = FileManager.default.temporaryDirectory.appendingPathComponent("atk-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:129` | `        let lib = FileManager.default.temporaryDirectory.appendingPathComponent("bk-ul-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:164` | `        let box = FileManager.default.temporaryDirectory.appendingPathComponent("bk-reaper-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:183` | `        let box = FileManager.default.temporaryDirectory.appendingPathComponent("bk-reaper-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:193` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bk-midi-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:322` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bk-pt-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:149` | `    func testLegacyBinOnArm64Macos11() {` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:150` | `        XCTAssertEqual(rt(os: 11).environment()["BEATKEY_BIN"], "/R/runtime/arm64/bin-legacy")` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:151` | `        XCTAssertTrue(rt(os: 11).environment()["PATH"]!.contains("/R/runtime/arm64/bin-legacy:"))` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:157` | `        // deno lives in bin/ even when ffmpeg comes from bin-legacy, and only from macOS 12` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:166` | `        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("beatkey-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/FaceplateTests.swift:82` | `        // the window keeps its height: the band is what the old layout spent above the hairline` |
+| `app/Tests/BeatKeyTests/FaceplateTests.swift:193` | `        let dir = fm.temporaryDirectory.appendingPathComponent("beatkey-drop-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/FaceplateTests.swift:210` | `        let dir = fm.temporaryDirectory.appendingPathComponent("beatkey-formats-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/HarmonyTests.swift:184` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("beatkey-test-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/KeyTeachTests.swift:12` | `        root = FileManager.default.temporaryDirectory.appendingPathComponent("teach-tests-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/LiveFallbackTests.swift:5` | `final class LiveFallbackTests: XCTestCase {` |
+| `app/Tests/BeatKeyTests/LiveFallbackTests.swift:19` | `        XCTAssertEqual(p, .fallback(.system, missingUID: "scarlett", channel: 3))` |
+| `app/Tests/BeatKeyTests/LiveFallbackTests.swift:56` | `        XCTAssertEqual(c.notice, LiveSourcePlan.fallbackNotice)` |
+| `app/Tests/BeatKeyTests/LiveTests.swift:412` | `        p.close(grace: 100)   // let it finish the backlog (the app's Stop gives it 2 s)` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:6` | `        let u = FileManager.default.temporaryDirectory.appendingPathComponent("beatkey-la-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:61` | `        let legacy = LaunchAgentLoginItem(folder: tempFolder(), bundleID: "com.jshriver.beatkey")` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:62` | `        try legacy.setEnabled(true)` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:64` | `        let s = LoginItemSettings(backend: b, legacy: legacy)` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:68` | `        XCTAssertFalse(legacy.isEnabled)         // one login item, not two` |
+| `app/Tests/BeatKeyTests/LoginTests.swift:11` | `        tmp = FileManager.default.temporaryDirectory.appendingPathComponent("beatkey-login-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/LoginTests.swift:138` | `        // the fallback: a plain readout` |
+| `app/Tests/BeatKeyTests/LoginTests.swift:147` | `        XCTAssertNil(Faceplate.loginCap(busy: false, inApp: false))   // fallback: no button` |
+| `app/Tests/BeatKeyTests/MidiExportTests.swift:63` | `        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("midiexport-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/PocketTests.swift:178` | `        failed.url = "https://youtu.be/xxxxxxxxxxx"` |
+| `app/Tests/BeatKeyTests/ReadingTests.swift:274` | `        let dir = fm.temporaryDirectory.appendingPathComponent("beatkey-intake-\(UUID().uuidString)")` |
+| `app/Tests/BeatKeyTests/WavesTuneSendTests.swift:6` | `        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wt-\(UUID()).xps")` |
+| `app/Tests/BeatKeyTests/WindowParityTests.swift:73` | `    func testDownloadPressedWithNothingToPasteFallsToDownload() {` |
+| `app/Tests/BeatKeyTests/WindowParityTests.swift:97` | `        idle.clipboardLink = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
+| `app/Tests/BeatKeyTests/WindowParityTests.swift:128` | `        login.url = "https://www.youtube.com/watch?v=xxxxxxxxxxx"` |
+| `app/icon/archive/make_icon-staff-key.swift:227` | `let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("BeatKey-\(getpid()).iconset")` |
 | `app/runtime.sh:4` | `#   bin/     ffmpeg ffprobe yt-dlp deno   (arm64 also gets bin-legacy/ = ffmpeg 7.1.1 for macOS 11)` |
 | `app/runtime.sh:7` | `#            built for macOS 12.0 (LC_BUILD_VERSION minos), so bin-legacy/ (macOS 11) gets none.` |
 | `app/runtime.sh:49` | `    mkdir -p "$d/bin-legacy"` |
@@ -256,105 +256,105 @@ Total: **66** lines in **30** files.
 
 | Count | File |
 |---|---|
-| 14 | `app/Sources/Orion/AppLog.swift` |
-| 5 | `app/Sources/Orion/Doctor.swift` |
-| 5 | `app/Sources/Orion/Runtime.swift` |
-| 5 | `app/Tests/OrionTests/MotionFrameTests.swift` |
-| 3 | `app/Tests/OrionTests/DAWSendTests.swift` |
-| 2 | `app/Sources/Orion/AutoTuneSend.swift` |
-| 2 | `app/Sources/Orion/DAWSend/PTSLClient.swift` |
-| 2 | `app/Sources/Orion/DAWSend/ProToolsDriver.swift` |
-| 2 | `app/Sources/Orion/Hotkeys.swift` |
-| 2 | `app/Sources/Orion/Live/LiveSession.swift` |
-| 2 | `app/Sources/Orion/Reading.swift` |
-| 2 | `app/Tests/OrionTests/FaceplateTests.swift` |
-| 2 | `app/Tests/OrionTests/LoginTests.swift` |
+| 14 | `app/Sources/BeatKey/AppLog.swift` |
+| 5 | `app/Sources/BeatKey/Doctor.swift` |
+| 5 | `app/Sources/BeatKey/Runtime.swift` |
+| 5 | `app/Tests/BeatKeyTests/MotionFrameTests.swift` |
+| 3 | `app/Tests/BeatKeyTests/DAWSendTests.swift` |
+| 2 | `app/Sources/BeatKey/AutoTuneSend.swift` |
+| 2 | `app/Sources/BeatKey/DAWSend/PTSLClient.swift` |
+| 2 | `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift` |
+| 2 | `app/Sources/BeatKey/Hotkeys.swift` |
+| 2 | `app/Sources/BeatKey/Live/LiveSession.swift` |
+| 2 | `app/Sources/BeatKey/Reading.swift` |
+| 2 | `app/Tests/BeatKeyTests/FaceplateTests.swift` |
+| 2 | `app/Tests/BeatKeyTests/LoginTests.swift` |
 | 2 | `app/icon/archive/make_icon-staff-key.swift` |
-| 1 | `app/Sources/Orion/DAWSend/AbletonDriver.swift` |
-| 1 | `app/Sources/Orion/DAWSend/DAWSend.swift` |
-| 1 | `app/Sources/Orion/DAWSend/ReaperDriver.swift` |
-| 1 | `app/Sources/Orion/Event.swift` |
-| 1 | `app/Sources/Orion/Faceplate/FaceplateModel.swift` |
-| 1 | `app/Sources/Orion/KeyTeach.swift` |
-| 1 | `app/Sources/Orion/Live/SystemAudio.swift` |
-| 1 | `app/Sources/Orion/WavesTuneSend.swift` |
-| 1 | `app/Sources/Orion/YouTubeLogin.swift` |
-| 1 | `app/Tests/OrionTests/AutoTuneSendTests.swift` |
-| 1 | `app/Tests/OrionTests/EngineTests.swift` |
-| 1 | `app/Tests/OrionTests/HarmonyTests.swift` |
-| 1 | `app/Tests/OrionTests/KeyTeachTests.swift` |
-| 1 | `app/Tests/OrionTests/LoginItemTests.swift` |
-| 1 | `app/Tests/OrionTests/MidiExportTests.swift` |
-| 1 | `app/Tests/OrionTests/ReadingTests.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/AbletonDriver.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/DAWSend.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/ReaperDriver.swift` |
+| 1 | `app/Sources/BeatKey/Event.swift` |
+| 1 | `app/Sources/BeatKey/Faceplate/FaceplateModel.swift` |
+| 1 | `app/Sources/BeatKey/KeyTeach.swift` |
+| 1 | `app/Sources/BeatKey/Live/SystemAudio.swift` |
+| 1 | `app/Sources/BeatKey/WavesTuneSend.swift` |
+| 1 | `app/Sources/BeatKey/YouTubeLogin.swift` |
+| 1 | `app/Tests/BeatKeyTests/AutoTuneSendTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/EngineTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/HarmonyTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/KeyTeachTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/LoginItemTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MidiExportTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/ReadingTests.swift` |
 
-Top five: `app/Sources/Orion/AppLog.swift` (14), `app/Sources/Orion/Doctor.swift` (5), `app/Sources/Orion/Runtime.swift` (5), `app/Tests/OrionTests/MotionFrameTests.swift` (5), `app/Tests/OrionTests/DAWSendTests.swift` (3)
+Top five: `app/Sources/BeatKey/AppLog.swift` (14), `app/Sources/BeatKey/Doctor.swift` (5), `app/Sources/BeatKey/Runtime.swift` (5), `app/Tests/BeatKeyTests/MotionFrameTests.swift` (5), `app/Tests/BeatKeyTests/DAWSendTests.swift` (3)
 
 | file:line | line text |
 |---|---|
-| `app/Sources/Orion/AppLog.swift:58` | `            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/AppLog.swift:59` | `            if let a = try? fm.attributesOfItem(atPath: url.path), (a[.size] as? Int ?? 0) > 5_000_000 {` |
-| `app/Sources/Orion/AppLog.swift:61` | `                try? fm.removeItem(at: old)` |
-| `app/Sources/Orion/AppLog.swift:62` | `                try? fm.moveItem(at: url, to: old)` |
-| `app/Sources/Orion/AppLog.swift:65` | `            guard let h = try? FileHandle(forWritingTo: url) else { return }` |
-| `app/Sources/Orion/AppLog.swift:68` | `            try? h.close()` |
-| `app/Sources/Orion/AppLog.swift:77` | `        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/AppLog.swift:78` | `        if let a = try? fm.attributesOfItem(atPath: analyzerURL.path), (a[.size] as? Int ?? 0) > 5_000_000 {` |
-| `app/Sources/Orion/AppLog.swift:79` | `            try? fm.removeItem(at: analyzerURL)` |
-| `app/Sources/Orion/AppLog.swift:82` | `        guard let h = try? FileHandle(forWritingTo: analyzerURL) else {` |
-| `app/Sources/Orion/AppLog.swift:95` | `        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/AppLog.swift:96` | `        if let prev = try? String(contentsOf: marker, encoding: .utf8) {` |
-| `app/Sources/Orion/AppLog.swift:101` | `        try? me.write(to: marker, atomically: true, encoding: .utf8)` |
-| `app/Sources/Orion/AppLog.swift:109` | `        try? FileManager.default.removeItem(at: marker)` |
-| `app/Sources/Orion/AutoTuneSend.swift:54` | `                _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp)` |
-| `app/Sources/Orion/AutoTuneSend.swift:61` | `            try? FileManager.default.removeItem(at: tmp)` |
-| `app/Sources/Orion/DAWSend/AbletonDriver.swift:50` | `        _ = try ping()` |
-| `app/Sources/Orion/DAWSend/DAWSend.swift:347` | `        for case let u? in urls { if let s = try? String(contentsOf: u, encoding: .utf8) { return s } }` |
-| `app/Sources/Orion/DAWSend/PTSLClient.swift:235` | `        return ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any]) ?? [:]` |
-| `app/Sources/Orion/DAWSend/PTSLClient.swift:240` | `        guard let d = json.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],` |
-| `app/Sources/Orion/DAWSend/ProToolsDriver.swift:15` | `        try AXDAWDriver.sendAX(.proTools, p, readBack: { try? sessionTempo() })` |
-| `app/Sources/Orion/DAWSend/ProToolsDriver.swift:39` | `        let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []` |
-| `app/Sources/Orion/DAWSend/ReaperDriver.swift:53` | `            if let text = try? String(contentsOf: reply, encoding: .utf8) {` |
-| `app/Sources/Orion/Doctor.swift:56` | `        try? FileManager.default.removeItem(at: probe)` |
-| `app/Sources/Orion/Doctor.swift:79` | `            if (try? reseed()) != nil { fixed.append("RESTORED YT-DLP") }` |
-| `app/Sources/Orion/Doctor.swift:84` | `            if (try? reseed()) != nil, !fixed.contains("RESTORED YT-DLP") { fixed.append("RESTORED YT-DLP") }` |
-| `app/Sources/Orion/Doctor.swift:128` | `        try? fm.createDirectory(at: rt.support, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/Doctor.swift:130` | `        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: rt.stamp.path)` |
-| `app/Sources/Orion/Event.swift:85` | `              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]` |
-| `app/Sources/Orion/Faceplate/FaceplateModel.swift:132` | `                  (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true` |
-| `app/Sources/Orion/Hotkeys.swift:112` | `        return (try? JSONDecoder().decode(Shortcut?.self, from: data)) ?? nil` |
-| `app/Sources/Orion/Hotkeys.swift:127` | `        if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: ShortcutStore.key(a)) }` |
-| `app/Sources/Orion/KeyTeach.swift:111` | `            let size = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue` |
-| `app/Sources/Orion/Live/LiveSession.swift:20` | `              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],` |
-| `app/Sources/Orion/Live/LiveSession.swift:352` | `            try? stdin.fileHandleForWriting.close()` |
-| `app/Sources/Orion/Live/SystemAudio.swift:136` | `        let mono: [Float]? = try? sb.withAudioBufferList { list, _ in SystemAudioCapture.mono(list) }` |
-| `app/Sources/Orion/Reading.swift:245` | `        let saved = defaults.data(forKey: RecentStore.key).flatMap { try? JSONDecoder().decode([Reading].self, from: $0) }` |
-| `app/Sources/Orion/Reading.swift:265` | `        if let data = try? JSONEncoder().encode(readings) { defaults.set(data, forKey: RecentStore.key) }` |
-| `app/Sources/Orion/Runtime.swift:129` | `        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/Runtime.swift:131` | `        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: stamp.path)` |
-| `app/Sources/Orion/Runtime.swift:142` | `        guard let m = (try? FileManager.default.attributesOfItem(atPath: stamp.path))?[.modificationDate] as? Date` |
-| `app/Sources/Orion/Runtime.swift:169` | `        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)` |
-| `app/Sources/Orion/Runtime.swift:171` | `        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: stamp.path)` |
-| `app/Sources/Orion/WavesTuneSend.swift:20` | `        guard let dirs = try? fm.contentsOfDirectory(atPath: "/Applications/Waves") else { return false }` |
-| `app/Sources/Orion/YouTubeLogin.swift:134` | `    func delete() { try? FileManager.default.removeItem(at: url) }` |
-| `app/Tests/OrionTests/AutoTuneSendTests.swift:32` | `        defer { try? FileManager.default.removeItem(at: root) }` |
-| `app/Tests/OrionTests/DAWSendTests.swift:170` | `                if let t = try? String(contentsOf: req, encoding: .utf8) {` |
-| `app/Tests/OrionTests/DAWSendTests.swift:172` | `                    try? DAWFiles.write(ReaperDriver.encode(["id": r["id"]!, "ok": "1", "bpm": r["bpm"]!]), to: box.appendingPathComponent("reply.txt"))` |
-| `app/Tests/OrionTests/DAWSendTests.swift:323` | `        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)` |
-| `app/Tests/OrionTests/EngineTests.swift:167` | `        defer { try? FileManager.default.removeItem(at: tmp) }` |
-| `app/Tests/OrionTests/FaceplateTests.swift:195` | `        defer { try? fm.removeItem(at: dir) }` |
-| `app/Tests/OrionTests/FaceplateTests.swift:212` | `        defer { try? fm.removeItem(at: dir) }` |
-| `app/Tests/OrionTests/HarmonyTests.swift:185` | `        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }` |
-| `app/Tests/OrionTests/KeyTeachTests.swift:16` | `        try? FileManager.default.trashItem(at: root, resultingItemURL: nil)` |
-| `app/Tests/OrionTests/LoginItemTests.swift:7` | `        addTeardownBlock { try? FileManager.default.removeItem(at: u) }` |
-| `app/Tests/OrionTests/LoginTests.swift:12` | `        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)` |
-| `app/Tests/OrionTests/LoginTests.swift:17` | `        try? FileManager.default.removeItem(at: tmp)` |
-| `app/Tests/OrionTests/MidiExportTests.swift:65` | `        defer { try? FileManager.default.removeItem(at: dir) }` |
-| `app/Tests/OrionTests/MotionFrameTests.swift:214` | `        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)` |
-| `app/Tests/OrionTests/MotionFrameTests.swift:233` | `            try? png.write(to: out.appendingPathComponent("\(name).png"))` |
-| `app/Tests/OrionTests/MotionFrameTests.swift:247` | `            try? FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)` |
-| `app/Tests/OrionTests/MotionFrameTests.swift:249` | `            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }` |
-| `app/Tests/OrionTests/MotionFrameTests.swift:250` | `            else { try? line.write(to: u, atomically: true, encoding: .utf8) }` |
-| `app/Tests/OrionTests/ReadingTests.swift:276` | `        defer { try? fm.removeItem(at: dir); Intake.handler = nil }` |
+| `app/Sources/BeatKey/AppLog.swift:58` | `            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/AppLog.swift:59` | `            if let a = try? fm.attributesOfItem(atPath: url.path), (a[.size] as? Int ?? 0) > 5_000_000 {` |
+| `app/Sources/BeatKey/AppLog.swift:61` | `                try? fm.removeItem(at: old)` |
+| `app/Sources/BeatKey/AppLog.swift:62` | `                try? fm.moveItem(at: url, to: old)` |
+| `app/Sources/BeatKey/AppLog.swift:65` | `            guard let h = try? FileHandle(forWritingTo: url) else { return }` |
+| `app/Sources/BeatKey/AppLog.swift:68` | `            try? h.close()` |
+| `app/Sources/BeatKey/AppLog.swift:77` | `        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/AppLog.swift:78` | `        if let a = try? fm.attributesOfItem(atPath: analyzerURL.path), (a[.size] as? Int ?? 0) > 5_000_000 {` |
+| `app/Sources/BeatKey/AppLog.swift:79` | `            try? fm.removeItem(at: analyzerURL)` |
+| `app/Sources/BeatKey/AppLog.swift:82` | `        guard let h = try? FileHandle(forWritingTo: analyzerURL) else {` |
+| `app/Sources/BeatKey/AppLog.swift:95` | `        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/AppLog.swift:96` | `        if let prev = try? String(contentsOf: marker, encoding: .utf8) {` |
+| `app/Sources/BeatKey/AppLog.swift:101` | `        try? me.write(to: marker, atomically: true, encoding: .utf8)` |
+| `app/Sources/BeatKey/AppLog.swift:109` | `        try? FileManager.default.removeItem(at: marker)` |
+| `app/Sources/BeatKey/AutoTuneSend.swift:54` | `                _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp)` |
+| `app/Sources/BeatKey/AutoTuneSend.swift:61` | `            try? FileManager.default.removeItem(at: tmp)` |
+| `app/Sources/BeatKey/DAWSend/AbletonDriver.swift:50` | `        _ = try ping()` |
+| `app/Sources/BeatKey/DAWSend/DAWSend.swift:347` | `        for case let u? in urls { if let s = try? String(contentsOf: u, encoding: .utf8) { return s } }` |
+| `app/Sources/BeatKey/DAWSend/PTSLClient.swift:235` | `        return ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any]) ?? [:]` |
+| `app/Sources/BeatKey/DAWSend/PTSLClient.swift:240` | `        guard let d = json.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],` |
+| `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift:15` | `        try AXDAWDriver.sendAX(.proTools, p, readBack: { try? sessionTempo() })` |
+| `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift:39` | `        let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []` |
+| `app/Sources/BeatKey/DAWSend/ReaperDriver.swift:53` | `            if let text = try? String(contentsOf: reply, encoding: .utf8) {` |
+| `app/Sources/BeatKey/Doctor.swift:56` | `        try? FileManager.default.removeItem(at: probe)` |
+| `app/Sources/BeatKey/Doctor.swift:79` | `            if (try? reseed()) != nil { fixed.append("RESTORED YT-DLP") }` |
+| `app/Sources/BeatKey/Doctor.swift:84` | `            if (try? reseed()) != nil, !fixed.contains("RESTORED YT-DLP") { fixed.append("RESTORED YT-DLP") }` |
+| `app/Sources/BeatKey/Doctor.swift:128` | `        try? fm.createDirectory(at: rt.support, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/Doctor.swift:130` | `        try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: rt.stamp.path)` |
+| `app/Sources/BeatKey/Event.swift:85` | `              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]` |
+| `app/Sources/BeatKey/Faceplate/FaceplateModel.swift:132` | `                  (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true` |
+| `app/Sources/BeatKey/Hotkeys.swift:112` | `        return (try? JSONDecoder().decode(Shortcut?.self, from: data)) ?? nil` |
+| `app/Sources/BeatKey/Hotkeys.swift:127` | `        if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: ShortcutStore.key(a)) }` |
+| `app/Sources/BeatKey/KeyTeach.swift:111` | `            let size = ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:20` | `              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:352` | `            try? stdin.fileHandleForWriting.close()` |
+| `app/Sources/BeatKey/Live/SystemAudio.swift:136` | `        let mono: [Float]? = try? sb.withAudioBufferList { list, _ in SystemAudioCapture.mono(list) }` |
+| `app/Sources/BeatKey/Reading.swift:245` | `        let saved = defaults.data(forKey: RecentStore.key).flatMap { try? JSONDecoder().decode([Reading].self, from: $0) }` |
+| `app/Sources/BeatKey/Reading.swift:265` | `        if let data = try? JSONEncoder().encode(readings) { defaults.set(data, forKey: RecentStore.key) }` |
+| `app/Sources/BeatKey/Runtime.swift:129` | `        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/Runtime.swift:131` | `        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: stamp.path)` |
+| `app/Sources/BeatKey/Runtime.swift:142` | `        guard let m = (try? FileManager.default.attributesOfItem(atPath: stamp.path))?[.modificationDate] as? Date` |
+| `app/Sources/BeatKey/Runtime.swift:169` | `        try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)` |
+| `app/Sources/BeatKey/Runtime.swift:171` | `        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: stamp.path)` |
+| `app/Sources/BeatKey/WavesTuneSend.swift:20` | `        guard let dirs = try? fm.contentsOfDirectory(atPath: "/Applications/Waves") else { return false }` |
+| `app/Sources/BeatKey/YouTubeLogin.swift:134` | `    func delete() { try? FileManager.default.removeItem(at: url) }` |
+| `app/Tests/BeatKeyTests/AutoTuneSendTests.swift:32` | `        defer { try? FileManager.default.removeItem(at: root) }` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:170` | `                if let t = try? String(contentsOf: req, encoding: .utf8) {` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:172` | `                    try? DAWFiles.write(ReaperDriver.encode(["id": r["id"]!, "ok": "1", "bpm": r["bpm"]!]), to: box.appendingPathComponent("reply.txt"))` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:323` | `        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)` |
+| `app/Tests/BeatKeyTests/EngineTests.swift:167` | `        defer { try? FileManager.default.removeItem(at: tmp) }` |
+| `app/Tests/BeatKeyTests/FaceplateTests.swift:195` | `        defer { try? fm.removeItem(at: dir) }` |
+| `app/Tests/BeatKeyTests/FaceplateTests.swift:212` | `        defer { try? fm.removeItem(at: dir) }` |
+| `app/Tests/BeatKeyTests/HarmonyTests.swift:185` | `        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }` |
+| `app/Tests/BeatKeyTests/KeyTeachTests.swift:16` | `        try? FileManager.default.trashItem(at: root, resultingItemURL: nil)` |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift:7` | `        addTeardownBlock { try? FileManager.default.removeItem(at: u) }` |
+| `app/Tests/BeatKeyTests/LoginTests.swift:12` | `        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)` |
+| `app/Tests/BeatKeyTests/LoginTests.swift:17` | `        try? FileManager.default.removeItem(at: tmp)` |
+| `app/Tests/BeatKeyTests/MidiExportTests.swift:65` | `        defer { try? FileManager.default.removeItem(at: dir) }` |
+| `app/Tests/BeatKeyTests/MotionFrameTests.swift:214` | `        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)` |
+| `app/Tests/BeatKeyTests/MotionFrameTests.swift:233` | `            try? png.write(to: out.appendingPathComponent("\(name).png"))` |
+| `app/Tests/BeatKeyTests/MotionFrameTests.swift:247` | `            try? FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)` |
+| `app/Tests/BeatKeyTests/MotionFrameTests.swift:249` | `            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }` |
+| `app/Tests/BeatKeyTests/MotionFrameTests.swift:250` | `            else { try? line.write(to: u, atomically: true, encoding: .utf8) }` |
+| `app/Tests/BeatKeyTests/ReadingTests.swift:276` | `        defer { try? fm.removeItem(at: dir); Intake.handler = nil }` |
 | `app/icon/archive/make_icon-staff-key.swift:228` | `try? fm.removeItem(at: iconset)` |
 | `app/icon/archive/make_icon-staff-key.swift:241` | `try? fm.removeItem(at: iconset)` |
 
@@ -364,31 +364,31 @@ Total: **25** catch blocks in **17** files. Body status is from a brace count in
 
 | file:line | line text | body status |
 |---|---|---|
-| `app/Sources/Orion/AutoTuneSend.swift:59` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:399` | `            do { try step(inner) } catch { note("skipped \(inner): \(error)") }` | inline body with statement(s) |
-| `app/Sources/Orion/DAWSend/AXRoutes.swift:160` | `                catch {` | body has statement(s) |
-| `app/Sources/Orion/DAWSend/DAWSend.swift:286` | `                do { try s.install?() } catch { return SendOutcome(daw: d, ok: false, message: "\(error)") }` | inline body with statement(s) |
-| `app/Sources/Orion/DAWSend/DAWSend.swift:287` | `            } catch {` | body has statement(s) |
-| `app/Sources/Orion/Engine.swift:43` | `            do { try p.run() } catch {` | body has statement(s) |
-| `app/Sources/Orion/Harmony.swift:299` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/KeyTeach.swift:119` | `                } catch {` | body has statement(s) |
-| `app/Sources/Orion/KeyTeach.swift:136` | `                } catch {` | body has statement(s) |
-| `app/Sources/Orion/KeyTeach.swift:233` | `            } catch {` | body has statement(s) |
-| `app/Sources/Orion/Live/AudioInput.swift:185` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/Live/LiveSession.swift:312` | `        do { try process.run() } catch { AppLog.log("analyzer failed to start: \(error)"); return nil }` | inline body with statement(s) |
-| `app/Sources/Orion/Live/LiveSession.swift:337` | `            do { try stdin.fileHandleForWriting.write(contentsOf: data) } catch {` | body has statement(s) |
-| `app/Sources/Orion/Live/SystemAudio.swift:94` | `            } catch {` | body has statement(s) |
-| `app/Sources/Orion/LoginItem.swift:88` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/MidiExport.swift:105` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/NoteSynth.swift:89` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/NoteSynth.swift:96` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/Runtime.swift:79` | `        do { try p.run() } catch { return (-1, "\(error)") }` | inline body with statement(s) |
-| `app/Sources/Orion/Runtime.swift:121` | `        do { try seedYtDlp() } catch { AppLog.log("yt-dlp seed into \(ytdlp.path) failed: \(error); downloads will fail") }` | inline body with statement(s) |
-| `app/Sources/Orion/Runtime.swift:158` | `            do { try reseed() } catch { AppLog.log("yt-dlp reseed failed: \(error)") }` | inline body with statement(s) |
-| `app/Sources/Orion/Runtime.swift:165` | `                do { try reseed() } catch { AppLog.log("yt-dlp reseed failed: \(error)") }` | inline body with statement(s) |
-| `app/Sources/Orion/WavesTuneSend.swift:77` | `        } catch {` | body has statement(s) |
-| `app/Sources/Orion/YouTubeLogin.swift:246` | `            do { try self.file.write(cookies) } catch {` | body has statement(s) |
-| `app/Tests/OrionTests/MarketingRenderTests.swift:40` | `            } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/AutoTuneSend.swift:59` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:399` | `            do { try step(inner) } catch { note("skipped \(inner): \(error)") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/DAWSend/AXRoutes.swift:160` | `                catch {` | body has statement(s) |
+| `app/Sources/BeatKey/DAWSend/DAWSend.swift:286` | `                do { try s.install?() } catch { return SendOutcome(daw: d, ok: false, message: "\(error)") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/DAWSend/DAWSend.swift:287` | `            } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Engine.swift:43` | `            do { try p.run() } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Harmony.swift:299` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/KeyTeach.swift:119` | `                } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/KeyTeach.swift:136` | `                } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/KeyTeach.swift:233` | `            } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Live/AudioInput.swift:185` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Live/LiveSession.swift:312` | `        do { try process.run() } catch { AppLog.log("analyzer failed to start: \(error)"); return nil }` | inline body with statement(s) |
+| `app/Sources/BeatKey/Live/LiveSession.swift:337` | `            do { try stdin.fileHandleForWriting.write(contentsOf: data) } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Live/SystemAudio.swift:94` | `            } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/LoginItem.swift:88` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/MidiExport.swift:105` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/NoteSynth.swift:89` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/NoteSynth.swift:96` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/Runtime.swift:79` | `        do { try p.run() } catch { return (-1, "\(error)") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/Runtime.swift:121` | `        do { try seedYtDlp() } catch { AppLog.log("yt-dlp seed into \(ytdlp.path) failed: \(error); downloads will fail") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/Runtime.swift:158` | `            do { try reseed() } catch { AppLog.log("yt-dlp reseed failed: \(error)") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/Runtime.swift:165` | `                do { try reseed() } catch { AppLog.log("yt-dlp reseed failed: \(error)") }` | inline body with statement(s) |
+| `app/Sources/BeatKey/WavesTuneSend.swift:77` | `        } catch {` | body has statement(s) |
+| `app/Sources/BeatKey/YouTubeLogin.swift:246` | `            do { try self.file.write(cookies) } catch {` | body has statement(s) |
+| `app/Tests/BeatKeyTests/MarketingRenderTests.swift:40` | `            } catch {` | body has statement(s) |
 
 Catch blocks with an empty or comment-only body: **0**.
 
@@ -396,25 +396,25 @@ Counts per file:
 
 | Count | File |
 |---|---|
-| 4 | `app/Sources/Orion/Runtime.swift` |
-| 3 | `app/Sources/Orion/KeyTeach.swift` |
-| 2 | `app/Sources/Orion/DAWSend/DAWSend.swift` |
-| 2 | `app/Sources/Orion/Live/LiveSession.swift` |
-| 2 | `app/Sources/Orion/NoteSynth.swift` |
-| 1 | `app/Sources/Orion/AutoTuneSend.swift` |
-| 1 | `app/Sources/Orion/DAWSend/AXDriver.swift` |
-| 1 | `app/Sources/Orion/DAWSend/AXRoutes.swift` |
-| 1 | `app/Sources/Orion/Engine.swift` |
-| 1 | `app/Sources/Orion/Harmony.swift` |
-| 1 | `app/Sources/Orion/Live/AudioInput.swift` |
-| 1 | `app/Sources/Orion/Live/SystemAudio.swift` |
-| 1 | `app/Sources/Orion/LoginItem.swift` |
-| 1 | `app/Sources/Orion/MidiExport.swift` |
-| 1 | `app/Sources/Orion/WavesTuneSend.swift` |
-| 1 | `app/Sources/Orion/YouTubeLogin.swift` |
-| 1 | `app/Tests/OrionTests/MarketingRenderTests.swift` |
+| 4 | `app/Sources/BeatKey/Runtime.swift` |
+| 3 | `app/Sources/BeatKey/KeyTeach.swift` |
+| 2 | `app/Sources/BeatKey/DAWSend/DAWSend.swift` |
+| 2 | `app/Sources/BeatKey/Live/LiveSession.swift` |
+| 2 | `app/Sources/BeatKey/NoteSynth.swift` |
+| 1 | `app/Sources/BeatKey/AutoTuneSend.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/AXDriver.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/AXRoutes.swift` |
+| 1 | `app/Sources/BeatKey/Engine.swift` |
+| 1 | `app/Sources/BeatKey/Harmony.swift` |
+| 1 | `app/Sources/BeatKey/Live/AudioInput.swift` |
+| 1 | `app/Sources/BeatKey/Live/SystemAudio.swift` |
+| 1 | `app/Sources/BeatKey/LoginItem.swift` |
+| 1 | `app/Sources/BeatKey/MidiExport.swift` |
+| 1 | `app/Sources/BeatKey/WavesTuneSend.swift` |
+| 1 | `app/Sources/BeatKey/YouTubeLogin.swift` |
+| 1 | `app/Tests/BeatKeyTests/MarketingRenderTests.swift` |
 
-Top five: `app/Sources/Orion/Runtime.swift` (4), `app/Sources/Orion/KeyTeach.swift` (3), `app/Sources/Orion/DAWSend/DAWSend.swift` (2), `app/Sources/Orion/Live/LiveSession.swift` (2), `app/Sources/Orion/NoteSynth.swift` (2)
+Top five: `app/Sources/BeatKey/Runtime.swift` (4), `app/Sources/BeatKey/KeyTeach.swift` (3), `app/Sources/BeatKey/DAWSend/DAWSend.swift` (2), `app/Sources/BeatKey/Live/LiveSession.swift` (2), `app/Sources/BeatKey/NoteSynth.swift` (2)
 
 ### Python: bare `except:` and `except Exception`
 
@@ -424,10 +424,10 @@ Bare `except:` matches: **0** (command returned no lines).
 
 | file:line | line text | body status |
 |---|---|---|
-| `app/Sources/Orion/Resources/BeatKeyAbleton.py:113` | `    except Exception as e:  # never let a bad packet take the script down` | returns a value (not pass/continue) |
-| `app/Sources/Orion/Resources/BeatKeyAbleton.py:136` | `        except Exception as e:` | logs or handles (next line: self.log_message("Beat Key could not open port %d: %s" % (PO) |
-| `app/Sources/Orion/Resources/BeatKeyAbleton.py:141` | `        except Exception:` | logs or handles (next line: self._major = 0) |
-| `app/Sources/Orion/Resources/BeatKeyAbleton.py:159` | `            except Exception as e:` | logs or handles (next line: self.log_message("Beat Key reply failed: %s" % e)) |
+| `app/Sources/BeatKey/Resources/BeatKeyAbleton.py:113` | `    except Exception as e:  # never let a bad packet take the script down` | returns a value (not pass/continue) |
+| `app/Sources/BeatKey/Resources/BeatKeyAbleton.py:136` | `        except Exception as e:` | logs or handles (next line: self.log_message("Beat Key could not open port %d: %s" % (PO) |
+| `app/Sources/BeatKey/Resources/BeatKeyAbleton.py:141` | `        except Exception:` | logs or handles (next line: self._major = 0) |
+| `app/Sources/BeatKey/Resources/BeatKeyAbleton.py:159` | `            except Exception as e:` | logs or handles (next line: self.log_message("Beat Key reply failed: %s" % e)) |
 | `app_run.py:153` | `        except Exception as exc:  # keep the process alive; report as a download error` | logs or handles (next line: err.write(f"Download failed: {exc}\n")) |
 | `app_run.py:220` | `    except Exception as exc:` | logs or handles (next line: log(f"could not write last-run.log: {exc}")  # the log must ) |
 | `app_run.py:278` | `    except Exception as exc:` | logs or handles (next line: log(f"analysis crashed on {path.name}: {exc!r}")) |
@@ -475,7 +475,7 @@ Counts per file (grep matches):
 | 7 | `app_run.py` |
 | 6 | `tools/pt-harvest/harvest.py` |
 | 5 | `bpm.py` |
-| 4 | `app/Sources/Orion/Resources/BeatKeyAbleton.py` |
+| 4 | `app/Sources/BeatKey/Resources/BeatKeyAbleton.py` |
 | 4 | `tools/verify-labels/server.py` |
 | 3 | `downloader.py` |
 | 3 | `tools/pt-harvest/dialog_clicker.py` |
@@ -487,7 +487,7 @@ Counts per file (grep matches):
 | 1 | `tools/pt-harvest/lt_probe.py` |
 | 1 | `tools/train-tempocnn/leakage_check.py` |
 
-Top five: `app_run.py` (7), `tools/pt-harvest/harvest.py` (6), `bpm.py` (5), `app/Sources/Orion/Resources/BeatKeyAbleton.py` (4), `tools/verify-labels/server.py` (4)
+Top five: `app_run.py` (7), `tools/pt-harvest/harvest.py` (6), `bpm.py` (5), `app/Sources/BeatKey/Resources/BeatKeyAbleton.py` (4), `tools/verify-labels/server.py` (4)
 
 ### Shell: `|| true` and `2>/dev/null`
 
@@ -568,27 +568,27 @@ Counts per file:
 | Count | File |
 |---|---|
 | 6 | `tools/pt-harvest/harvest.py` |
-| 5 | `app/Sources/Orion/DAWSend/AXDriver.swift` |
-| 5 | `app/Sources/Orion/OrionApp.swift` |
+| 5 | `app/Sources/BeatKey/DAWSend/AXDriver.swift` |
+| 5 | `app/Sources/BeatKey/BeatKeyApp.swift` |
 | 5 | `tools/pt-harvest/dialog_clicker.py` |
 | 5 | `tools/pt-harvest/hlib.py` |
 | 3 | `tools/pt-harvest/axvis.py` |
 | 3 | `tools/pt-harvest/run_batch.sh` |
 | 2 | `PICKUP.md` |
-| 2 | `app/Sources/Orion/Faceplate/LCD.swift` |
-| 2 | `app/Sources/Orion/Live/LiveSession.swift` |
-| 2 | `app/Sources/Orion/NoteSynth.swift` |
+| 2 | `app/Sources/BeatKey/Faceplate/LCD.swift` |
+| 2 | `app/Sources/BeatKey/Live/LiveSession.swift` |
+| 2 | `app/Sources/BeatKey/NoteSynth.swift` |
 | 2 | `tests/test_bpm_stream.py` |
 | 2 | `tools/pt-harvest/click_at.py` |
-| 1 | `app/Sources/Orion/DAWSend/ReaperDriver.swift` |
-| 1 | `app/Sources/Orion/Engine.swift` |
-| 1 | `app/Sources/Orion/Faceplate/Accent.swift` |
-| 1 | `app/Sources/Orion/HarmonyView.swift` |
-| 1 | `app/Sources/Orion/Live/SystemAudio.swift` |
-| 1 | `app/Sources/Orion/Mini.swift` |
-| 1 | `app/Sources/Orion/Pocket/PocketView.swift` |
-| 1 | `app/Sources/Orion/Runtime.swift` |
-| 1 | `app/Tests/OrionTests/DAWSendTests.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/ReaperDriver.swift` |
+| 1 | `app/Sources/BeatKey/Engine.swift` |
+| 1 | `app/Sources/BeatKey/Faceplate/Accent.swift` |
+| 1 | `app/Sources/BeatKey/HarmonyView.swift` |
+| 1 | `app/Sources/BeatKey/Live/SystemAudio.swift` |
+| 1 | `app/Sources/BeatKey/Mini.swift` |
+| 1 | `app/Sources/BeatKey/Pocket/PocketView.swift` |
+| 1 | `app/Sources/BeatKey/Runtime.swift` |
+| 1 | `app/Tests/BeatKeyTests/DAWSendTests.swift` |
 | 1 | `handoff/TO-FLR-SITE-2026-11-03-finder-item.md` |
 | 1 | `tests/stub/yt-dlp` |
 | 1 | `tools/pt-harvest/axpress.py` |
@@ -600,37 +600,37 @@ Counts per file:
 | 1 | `tools/pt-harvest/waitnew.sh` |
 | 1 | `tools/pt-harvest/watch.sh` |
 
-Top five: `tools/pt-harvest/harvest.py` (6), `app/Sources/Orion/DAWSend/AXDriver.swift` (5), `app/Sources/Orion/OrionApp.swift` (5), `tools/pt-harvest/dialog_clicker.py` (5), `tools/pt-harvest/hlib.py` (5)
+Top five: `tools/pt-harvest/harvest.py` (6), `app/Sources/BeatKey/DAWSend/AXDriver.swift` (5), `app/Sources/BeatKey/BeatKeyApp.swift` (5), `tools/pt-harvest/dialog_clicker.py` (5), `tools/pt-harvest/hlib.py` (5)
 
 | file:line | line text | delay as written |
 |---|---|---|
 | `PICKUP.md:123` | `**Beat Key releases: 0.1.34 is public (J published 2026-11-03 ~00:58; GH release + appcast + Sofia version file verified), installed on the MBP, Services menu shows "Analyze with Beat Key", J did the Finder right-click test ("done the one thing").** 0.1.33 = window matches the menu-bar pocket (15a18ec) + screen-sleep stream reopen (be0a9ce, only permission errors reach the UI). 0.1.34 = Finder service NSRequiredContext. Next release: J runs '! bash ~/dev/beat_dl/tools/publish.sh' (reads VERSION; restarts nothing). Unreleased on main: c1223a9 (intake logs how files arrive, counts only).` | `no literal delay (prose match)` |
 | `PICKUP.md:148` | `**Beat Key releases (2026-11-03 00:55): 0.1.34 is public (J published 2026-11-03 ~00:58; GH release + appcast + Sofia version file verified). It has (window matches the menu-bar pocket, screen-sleep stream reopen, Finder 'Analyze with Beat Key' NSRequiredContext) is installed on J's MBP. Next release: J runs '! bash ~/dev/beat_dl/tools/publish.sh' (reads VERSION). [CLOSED 2026-11-03 00:53: J's Finder right-click test was done ("done the one thing"), see the CURRENT STATE block.]** 0.1.29 (e3435a1): no '…', no menu-bar key until locked. 0.1.30 (c22326a): one Send to Auto-Tune button sends Antares + Waves Tune preset. All SESSION Key features merged (plan docs/plans/session-key-parity.md, §1-§5 ticked, §6 release owed). J's standing order (2026-11-01 20:14): build ALL of it, no "next section?" check-ins.` | `no literal delay (prose match)` |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:188` | `            usleep(8000)` | `usleep(8000)` |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:199` | `        usleep(15000)` | `usleep(15000)` |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:212` | `        usleep(150_000)` | `usleep(150_000)` |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:380` | `            Thread.sleep(forTimeInterval: poll)` | `sleep(forTimeInterval: poll)` |
-| `app/Sources/Orion/DAWSend/AXDriver.swift:560` | `        Thread.sleep(forTimeInterval: 0.25)` | `sleep(forTimeInterval: 0.25)` |
-| `app/Sources/Orion/DAWSend/ReaperDriver.swift:57` | `            Thread.sleep(forTimeInterval: 0.05)` | `sleep(forTimeInterval: 0.05)` |
-| `app/Sources/Orion/Engine.swift:238` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {` | `now() + 0.4` |
-| `app/Sources/Orion/Faceplate/Accent.swift:181` | `            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in` | `now() + wait` |
-| `app/Sources/Orion/Faceplate/LCD.swift:486` | `            DispatchQueue.main.asyncAfter(deadline: .now() + p * 0.2) { if timer != nil { lit = false } }` | `now() + p * 0.2` |
-| `app/Sources/Orion/Faceplate/LCD.swift:490` | `        DispatchQueue.main.asyncAfter(deadline: .now() + p * 0.2) { if timer != nil { lit = false } }` | `now() + p * 0.2` |
-| `app/Sources/Orion/HarmonyView.swift:290` | `        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {` | `now() + 0.22` |
-| `app/Sources/Orion/Live/LiveSession.swift:355` | `        DispatchQueue.global().asyncAfter(deadline: .now() + grace) { if p.isRunning { p.terminate() } }` | `now() + grace` |
-| `app/Sources/Orion/Live/LiveSession.swift:637` | `        DispatchQueue.main.asyncAfter(deadline: .now() + secs, execute: work)` | `now() + secs` |
-| `app/Sources/Orion/Live/SystemAudio.swift:159` | `        queue.asyncAfter(deadline: .now() + wait, execute: w)` | `now() + wait` |
-| `app/Sources/Orion/Mini.swift:523` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { release(p) }` | `now() + 0.6` |
-| `app/Sources/Orion/NoteSynth.swift:39` | `        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: rel)` | `now() + seconds` |
-| `app/Sources/Orion/NoteSynth.swift:69` | `        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + NoteSynth.idleSeconds, execute: stop)` | `now() + seconds + NoteSynth.idleSeconds` |
-| `app/Sources/Orion/OrionApp.swift:189` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {` | `now() + 0.3` |
-| `app/Sources/Orion/OrionApp.swift:197` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { d.advanced.toggle() }` | `now() + 2` |
-| `app/Sources/Orion/OrionApp.swift:198` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { d.advanced.toggle() }` | `now() + 5` |
-| `app/Sources/Orion/OrionApp.swift:203` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {` | `now() + 0.8` |
-| `app/Sources/Orion/OrionApp.swift:211` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [login] in` | `now() + 0.8` |
-| `app/Sources/Orion/Pocket/PocketView.swift:355` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { flash = nil }` | `now() + 1.6` |
-| `app/Sources/Orion/Runtime.swift:86` | `        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: kill)` | `now() + timeout` |
-| `app/Tests/OrionTests/DAWSendTests.swift:175` | `                Thread.sleep(forTimeInterval: 0.02)` | `sleep(forTimeInterval: 0.02)` |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:188` | `            usleep(8000)` | `usleep(8000)` |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:199` | `        usleep(15000)` | `usleep(15000)` |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:212` | `        usleep(150_000)` | `usleep(150_000)` |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:380` | `            Thread.sleep(forTimeInterval: poll)` | `sleep(forTimeInterval: poll)` |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift:560` | `        Thread.sleep(forTimeInterval: 0.25)` | `sleep(forTimeInterval: 0.25)` |
+| `app/Sources/BeatKey/DAWSend/ReaperDriver.swift:57` | `            Thread.sleep(forTimeInterval: 0.05)` | `sleep(forTimeInterval: 0.05)` |
+| `app/Sources/BeatKey/Engine.swift:238` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {` | `now() + 0.4` |
+| `app/Sources/BeatKey/Faceplate/Accent.swift:181` | `            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in` | `now() + wait` |
+| `app/Sources/BeatKey/Faceplate/LCD.swift:486` | `            DispatchQueue.main.asyncAfter(deadline: .now() + p * 0.2) { if timer != nil { lit = false } }` | `now() + p * 0.2` |
+| `app/Sources/BeatKey/Faceplate/LCD.swift:490` | `        DispatchQueue.main.asyncAfter(deadline: .now() + p * 0.2) { if timer != nil { lit = false } }` | `now() + p * 0.2` |
+| `app/Sources/BeatKey/HarmonyView.swift:290` | `        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {` | `now() + 0.22` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:355` | `        DispatchQueue.global().asyncAfter(deadline: .now() + grace) { if p.isRunning { p.terminate() } }` | `now() + grace` |
+| `app/Sources/BeatKey/Live/LiveSession.swift:637` | `        DispatchQueue.main.asyncAfter(deadline: .now() + secs, execute: work)` | `now() + secs` |
+| `app/Sources/BeatKey/Live/SystemAudio.swift:159` | `        queue.asyncAfter(deadline: .now() + wait, execute: w)` | `now() + wait` |
+| `app/Sources/BeatKey/Mini.swift:523` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { release(p) }` | `now() + 0.6` |
+| `app/Sources/BeatKey/NoteSynth.swift:39` | `        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: rel)` | `now() + seconds` |
+| `app/Sources/BeatKey/NoteSynth.swift:69` | `        DispatchQueue.main.asyncAfter(deadline: .now() + seconds + NoteSynth.idleSeconds, execute: stop)` | `now() + seconds + NoteSynth.idleSeconds` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:189` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {` | `now() + 0.3` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:197` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { d.advanced.toggle() }` | `now() + 2` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:198` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { d.advanced.toggle() }` | `now() + 5` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:203` | `                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {` | `now() + 0.8` |
+| `app/Sources/BeatKey/BeatKeyApp.swift:211` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [login] in` | `now() + 0.8` |
+| `app/Sources/BeatKey/Pocket/PocketView.swift:355` | `            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { flash = nil }` | `now() + 1.6` |
+| `app/Sources/BeatKey/Runtime.swift:86` | `        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: kill)` | `now() + timeout` |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift:175` | `                Thread.sleep(forTimeInterval: 0.02)` | `sleep(forTimeInterval: 0.02)` |
 | `handoff/TO-FLR-SITE-2026-11-03-finder-item.md:3` | `- Beat Key 0.1.34 is public (J published 00:58; tag Beat-Key-0.1.34). It carries your finder-service fix (merged, commit 9efbdea) plus the main window matching the menu-bar panel and the screen-sleep fix.` | `no literal delay (prose match)` |
 | `tests/stub/yt-dlp:75` | `  sleep 30` | `sleep 30` |
 | `tests/test_bpm_stream.py:211` | `        time.sleep(1.0)` | `time.sleep(1.0)` |
@@ -686,179 +686,179 @@ Top-level declarations found: **349** (in 89 files, including app/Tests and app/
 
 | file | type | label |
 |---|---|---|
-| `app/Sources/Orion/DAWSend/AXDriver.swift` | `AXRole` | no reference found by grep |
-| `app/Sources/Orion/DAWSend/AXDriver.swift` | `CGKeys` | no reference found by grep |
-| `app/Sources/Orion/DAWSend/AXDriver.swift` | `AXFailure` | no reference found by grep |
-| `app/Sources/Orion/DAWSend/AXRoutes.swift` | `AXPlan` | no reference found by grep |
-| `app/Sources/Orion/DAWSend/DAWSend.swift` | `SendOutcome` | no reference found by grep |
-| `app/Sources/Orion/Doctor.swift` | `RealRunner` | no reference found by grep |
-| `app/Sources/Orion/Engine.swift` | `RealLauncher` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Accent.swift` | `AccentPanel` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Chassis.swift` | `Screw` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Chassis.swift` | `Wordmark` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Chassis.swift` | `StatusLegend` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Controls.swift` | `PickControl` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Controls.swift` | `PickNSView` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Controls.swift` | `URLTextField` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Controls.swift` | `AmberCaretField` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Controls.swift` | `CapBody` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `Centered` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `IdleReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `DropReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `LoginReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `WorkingReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `ListeningReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `DoctorReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `StepLabel` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `FinderLink` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `StateLamp` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `TempoLight` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/LCD.swift` | `ErrorReadout` | no reference found by grep |
-| `app/Sources/Orion/Faceplate/Motion.swift` | `LiveAnimation` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `HarmonyRule` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `ChordCell` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `RingSector` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `KeyWheelGrid` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `KeyWheelSection` | no reference found by grep |
-| `app/Sources/Orion/HarmonyView.swift` | `KeyWheelPress` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpModeKey` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpTipForcedKey` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpTipAnchor` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpTipKey` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpTipModifier` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `NativeHelpModifier` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpCursor` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpTipLayer` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `FloatingHelpCard` | no reference found by grep |
-| `app/Sources/Orion/Help.swift` | `HelpCardSizeKey` | no reference found by grep |
-| `app/Sources/Orion/KeyTeach.swift` | `TeachSource` | no reference found by grep |
-| `app/Sources/Orion/KeyTeach.swift` | `TeachAudio` | no reference found by grep |
-| `app/Sources/Orion/KeyTeach.swift` | `Wav` | no reference found by grep |
-| `app/Sources/Orion/LoginItem.swift` | `AppServiceLoginItem` | no reference found by grep |
-| `app/Sources/Orion/ManualKeySelection.swift` | `ManualHoverForcedKey` | no reference found by grep |
-| `app/Sources/Orion/MenuBar.swift` | `SourceMenu` | no reference found by grep |
-| `app/Sources/Orion/MenuBar.swift` | `PocketSizeKey` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `MiniPad` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `MidiOut` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `MiniPanel` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `FirstMouseHostingView` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `MiniHost` | no reference found by grep |
-| `app/Sources/Orion/Mini.swift` | `MiniPadView` | no reference found by grep |
-| `app/Sources/Orion/OrionApp.swift` | `AppDelegate` | no reference found by grep |
-| `app/Sources/Orion/OrionApp.swift` | `WindowConfigurator` | no reference found by grep |
-| `app/Sources/Orion/OrionApp.swift` | `ReferencePrompt` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketAdvanced.swift` | `CheckMark` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `ActionCap` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `QuitLink` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `FooterChipStyle` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `PocketPlate` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `PocketHeader` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `KeyGlyph` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `PocketLCD` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `ManualKeyMenu` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `ResultSide` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `ChipWidth` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `ChipSegment` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `NoteKeyboard` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `LiveMeterSegments` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `LiveLevelKey` | no reference found by grep |
-| `app/Sources/Orion/Pocket/PocketView.swift` | `MeterSegments` | no reference found by grep |
-| `app/Sources/Orion/Settings.swift` | `ShortcutRecorder` | no reference found by grep |
-| `app/Tests/OrionTests/AXDriverTests.swift` | `FakeAX` | no reference found by grep |
-| `app/Tests/OrionTests/AXDriverTests.swift` | `FakeKeys` | no reference found by grep |
-| `app/Tests/OrionTests/AXDriverTests.swift` | `AXDriverTests` | no reference found by grep |
-| `app/Tests/OrionTests/AccentTests.swift` | `AccentTests` | no reference found by grep |
-| `app/Tests/OrionTests/AccessibilityTests.swift` | `AccessibilityTests` | no reference found by grep |
-| `app/Tests/OrionTests/AutoTuneSendTests.swift` | `AutoTuneSendTests` | no reference found by grep |
-| `app/Tests/OrionTests/BeatKeyTests.swift` | `FakeRunner` | no reference found by grep |
-| `app/Tests/OrionTests/BeatKeyTests.swift` | `BeatKeyTests` | no reference found by grep |
-| `app/Tests/OrionTests/DAWSendTests.swift` | `DAWSendTests` | no reference found by grep |
-| `app/Tests/OrionTests/EngineTests.swift` | `EngineTests` | no reference found by grep |
-| `app/Tests/OrionTests/EventTests.swift` | `EventTests` | no reference found by grep |
-| `app/Tests/OrionTests/FooterReadoutRenderTests.swift` | `FooterReadoutRenderTests` | no reference found by grep |
-| `app/Tests/OrionTests/HarmonyTests.swift` | `HarmonyTests` | no reference found by grep |
-| `app/Tests/OrionTests/HelpTests.swift` | `HelpTests` | no reference found by grep |
-| `app/Tests/OrionTests/HoldSpellingTests.swift` | `HoldSpellingTests` | no reference found by grep |
-| `app/Tests/OrionTests/HotkeyTests.swift` | `HotkeyTests` | no reference found by grep |
-| `app/Tests/OrionTests/HotkeyTests.swift` | `KeyEquivalentProxy` | no reference found by grep |
-| `app/Tests/OrionTests/KeyChoiceTests.swift` | `KeyChoiceTests` | no reference found by grep |
-| `app/Tests/OrionTests/KeyChoiceTests.swift` | `PlayerFilterTests` | no reference found by grep |
-| `app/Tests/OrionTests/KeyTeachTests.swift` | `TeachStoreTests` | no reference found by grep |
-| `app/Tests/OrionTests/KeyTeachTests.swift` | `MusicalTypingTests` | no reference found by grep |
-| `app/Tests/OrionTests/ListenLogTests.swift` | `ListenLogTests` | no reference found by grep |
-| `app/Tests/OrionTests/LiveFallbackTests.swift` | `LiveFallbackTests` | no reference found by grep |
-| `app/Tests/OrionTests/LoginItemTests.swift` | `LoginItemTests` | no reference found by grep |
-| `app/Tests/OrionTests/LoginTests.swift` | `LoginTests` | no reference found by grep |
-| `app/Tests/OrionTests/ManualKeySelectionTests.swift` | `ManualKeySelectionTests` | no reference found by grep |
-| `app/Tests/OrionTests/MarketingRenderTests.swift` | `MarketingRenderTests` | no reference found by grep |
-| `app/Tests/OrionTests/MenuBarTests.swift` | `MenuBarTests` | no reference found by grep |
-| `app/Tests/OrionTests/MidiExportTests.swift` | `MidiExportTests` | no reference found by grep |
-| `app/Tests/OrionTests/MiniTests.swift` | `MiniTests` | no reference found by grep |
-| `app/Tests/OrionTests/MotionTests.swift` | `MotionTests` | no reference found by grep |
-| `app/Tests/OrionTests/PocketTests.swift` | `PocketTests` | no reference found by grep |
-| `app/Tests/OrionTests/ReadingTests.swift` | `ReadingTests` | no reference found by grep |
-| `app/Tests/OrionTests/SongBoundaryTests.swift` | `SongBoundaryTests` | no reference found by grep |
-| `app/Tests/OrionTests/SpellingMenuBarTests.swift` | `SpellingMenuBarTests` | no reference found by grep |
-| `app/Tests/OrionTests/WavesTuneSendTests.swift` | `WavesTuneSendTests` | no reference found by grep |
-| `app/Tests/OrionTests/WindowParityTests.swift` | `WindowParityTests` | no reference found by grep |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift` | `AXRole` | no reference found by grep |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift` | `CGKeys` | no reference found by grep |
+| `app/Sources/BeatKey/DAWSend/AXDriver.swift` | `AXFailure` | no reference found by grep |
+| `app/Sources/BeatKey/DAWSend/AXRoutes.swift` | `AXPlan` | no reference found by grep |
+| `app/Sources/BeatKey/DAWSend/DAWSend.swift` | `SendOutcome` | no reference found by grep |
+| `app/Sources/BeatKey/Doctor.swift` | `RealRunner` | no reference found by grep |
+| `app/Sources/BeatKey/Engine.swift` | `RealLauncher` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Accent.swift` | `AccentPanel` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Chassis.swift` | `Screw` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Chassis.swift` | `Wordmark` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Chassis.swift` | `StatusLegend` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Controls.swift` | `PickControl` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Controls.swift` | `PickNSView` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Controls.swift` | `URLTextField` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Controls.swift` | `AmberCaretField` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Controls.swift` | `CapBody` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `Centered` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `IdleReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `DropReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `LoginReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `WorkingReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `ListeningReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `DoctorReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `StepLabel` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `FinderLink` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `StateLamp` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `TempoLight` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/LCD.swift` | `ErrorReadout` | no reference found by grep |
+| `app/Sources/BeatKey/Faceplate/Motion.swift` | `LiveAnimation` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `HarmonyRule` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `ChordCell` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `RingSector` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `KeyWheelGrid` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `KeyWheelSection` | no reference found by grep |
+| `app/Sources/BeatKey/HarmonyView.swift` | `KeyWheelPress` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpModeKey` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpTipForcedKey` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpTipAnchor` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpTipKey` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpTipModifier` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `NativeHelpModifier` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpCursor` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpTipLayer` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `FloatingHelpCard` | no reference found by grep |
+| `app/Sources/BeatKey/Help.swift` | `HelpCardSizeKey` | no reference found by grep |
+| `app/Sources/BeatKey/KeyTeach.swift` | `TeachSource` | no reference found by grep |
+| `app/Sources/BeatKey/KeyTeach.swift` | `TeachAudio` | no reference found by grep |
+| `app/Sources/BeatKey/KeyTeach.swift` | `Wav` | no reference found by grep |
+| `app/Sources/BeatKey/LoginItem.swift` | `AppServiceLoginItem` | no reference found by grep |
+| `app/Sources/BeatKey/ManualKeySelection.swift` | `ManualHoverForcedKey` | no reference found by grep |
+| `app/Sources/BeatKey/MenuBar.swift` | `SourceMenu` | no reference found by grep |
+| `app/Sources/BeatKey/MenuBar.swift` | `PocketSizeKey` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `MiniPad` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `MidiOut` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `MiniPanel` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `FirstMouseHostingView` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `MiniHost` | no reference found by grep |
+| `app/Sources/BeatKey/Mini.swift` | `MiniPadView` | no reference found by grep |
+| `app/Sources/BeatKey/BeatKeyApp.swift` | `AppDelegate` | no reference found by grep |
+| `app/Sources/BeatKey/BeatKeyApp.swift` | `WindowConfigurator` | no reference found by grep |
+| `app/Sources/BeatKey/BeatKeyApp.swift` | `ReferencePrompt` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketAdvanced.swift` | `CheckMark` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `ActionCap` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `QuitLink` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `FooterChipStyle` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `PocketPlate` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `PocketHeader` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `KeyGlyph` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `PocketLCD` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `ManualKeyMenu` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `ResultSide` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `ChipWidth` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `ChipSegment` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `NoteKeyboard` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `LiveMeterSegments` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `LiveLevelKey` | no reference found by grep |
+| `app/Sources/BeatKey/Pocket/PocketView.swift` | `MeterSegments` | no reference found by grep |
+| `app/Sources/BeatKey/Settings.swift` | `ShortcutRecorder` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AXDriverTests.swift` | `FakeAX` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AXDriverTests.swift` | `FakeKeys` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AXDriverTests.swift` | `AXDriverTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AccentTests.swift` | `AccentTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AccessibilityTests.swift` | `AccessibilityTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/AutoTuneSendTests.swift` | `AutoTuneSendTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/BeatKeyTests.swift` | `FakeRunner` | no reference found by grep |
+| `app/Tests/BeatKeyTests/BeatKeyTests.swift` | `BeatKeyTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/DAWSendTests.swift` | `DAWSendTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/EngineTests.swift` | `EngineTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/EventTests.swift` | `EventTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/FooterReadoutRenderTests.swift` | `FooterReadoutRenderTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/HarmonyTests.swift` | `HarmonyTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/HelpTests.swift` | `HelpTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/HoldSpellingTests.swift` | `HoldSpellingTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/HotkeyTests.swift` | `HotkeyTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/HotkeyTests.swift` | `KeyEquivalentProxy` | no reference found by grep |
+| `app/Tests/BeatKeyTests/KeyChoiceTests.swift` | `KeyChoiceTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/KeyChoiceTests.swift` | `PlayerFilterTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/KeyTeachTests.swift` | `TeachStoreTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/KeyTeachTests.swift` | `MusicalTypingTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/ListenLogTests.swift` | `ListenLogTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/LiveFallbackTests.swift` | `LiveFallbackTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/LoginItemTests.swift` | `LoginItemTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/LoginTests.swift` | `LoginTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/ManualKeySelectionTests.swift` | `ManualKeySelectionTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/MarketingRenderTests.swift` | `MarketingRenderTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/MenuBarTests.swift` | `MenuBarTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/MidiExportTests.swift` | `MidiExportTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/MiniTests.swift` | `MiniTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/MotionTests.swift` | `MotionTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/PocketTests.swift` | `PocketTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/ReadingTests.swift` | `ReadingTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/SongBoundaryTests.swift` | `SongBoundaryTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/SpellingMenuBarTests.swift` | `SpellingMenuBarTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/WavesTuneSendTests.swift` | `WavesTuneSendTests` | no reference found by grep |
+| `app/Tests/BeatKeyTests/WindowParityTests.swift` | `WindowParityTests` | no reference found by grep |
 | `app/icon/archive/make_icon-staff-key.swift` | `KeyParts` | no reference found by grep |
 
 Zero-reference types per file:
 
 | Count | File |
 |---|---|
-| 15 | `app/Sources/Orion/Pocket/PocketView.swift` |
-| 12 | `app/Sources/Orion/Faceplate/LCD.swift` |
-| 10 | `app/Sources/Orion/Help.swift` |
-| 6 | `app/Sources/Orion/HarmonyView.swift` |
-| 6 | `app/Sources/Orion/Mini.swift` |
-| 5 | `app/Sources/Orion/Faceplate/Controls.swift` |
-| 3 | `app/Sources/Orion/DAWSend/AXDriver.swift` |
-| 3 | `app/Sources/Orion/Faceplate/Chassis.swift` |
-| 3 | `app/Sources/Orion/KeyTeach.swift` |
-| 3 | `app/Sources/Orion/OrionApp.swift` |
-| 3 | `app/Tests/OrionTests/AXDriverTests.swift` |
-| 2 | `app/Sources/Orion/MenuBar.swift` |
-| 2 | `app/Tests/OrionTests/BeatKeyTests.swift` |
-| 2 | `app/Tests/OrionTests/HotkeyTests.swift` |
-| 2 | `app/Tests/OrionTests/KeyChoiceTests.swift` |
-| 2 | `app/Tests/OrionTests/KeyTeachTests.swift` |
-| 1 | `app/Sources/Orion/DAWSend/AXRoutes.swift` |
-| 1 | `app/Sources/Orion/DAWSend/DAWSend.swift` |
-| 1 | `app/Sources/Orion/Doctor.swift` |
-| 1 | `app/Sources/Orion/Engine.swift` |
-| 1 | `app/Sources/Orion/Faceplate/Accent.swift` |
-| 1 | `app/Sources/Orion/Faceplate/Motion.swift` |
-| 1 | `app/Sources/Orion/LoginItem.swift` |
-| 1 | `app/Sources/Orion/ManualKeySelection.swift` |
-| 1 | `app/Sources/Orion/Pocket/PocketAdvanced.swift` |
-| 1 | `app/Sources/Orion/Settings.swift` |
-| 1 | `app/Tests/OrionTests/AccentTests.swift` |
-| 1 | `app/Tests/OrionTests/AccessibilityTests.swift` |
-| 1 | `app/Tests/OrionTests/AutoTuneSendTests.swift` |
-| 1 | `app/Tests/OrionTests/DAWSendTests.swift` |
-| 1 | `app/Tests/OrionTests/EngineTests.swift` |
-| 1 | `app/Tests/OrionTests/EventTests.swift` |
-| 1 | `app/Tests/OrionTests/FooterReadoutRenderTests.swift` |
-| 1 | `app/Tests/OrionTests/HarmonyTests.swift` |
-| 1 | `app/Tests/OrionTests/HelpTests.swift` |
-| 1 | `app/Tests/OrionTests/HoldSpellingTests.swift` |
-| 1 | `app/Tests/OrionTests/ListenLogTests.swift` |
-| 1 | `app/Tests/OrionTests/LiveFallbackTests.swift` |
-| 1 | `app/Tests/OrionTests/LoginItemTests.swift` |
-| 1 | `app/Tests/OrionTests/LoginTests.swift` |
-| 1 | `app/Tests/OrionTests/ManualKeySelectionTests.swift` |
-| 1 | `app/Tests/OrionTests/MarketingRenderTests.swift` |
-| 1 | `app/Tests/OrionTests/MenuBarTests.swift` |
-| 1 | `app/Tests/OrionTests/MidiExportTests.swift` |
-| 1 | `app/Tests/OrionTests/MiniTests.swift` |
-| 1 | `app/Tests/OrionTests/MotionTests.swift` |
-| 1 | `app/Tests/OrionTests/PocketTests.swift` |
-| 1 | `app/Tests/OrionTests/ReadingTests.swift` |
-| 1 | `app/Tests/OrionTests/SongBoundaryTests.swift` |
-| 1 | `app/Tests/OrionTests/SpellingMenuBarTests.swift` |
-| 1 | `app/Tests/OrionTests/WavesTuneSendTests.swift` |
-| 1 | `app/Tests/OrionTests/WindowParityTests.swift` |
+| 15 | `app/Sources/BeatKey/Pocket/PocketView.swift` |
+| 12 | `app/Sources/BeatKey/Faceplate/LCD.swift` |
+| 10 | `app/Sources/BeatKey/Help.swift` |
+| 6 | `app/Sources/BeatKey/HarmonyView.swift` |
+| 6 | `app/Sources/BeatKey/Mini.swift` |
+| 5 | `app/Sources/BeatKey/Faceplate/Controls.swift` |
+| 3 | `app/Sources/BeatKey/DAWSend/AXDriver.swift` |
+| 3 | `app/Sources/BeatKey/Faceplate/Chassis.swift` |
+| 3 | `app/Sources/BeatKey/KeyTeach.swift` |
+| 3 | `app/Sources/BeatKey/BeatKeyApp.swift` |
+| 3 | `app/Tests/BeatKeyTests/AXDriverTests.swift` |
+| 2 | `app/Sources/BeatKey/MenuBar.swift` |
+| 2 | `app/Tests/BeatKeyTests/BeatKeyTests.swift` |
+| 2 | `app/Tests/BeatKeyTests/HotkeyTests.swift` |
+| 2 | `app/Tests/BeatKeyTests/KeyChoiceTests.swift` |
+| 2 | `app/Tests/BeatKeyTests/KeyTeachTests.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/AXRoutes.swift` |
+| 1 | `app/Sources/BeatKey/DAWSend/DAWSend.swift` |
+| 1 | `app/Sources/BeatKey/Doctor.swift` |
+| 1 | `app/Sources/BeatKey/Engine.swift` |
+| 1 | `app/Sources/BeatKey/Faceplate/Accent.swift` |
+| 1 | `app/Sources/BeatKey/Faceplate/Motion.swift` |
+| 1 | `app/Sources/BeatKey/LoginItem.swift` |
+| 1 | `app/Sources/BeatKey/ManualKeySelection.swift` |
+| 1 | `app/Sources/BeatKey/Pocket/PocketAdvanced.swift` |
+| 1 | `app/Sources/BeatKey/Settings.swift` |
+| 1 | `app/Tests/BeatKeyTests/AccentTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/AccessibilityTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/AutoTuneSendTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/DAWSendTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/EngineTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/EventTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/FooterReadoutRenderTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/HarmonyTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/HelpTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/HoldSpellingTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/ListenLogTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/LiveFallbackTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/LoginItemTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/LoginTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/ManualKeySelectionTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MarketingRenderTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MenuBarTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MidiExportTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MiniTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/MotionTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/PocketTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/ReadingTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/SongBoundaryTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/SpellingMenuBarTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/WavesTuneSendTests.swift` |
+| 1 | `app/Tests/BeatKeyTests/WindowParityTests.swift` |
 | 1 | `app/icon/archive/make_icon-staff-key.swift` |
 
 ### Root-level and tools/ .py/.sh/.command files
@@ -975,7 +975,7 @@ Lines matched: **37**. Distinct values: **21**. Occurrences: **48**.
 | value | occurrences | file:line |
 |---|---|---|
 | `0.1.0` | 3 | `PROGRESS-TRACKER.html:27`, `PROGRESS-TRACKER.html:31`, `tracker.json:202` |
-| `0.1.11` | 1 | `app/Sources/Orion/Faceplate/LCD.swift:274` |
+| `0.1.11` | 1 | `app/Sources/BeatKey/Faceplate/LCD.swift:274` |
 | `0.1.15` | 3 | `PROGRESS-TRACKER.html:27`, `PROGRESS-TRACKER.html:31`, `tracker.json:203` |
 | `0.1.16` | 6 | `PROGRESS-TRACKER.html:27`, `PROGRESS-TRACKER.html:31`, `THIRD-PARTY-LICENSES.md:11`, `THIRD-PARTY-LICENSES.md:20`, `models/README.md:26`, `tracker.json:203` |
 | `0.1.18` | 6 | `PROGRESS-TRACKER.html:27`, `PROGRESS-TRACKER.html:31`, `friends-page/serve.py:19`, `tracker.json:201`, `tracker.json:202`, `tracker.json:203` |
@@ -984,32 +984,32 @@ Lines matched: **37**. Distinct values: **21**. Occurrences: **48**.
 | `0.1.32` | 2 | `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:18`, `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:22` |
 | `0.1.33` | 2 | `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:21`, `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:22` |
 | `0.1.34` | 1 | `app/RELEASING.md:31` |
-| `0.1.37` | 1 | `app/Sources/Orion/Reading.swift:210` |
+| `0.1.37` | 1 | `app/Sources/BeatKey/Reading.swift:210` |
 | `0.1.38` | 1 | `app/RELEASING.md:31` |
 | `0.1.40` | 1 | `models/README.md:35` |
-| `0.1.45` | 1 | `app/Tests/OrionTests/MiniTests.swift:6` |
-| `0.1.46` | 1 | `app/Sources/Orion/Pocket/PocketView.swift:862` |
-| `0.1.48` | 2 | `app/Sources/Orion/Faceplate/Theme.swift:196`, `app/Tests/OrionTests/MotionTests.swift:6` |
-| `0.1.49` | 3 | `app/Tests/OrionTests/LiveTests.swift:301`, `app/Tests/OrionTests/MotionFrameTests.swift:26`, `app/Tests/OrionTests/MotionFrameTests.swift:331` |
-| `0.1.50` | 4 | `app/Sources/Orion/Faceplate/Theme.swift:197`, `app/Sources/Orion/Live/LiveSession.swift:406`, `app/Tests/OrionTests/LiveTests.swift:300`, `app/Tests/OrionTests/MotionFrameTests.swift:7` |
-| `0.1.52` | 1 | `app/Tests/OrionTests/FaceplateTests.swift:76` |
-| `0.1.56` | 1 | `app/Tests/OrionTests/SpellingMenuBarTests.swift:6` |
+| `0.1.45` | 1 | `app/Tests/BeatKeyTests/MiniTests.swift:6` |
+| `0.1.46` | 1 | `app/Sources/BeatKey/Pocket/PocketView.swift:862` |
+| `0.1.48` | 2 | `app/Sources/BeatKey/Faceplate/Theme.swift:196`, `app/Tests/BeatKeyTests/MotionTests.swift:6` |
+| `0.1.49` | 3 | `app/Tests/BeatKeyTests/LiveTests.swift:301`, `app/Tests/BeatKeyTests/MotionFrameTests.swift:26`, `app/Tests/BeatKeyTests/MotionFrameTests.swift:331` |
+| `0.1.50` | 4 | `app/Sources/BeatKey/Faceplate/Theme.swift:197`, `app/Sources/BeatKey/Live/LiveSession.swift:406`, `app/Tests/BeatKeyTests/LiveTests.swift:300`, `app/Tests/BeatKeyTests/MotionFrameTests.swift:7` |
+| `0.1.52` | 1 | `app/Tests/BeatKeyTests/FaceplateTests.swift:76` |
+| `0.1.56` | 1 | `app/Tests/BeatKeyTests/SpellingMenuBarTests.swift:6` |
 | `0.1.59` | 1 | `tests/test_app_run.py:523` |
 
 ### Bundle id (`com.jshriver.*`)
 
-Main app bundle id is `com.jshriver.orion` (app/Info.plist:9). Other values are sub-identifiers or a different product (`com.jshriver.beatkey-server` in friends-page/README.md).
+Main app bundle id is `com.jshriver.beatkey` (app/Info.plist:9). Other values are sub-identifiers or a different product (`com.jshriver.beatkey-server` in friends-page/README.md).
 
 | value | occurrences | file:line |
 |---|---|---|
 | `com.jshriver.beatkey-server` | 1 | `friends-page/README.md:3` |
-| `com.jshriver.orion` | 13 | `app/Info.plist:9`, `app/RELEASING.md:49`, `app/RELEASING.md:50`, `app/Sources/Orion/AppLog.swift:6`, `app/Sources/Orion/AppLog.swift:15`, `app/Sources/Orion/Live/SongBoundary.swift:296`, `app/Sources/Orion/LoginItem.swift:7`, `app/Sources/Orion/LoginItem.swift:19`, `app/Tests/OrionTests/BeatKeyTests.swift:53`, `app/Tests/OrionTests/LoginItemTests.swift:14`, `app/Tests/OrionTests/LoginItemTests.swift:21`, `app/Tests/OrionTests/LoginItemTests.swift:61`, `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:15` |
-| `com.jshriver.orion.live-pipe` | 1 | `app/Sources/Orion/Live/LiveSession.swift:289` |
-| `com.jshriver.orion.log` | 1 | `app/Sources/Orion/AppLog.swift:14` |
-| `com.jshriver.orion.maintenance` | 1 | `app/Sources/Orion/Runtime.swift:97` |
-| `com.jshriver.orion.now-playing` | 1 | `app/Sources/Orion/Live/SongBoundary.swift:346` |
-| `com.jshriver.orion.open-at-login` | 2 | `app/Sources/Orion/LoginItem.swift:17`, `app/Tests/OrionTests/LoginItemTests.swift:20` |
-| `com.jshriver.orion.system-audio` | 1 | `app/Sources/Orion/Live/SystemAudio.swift:18` |
+| `com.jshriver.beatkey` | 13 | `app/Info.plist:9`, `app/RELEASING.md:49`, `app/RELEASING.md:50`, `app/Sources/BeatKey/AppLog.swift:6`, `app/Sources/BeatKey/AppLog.swift:15`, `app/Sources/BeatKey/Live/SongBoundary.swift:296`, `app/Sources/BeatKey/LoginItem.swift:7`, `app/Sources/BeatKey/LoginItem.swift:19`, `app/Tests/BeatKeyTests/BeatKeyTests.swift:53`, `app/Tests/BeatKeyTests/LoginItemTests.swift:14`, `app/Tests/BeatKeyTests/LoginItemTests.swift:21`, `app/Tests/BeatKeyTests/LoginItemTests.swift:61`, `archive/FROM-FLR-SITE-2026-11-02-beat-key-0.1.31-page.md:15` |
+| `com.jshriver.beatkey.live-pipe` | 1 | `app/Sources/BeatKey/Live/LiveSession.swift:289` |
+| `com.jshriver.beatkey.log` | 1 | `app/Sources/BeatKey/AppLog.swift:14` |
+| `com.jshriver.beatkey.maintenance` | 1 | `app/Sources/BeatKey/Runtime.swift:97` |
+| `com.jshriver.beatkey.now-playing` | 1 | `app/Sources/BeatKey/Live/SongBoundary.swift:346` |
+| `com.jshriver.beatkey.open-at-login` | 2 | `app/Sources/BeatKey/LoginItem.swift:17`, `app/Tests/BeatKeyTests/LoginItemTests.swift:20` |
+| `com.jshriver.beatkey.system-audio` | 1 | `app/Sources/BeatKey/Live/SystemAudio.swift:18` |
 
 ### Team id `9WTFGV63S2`
 
@@ -1026,10 +1026,10 @@ Lines matched: **62**. Each value's occurrences (distinct file:line per value) a
 | value | occurrences | file:line |
 |---|---|---|
 | `11025` | 21 | `bpm.py:44`, `bpm.py:183`, `bpm.py:454`, `models/README.md:7`, `tempocnn_np.py:12`, `tests/test_bpm_extras.py:157`, `tests/test_bpm_extras.py:183`, `tools/pt-harvest/harvest.py:12`, `tools/pt-harvest/hlib.py:375`, `tools/train-tempocnn/README.md:33`, `tools/train-tempocnn/README.md:43`, `tools/train-tempocnn/features.py:5`, `tools/train-tempocnn/features.py:12`, `tools/train-tempocnn/features.py:35`, `tools/train-tempocnn/key_baseline.py:107`, `tools/train-tempocnn/key_baseline.py:114`, `tools/train-tempocnn/key_baseline.py:115`, `tools/train-tempocnn/key_baseline.py:202`, `tools/train-tempocnn/labels_from_db.py:5`, `tools/train-tempocnn/runs/key-baseline-2026-11-05/eval.md:13`, `tools/train-tempocnn/runs/key-baseline-2026-11-05/summary.md:43` |
-| `16000` | 1 | `app/Sources/Orion/Live/SystemAudio.swift:179` |
-| `22050` | 5 | `app/Tests/OrionTests/LiveTests.swift:251`, `app/Tests/OrionTests/LiveTests.swift:255`, `app/Tests/OrionTests/LiveTests.swift:379`, `tools/pt-harvest/audiocheck.py:2`, `tools/pt-harvest/audiocheck.py:20` |
-| `44100` | 22 | `app/Sources/Orion/Live/LiveSession.swift:286`, `app/Tests/OrionTests/KeyTeachTests.swift:63`, `app/Tests/OrionTests/KeyTeachTests.swift:64`, `app/Tests/OrionTests/KeyTeachTests.swift:71`, `app/Tests/OrionTests/ListenLogTests.swift:50`, `app/Tests/OrionTests/ListenLogTests.swift:242`, `app/Tests/OrionTests/ListenLogTests.swift:248`, `app/Tests/OrionTests/LiveTests.swift:196`, `app/Tests/OrionTests/LiveTests.swift:200`, `app/Tests/OrionTests/LiveTests.swift:249`, `app/Tests/OrionTests/LiveTests.swift:402`, `bpm.py:22`, `bpm.py:43`, `bpm.py:183`, `bpm.py:783`, `tests/fixtures/make_click.sh:17`, `tests/test_bpm_extras.py:195`, `tests/test_bpm_extras.py:335`, `tests/test_bpm_stream.py:23`, `tests/test_bpm_tuning.py:27`, `tools/train-tempocnn/key_baseline.py:114`, `tools/train-tempocnn/key_baseline.py:115` |
-| `48000` | 17 | `app/Sources/Orion/DAWSend/ProToolsDriver.swift:69`, `app/Sources/Orion/Live/SystemAudio.swift:179`, `app/Sources/Orion/Live/SystemAudio.swift:180`, `app/Tests/OrionTests/DAWSendTests.swift:288`, `app/Tests/OrionTests/DAWSendTests.swift:302`, `app/Tests/OrionTests/DAWSendTests.swift:316`, `app/Tests/OrionTests/DAWSendTests.swift:317`, `app/Tests/OrionTests/LiveTests.swift:187`, `app/Tests/OrionTests/LiveTests.swift:197`, `tests/test_bpm_stream.py:104`, `tests/test_bpm_stream.py:105`, `tools/pt-harvest/beatfind.py:86`, `tools/pt-harvest/findprobe.py:11`, `tools/pt-harvest/harvest.py:194`, `tools/pt-harvest/soloprobe.py:13`, `tools/pt-harvest/vocprobe.py:12`, `tools/pt-harvest/vocprobe.py:15` |
+| `16000` | 1 | `app/Sources/BeatKey/Live/SystemAudio.swift:179` |
+| `22050` | 5 | `app/Tests/BeatKeyTests/LiveTests.swift:251`, `app/Tests/BeatKeyTests/LiveTests.swift:255`, `app/Tests/BeatKeyTests/LiveTests.swift:379`, `tools/pt-harvest/audiocheck.py:2`, `tools/pt-harvest/audiocheck.py:20` |
+| `44100` | 22 | `app/Sources/BeatKey/Live/LiveSession.swift:286`, `app/Tests/BeatKeyTests/KeyTeachTests.swift:63`, `app/Tests/BeatKeyTests/KeyTeachTests.swift:64`, `app/Tests/BeatKeyTests/KeyTeachTests.swift:71`, `app/Tests/BeatKeyTests/ListenLogTests.swift:50`, `app/Tests/BeatKeyTests/ListenLogTests.swift:242`, `app/Tests/BeatKeyTests/ListenLogTests.swift:248`, `app/Tests/BeatKeyTests/LiveTests.swift:196`, `app/Tests/BeatKeyTests/LiveTests.swift:200`, `app/Tests/BeatKeyTests/LiveTests.swift:249`, `app/Tests/BeatKeyTests/LiveTests.swift:402`, `bpm.py:22`, `bpm.py:43`, `bpm.py:183`, `bpm.py:783`, `tests/fixtures/make_click.sh:17`, `tests/test_bpm_extras.py:195`, `tests/test_bpm_extras.py:335`, `tests/test_bpm_stream.py:23`, `tests/test_bpm_tuning.py:27`, `tools/train-tempocnn/key_baseline.py:114`, `tools/train-tempocnn/key_baseline.py:115` |
+| `48000` | 17 | `app/Sources/BeatKey/DAWSend/ProToolsDriver.swift:69`, `app/Sources/BeatKey/Live/SystemAudio.swift:179`, `app/Sources/BeatKey/Live/SystemAudio.swift:180`, `app/Tests/BeatKeyTests/DAWSendTests.swift:288`, `app/Tests/BeatKeyTests/DAWSendTests.swift:302`, `app/Tests/BeatKeyTests/DAWSendTests.swift:316`, `app/Tests/BeatKeyTests/DAWSendTests.swift:317`, `app/Tests/BeatKeyTests/LiveTests.swift:187`, `app/Tests/BeatKeyTests/LiveTests.swift:197`, `tests/test_bpm_stream.py:104`, `tests/test_bpm_stream.py:105`, `tools/pt-harvest/beatfind.py:86`, `tools/pt-harvest/findprobe.py:11`, `tools/pt-harvest/harvest.py:194`, `tools/pt-harvest/soloprobe.py:13`, `tools/pt-harvest/vocprobe.py:12`, `tools/pt-harvest/vocprobe.py:15` |
 
 ## Task 6: Fix-on-fix history
 
@@ -1048,17 +1048,17 @@ Parsing (awk over t6-log.txt): commit line = /^[0-9a-f]{7,} [0-9]{4}-[0-9]{2}-[0
 |---|---|---|
 | 1 | 83 | `PICKUP.md` |
 | 2 | 60 | `VERSION` |
-| 3 | 37 | `app/Sources/Orion/OrionApp.swift` |
-| 4 | 30 | `app/Sources/Orion/Faceplate/FaceplateView.swift` |
-| 5 | 25 | `app/Sources/Orion/MenuBar.swift` |
-| 6 | 24 | `app/Sources/Orion/Faceplate/LCD.swift` |
-| 7 | 22 | `app/Sources/Orion/Pocket/PocketView.swift` |
+| 3 | 37 | `app/Sources/BeatKey/BeatKeyApp.swift` |
+| 4 | 30 | `app/Sources/BeatKey/Faceplate/FaceplateView.swift` |
+| 5 | 25 | `app/Sources/BeatKey/MenuBar.swift` |
+| 6 | 24 | `app/Sources/BeatKey/Faceplate/LCD.swift` |
+| 7 | 22 | `app/Sources/BeatKey/Pocket/PocketView.swift` |
 | 8 | 20 | `README.md` |
-| 9 | 16 | `app/Sources/Orion/Engine.swift` |
-| 10 | 16 | `app/Sources/Orion/Faceplate/FaceplateModel.swift` |
-| 11 | 15 | `app/Sources/Orion/Live/LiveSession.swift` |
+| 9 | 16 | `app/Sources/BeatKey/Engine.swift` |
+| 10 | 16 | `app/Sources/BeatKey/Faceplate/FaceplateModel.swift` |
+| 11 | 15 | `app/Sources/BeatKey/Live/LiveSession.swift` |
 | 12 | 15 | `tools/pt-harvest/harvest.py` |
-| 13 | 13 | `app/Sources/Orion/HarmonyView.swift` |
+| 13 | 13 | `app/Sources/BeatKey/HarmonyView.swift` |
 | 14 | 12 | `app_run.py` |
 | 15 | 12 | `app/build.sh` |
 
@@ -1074,24 +1074,24 @@ Ties: 3 files have 12 commits, and the list above keeps only the first 15 in nam
 | `8d46498` | 2026-10-07 | pt-harvest: finder v5 - when the finder's beat set fails the ears, fallback sets (all non-vocal tracks; minus the failed set) are tried by ear; v1 Beat/Instrumental tracks outrank inference; short-beat skip status; DB snapshot | `docs/research/pt-ground-truth/crops/0014-tempo.png, docs/research/pt-ground-truth/crops/0015-tempo.png, docs/research/pt-ground-truth/crops/0017-tempo.png, docs/research/pt-ground-truth/crops/0018-tempo.png, docs/research/pt-ground-truth/crops/0019-tempo.png, docs/research/pt-ground-truth/crops/0020-tempo.png, docs/research/pt-ground-truth/crops/0021-tempo.png, docs/research/pt-ground-truth/crops/0022-tempo.png, docs/research/pt-ground-truth/crops/0023-tempo.png, docs/research/pt-ground-truth/crops/0025-tempo.png, docs/research/pt-ground-truth/logs/harvest-26-10-7.jsonl, docs/research/pt-ground-truth/pt-ground-truth.sqlite3, tools/pt-harvest/beatfind.py, tools/pt-harvest/harvest.py` |
 | `e0a190a` | 2026-10-07 | pt-harvest: hung-PT recovery actually kills the versioned app (pkill pattern), waits for PTSL after relaunch; dialog_clicker closes the PT Dashboard (Cancel) after a relaunch (approved-dialogs.txt); ptkill.sh | `tools/pt-harvest/dialog_clicker.py, tools/pt-harvest/harvest.py, tools/pt-harvest/ptkill.sh` |
 | `2a84f2b` | 2026-10-27 | app_run: guard post-download steps, per-file analyze, top-level terminal-event guard | `app_run.py, tests/test_app_run.py` |
-| `2faf4b0` | 2026-10-27 | State sweep: fix stale status lines (Orion spec, PT harvest TOC, tracker, PICKUP old blocks, README) | `PICKUP.md, PROGRESS-TRACKER.html, README.md, docs/superpowers/plans/2026-10-06-pt-bpm-harvest-and-train-TOC.md, docs/superpowers/specs/2026-09-12-menubar-key-bpm-listener-design.md, docs/superpowers/specs/2026-10-27-beat-dl-mac-app-design.md, tracker.json` |
-| `86ccb56` | 2026-10-27 | Orion faceplate fix round 1: audio-only drops, safe texture lookup, macOS 12 | `VERSION, app/Package.swift, app/Sources/Orion/Faceplate/FaceplateModel.swift, app/Sources/Orion/Faceplate/FaceplateView.swift, app/Sources/Orion/Faceplate/LCD.swift, app/Sources/Orion/Faceplate/Theme.swift, app/Tests/OrionTests/FaceplateTests.swift` |
-| `d1ceef4` | 2026-10-27 | Fix round 0.1.5: dead links stop before cookies, yt-dlp timeouts, app-owned yt-dlp for -U, serial maintenance queue, folder usage strings, partial-analyze caption, scripts always rebuilt | `VERSION, app/Info.plist, app/Sources/Orion/Engine.swift, app/Sources/Orion/Event.swift, app/Sources/Orion/Faceplate/FaceplateModel.swift, app/Sources/Orion/Faceplate/FaceplateView.swift, app/Sources/Orion/Faceplate/LCD.swift, app/Sources/Orion/OrionApp.swift, app/Sources/Orion/Runtime.swift, app/Tests/OrionTests/BeatKeyTests.swift, app/Tests/OrionTests/EngineTests.swift, app/build.sh, app/runtime.sh, app_run.py, downloader.py, tests/stub/yt-dlp, tests/test_app_run.py` |
-| `dedfafb` | 2026-10-28 | One window: permission flow on the faceplate, sheet gone; fix the loop; 0.1.12 | `VERSION, app/Sources/Orion/Access.swift, app/Sources/Orion/Engine.swift, app/Sources/Orion/Faceplate/AccessSheet.swift, app/Sources/Orion/Faceplate/FaceplateModel.swift, app/Sources/Orion/Faceplate/FaceplateView.swift, app/Sources/Orion/Faceplate/LCD.swift, app/Sources/Orion/OrionApp.swift, app/Tests/OrionTests/AccessTests.swift` |
-| `80386c4` | 2026-10-28 | Fallback readout: DOWNLOAD stays unlit for a link that needs a login | `app/Sources/Orion/Faceplate/FaceplateView.swift` |
-| `330b5c5` | 2026-11-01 | Send to DAW: Accessibility drivers for Pro Tools, Logic, Studio One (tempo + key), MIDI file fallback (plan 4.2) | `app/Sources/Orion/DAWSend/AXDriver.swift, app/Sources/Orion/DAWSend/AXRoutes.swift, app/Sources/Orion/DAWSend/DAWSend.swift, app/Sources/Orion/DAWSend/MidiFileDriver.swift, app/Sources/Orion/DAWSend/ProToolsDriver.swift, app/Tests/OrionTests/AXDriverTests.swift, docs/research/send-to-daw.md` |
-| `c770111` | 2026-11-02 | Live keys fix (SCK delivers 48 kHz, resample to 44.1) + click a top-3 key to make it the key | `VERSION, app/Sources/Orion/Faceplate/LCD.swift, app/Sources/Orion/KeySpelling.swift, app/Sources/Orion/Live/SystemAudio.swift, app/Sources/Orion/MenuBar.swift, app/Sources/Orion/OrionApp.swift, app/Sources/Orion/Pocket/PocketView.swift, app/Tests/OrionTests/KeyChoiceTests.swift` |
-| `baaec43` | 2026-11-02 | Menu bar: fixed width, coloured key after the reading, no stale reading at launch; live.log | `VERSION, app/Sources/Orion/Live/LiveSession.swift, app/Sources/Orion/Live/SystemAudio.swift, app/Sources/Orion/MenuBar.swift, app/Tests/OrionTests/AccessibilityTests.swift, app/Tests/OrionTests/PocketTests.swift` |
-| `29ef036` | 2026-11-02 | Menu bar: just the key when there's no reading; fixed width only for readings | `VERSION, app/Sources/Orion/MenuBar.swift` |
+| `2faf4b0` | 2026-10-27 | State sweep: fix stale status lines (BeatKey spec, PT harvest TOC, tracker, PICKUP old blocks, README) | `PICKUP.md, PROGRESS-TRACKER.html, README.md, docs/superpowers/plans/2026-10-06-pt-bpm-harvest-and-train-TOC.md, docs/superpowers/specs/2026-09-12-menubar-key-bpm-listener-design.md, docs/superpowers/specs/2026-10-27-beat-dl-mac-app-design.md, tracker.json` |
+| `86ccb56` | 2026-10-27 | BeatKey faceplate fix round 1: audio-only drops, safe texture lookup, macOS 12 | `VERSION, app/Package.swift, app/Sources/BeatKey/Faceplate/FaceplateModel.swift, app/Sources/BeatKey/Faceplate/FaceplateView.swift, app/Sources/BeatKey/Faceplate/LCD.swift, app/Sources/BeatKey/Faceplate/Theme.swift, app/Tests/BeatKeyTests/FaceplateTests.swift` |
+| `d1ceef4` | 2026-10-27 | Fix round 0.1.5: dead links stop before cookies, yt-dlp timeouts, app-owned yt-dlp for -U, serial maintenance queue, folder usage strings, partial-analyze caption, scripts always rebuilt | `VERSION, app/Info.plist, app/Sources/BeatKey/Engine.swift, app/Sources/BeatKey/Event.swift, app/Sources/BeatKey/Faceplate/FaceplateModel.swift, app/Sources/BeatKey/Faceplate/FaceplateView.swift, app/Sources/BeatKey/Faceplate/LCD.swift, app/Sources/BeatKey/BeatKeyApp.swift, app/Sources/BeatKey/Runtime.swift, app/Tests/BeatKeyTests/BeatKeyTests.swift, app/Tests/BeatKeyTests/EngineTests.swift, app/build.sh, app/runtime.sh, app_run.py, downloader.py, tests/stub/yt-dlp, tests/test_app_run.py` |
+| `dedfafb` | 2026-10-28 | One window: permission flow on the faceplate, sheet gone; fix the loop; 0.1.12 | `VERSION, app/Sources/BeatKey/Access.swift, app/Sources/BeatKey/Engine.swift, app/Sources/BeatKey/Faceplate/AccessSheet.swift, app/Sources/BeatKey/Faceplate/FaceplateModel.swift, app/Sources/BeatKey/Faceplate/FaceplateView.swift, app/Sources/BeatKey/Faceplate/LCD.swift, app/Sources/BeatKey/BeatKeyApp.swift, app/Tests/BeatKeyTests/AccessTests.swift` |
+| `80386c4` | 2026-10-28 | Fallback readout: DOWNLOAD stays unlit for a link that needs a login | `app/Sources/BeatKey/Faceplate/FaceplateView.swift` |
+| `330b5c5` | 2026-11-01 | Send to DAW: Accessibility drivers for Pro Tools, Logic, Studio One (tempo + key), MIDI file fallback (plan 4.2) | `app/Sources/BeatKey/DAWSend/AXDriver.swift, app/Sources/BeatKey/DAWSend/AXRoutes.swift, app/Sources/BeatKey/DAWSend/DAWSend.swift, app/Sources/BeatKey/DAWSend/MidiFileDriver.swift, app/Sources/BeatKey/DAWSend/ProToolsDriver.swift, app/Tests/BeatKeyTests/AXDriverTests.swift, docs/research/send-to-daw.md` |
+| `c770111` | 2026-11-02 | Live keys fix (SCK delivers 48 kHz, resample to 44.1) + click a top-3 key to make it the key | `VERSION, app/Sources/BeatKey/Faceplate/LCD.swift, app/Sources/BeatKey/KeySpelling.swift, app/Sources/BeatKey/Live/SystemAudio.swift, app/Sources/BeatKey/MenuBar.swift, app/Sources/BeatKey/BeatKeyApp.swift, app/Sources/BeatKey/Pocket/PocketView.swift, app/Tests/BeatKeyTests/KeyChoiceTests.swift` |
+| `baaec43` | 2026-11-02 | Menu bar: fixed width, coloured key after the reading, no stale reading at launch; live.log | `VERSION, app/Sources/BeatKey/Live/LiveSession.swift, app/Sources/BeatKey/Live/SystemAudio.swift, app/Sources/BeatKey/MenuBar.swift, app/Tests/BeatKeyTests/AccessibilityTests.swift, app/Tests/BeatKeyTests/PocketTests.swift` |
+| `29ef036` | 2026-11-02 | Menu bar: just the key when there's no reading; fixed width only for readings | `VERSION, app/Sources/BeatKey/MenuBar.swift` |
 | `cb32594` | 2026-11-02 | Save state: 0.1.28 test build, live key fix, logs, Waves Tune send | `PICKUP.md` |
 | `4799b63` | 2026-11-02 | PICKUP: Waves Tune preset not working, fix plan | `PICKUP.md` |
 | `7d0e7a3` | 2026-11-02 | PICKUP: Waves Tune automatic fix plan | `PICKUP.md` |
 | `015ee56` | 2026-11-02 | PICKUP: harvest relaunch fix, 10:03 numbers | `PICKUP.md` |
 | `10d40cd` | 2026-11-05 | Deep sweep 2026-11-05: close decided/done items, fix harvest and release facts, sweep log | `PICKUP.md, docs/plans/session-key-parity-TOC.md, docs/superpowers/plans/2026-10-06-pt-bpm-harvest-and-train-TOC.md` |
-| `207ceef` | 2026-11-08 | Live readings via Event.reading; tuning line up to +-50 and against the set A | `app/Sources/Orion/Faceplate/FaceplateView.swift, app/Sources/Orion/Live/LiveSession.swift, app/Sources/Orion/Reading.swift, app/Tests/OrionTests/ReadingTests.swift` |
+| `207ceef` | 2026-11-08 | Live readings via Event.reading; tuning line up to +-50 and against the set A | `app/Sources/BeatKey/Faceplate/FaceplateView.swift, app/Sources/BeatKey/Live/LiveSession.swift, app/Sources/BeatKey/Reading.swift, app/Tests/BeatKeyTests/ReadingTests.swift` |
 | `d7a8f72` | 2026-11-09 | PICKUP: Studio D Listen cause + fix in flight (listen-helper-fix) | `PICKUP.md, handoff/FROM-FLR-SITE-2026-11-09-studio-d-listen-heard-chrome-only.md, handoff/studio-d-beat-key-logs-2026-11-09/running.marker` |
 | `30d6a60` | 2026-11-09 | Merge branch 'listen-helper-fix' | (none listed) |
-| `c2d11ab` | 2026-11-09 | 0.1.59: Listen logs what it hears; silence guard; every silent failure logs a line | `README.md, VERSION, app/Sources/Orion/AppLog.swift, app/Sources/Orion/AutoTuneSend.swift, app/Sources/Orion/DAWSend/DAWSend.swift, app/Sources/Orion/Engine.swift, app/Sources/Orion/Faceplate/FaceplateView.swift, app/Sources/Orion/Live/AudioInput.swift, app/Sources/Orion/Live/ListenLog.swift, app/Sources/Orion/Live/LiveSession.swift, app/Sources/Orion/Live/SystemAudio.swift, app/Sources/Orion/MenuBar.swift, app/Sources/Orion/MidiExport.swift, app/Sources/Orion/Mini.swift, app/Sources/Orion/Runtime.swift, app/Sources/Orion/YouTubeLogin.swift, app/Tests/OrionTests/ListenLogTests.swift, app_run.py, tests/test_app_run.py` |
+| `c2d11ab` | 2026-11-09 | 0.1.59: Listen logs what it hears; silence guard; every silent failure logs a line | `README.md, VERSION, app/Sources/BeatKey/AppLog.swift, app/Sources/BeatKey/AutoTuneSend.swift, app/Sources/BeatKey/DAWSend/DAWSend.swift, app/Sources/BeatKey/Engine.swift, app/Sources/BeatKey/Faceplate/FaceplateView.swift, app/Sources/BeatKey/Live/AudioInput.swift, app/Sources/BeatKey/Live/ListenLog.swift, app/Sources/BeatKey/Live/LiveSession.swift, app/Sources/BeatKey/Live/SystemAudio.swift, app/Sources/BeatKey/MenuBar.swift, app/Sources/BeatKey/MidiExport.swift, app/Sources/BeatKey/Mini.swift, app/Sources/BeatKey/Runtime.swift, app/Sources/BeatKey/YouTubeLogin.swift, app/Tests/BeatKeyTests/ListenLogTests.swift, app_run.py, tests/test_app_run.py` |
 
 (c) Files that appear in three or more of those fix commits:
 
@@ -1101,15 +1101,15 @@ Files: **16**.
 |---|---|
 | 7 | `PICKUP.md` |
 | 7 | `VERSION` |
-| 6 | `app/Sources/Orion/Faceplate/FaceplateView.swift` |
+| 6 | `app/Sources/BeatKey/Faceplate/FaceplateView.swift` |
 | 5 | `tools/pt-harvest/harvest.py` |
-| 4 | `app/Sources/Orion/Faceplate/LCD.swift` |
-| 4 | `app/Sources/Orion/MenuBar.swift` |
-| 3 | `app/Sources/Orion/Engine.swift` |
-| 3 | `app/Sources/Orion/Faceplate/FaceplateModel.swift` |
-| 3 | `app/Sources/Orion/Live/LiveSession.swift` |
-| 3 | `app/Sources/Orion/Live/SystemAudio.swift` |
-| 3 | `app/Sources/Orion/OrionApp.swift` |
+| 4 | `app/Sources/BeatKey/Faceplate/LCD.swift` |
+| 4 | `app/Sources/BeatKey/MenuBar.swift` |
+| 3 | `app/Sources/BeatKey/Engine.swift` |
+| 3 | `app/Sources/BeatKey/Faceplate/FaceplateModel.swift` |
+| 3 | `app/Sources/BeatKey/Live/LiveSession.swift` |
+| 3 | `app/Sources/BeatKey/Live/SystemAudio.swift` |
+| 3 | `app/Sources/BeatKey/BeatKeyApp.swift` |
 | 3 | `app_run.py` |
 | 3 | `docs/research/pt-ground-truth/logs/harvest-26-10-7.jsonl` |
 | 3 | `docs/research/pt-ground-truth/pt-ground-truth.sqlite3` |

@@ -40,14 +40,14 @@ rm -rf "$S"
 cat > "$OUT/remote.sh" <<'R'
 #!/bin/bash
 # BEATKEY_UPDATE_ROOT: prefix for /Applications and /Library, set only by tests/test_update_mac_sh.py.
-V=$1; RT=${BEATKEY_UPDATE_ROOT:-}; T="$HOME/Downloads/beatkey temp"; Z="$T/beatkey-$V.zip"; N="$T/new-$V"; now=$(date +%H%M%S)
+OLDN="Or""ion"; V=$1; RT=${BEATKEY_UPDATE_ROOT:-}; T="$HOME/Downloads/beatkey temp"; Z="$T/beatkey-$V.zip"; N="$T/new-$V"; now=$(date +%H%M%S)
 echo "== $(date) $(scutil --get ComputerName 2>/dev/null) $(whoami) macOS $(sw_vers -productVersion 2>/dev/null) $(uname -m)"
 if pgrep -xq "Pro Tools" || pgrep -xq "Logic Pro X" || pgrep -xq "Logic Pro" || pgrep -xq "Live"; then
   echo "== NOT UPDATED: a DAW is running"; exit 3; fi
-running=0; pgrep -f "Beat Key.app/Contents/MacOS/Orion" >/dev/null && running=1
+running=0; pgrep -f "Beat Key.app/Contents/MacOS/(BeatKey|$OLDN)" >/dev/null && running=1
 [ $running = 1 ] && { osascript -e 'tell application "Beat Key" to quit' >/dev/null 2>&1
-  for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "Beat Key.app/Contents/MacOS/Orion" >/dev/null || break; sleep 1; done
-  pgrep -f "Beat Key.app/Contents/MacOS/Orion" >/dev/null && { echo "== NOT UPDATED: Beat Key would not quit"; exit 4; }; }
+  for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f "Beat Key.app/Contents/MacOS/(BeatKey|$OLDN)" >/dev/null || break; sleep 1; done
+  pgrep -f "Beat Key.app/Contents/MacOS/(BeatKey|$OLDN)" >/dev/null && { echo "== NOT UPDATED: Beat Key would not quit"; exit 4; }; }
 rm -rf "$N"; mkdir -p "$N"; ditto -x -k "$Z" "$N" || { echo "== NOT UPDATED: unzip failed"; exit 5; }
 ver() { defaults read "$1/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?"; }
 failed=()

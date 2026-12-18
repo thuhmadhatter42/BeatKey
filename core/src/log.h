@@ -4,7 +4,7 @@
  * dir = bk_log_set_dir, else $BEATKEY_LOG_DIR, else ~/Library/Logs/Beat Key (the app's log folder),
  * found from the password database, never $HOME: a sandboxed host's HOME is its container.
  * Every line: "<local time> <utc offset> pid <p> <area> <message>", mirrored to os_log
- * (subsystem com.jshriver.orion, category core).  A log folder that cannot be written is reported
+ * (subsystem com.jshriver.beatkey, category core).  A log folder that cannot be written is reported
  * once, to os_log; nothing is swallowed.  NEVER call from the audio thread (it locks and writes).
  */
 #ifndef BK_LOG_H

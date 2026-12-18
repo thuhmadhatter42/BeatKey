@@ -44,7 +44,7 @@ for pair in "AU:au:/Library/Audio/Plug-Ins/Components:Beat Key.component" "VST3:
   P="$OUT/components/Beat-Key-$F.pkg"
   X="$W/x-$F"; pkgutil --expand "$P" "$X" >/dev/null 2>&1
   pi="$X/PackageInfo"
-  check "$F package id com.jshriver.orion.plugin.$sfx.pkg" grep -q "identifier=\"com.jshriver.orion.plugin.$sfx.pkg\"" "$pi"
+  check "$F package id com.jshriver.beatkey.plugin.$sfx.pkg" grep -q "identifier=\"com.jshriver.beatkey.plugin.$sfx.pkg\"" "$pi"
   check "$F package version $VER" grep -q "version=\"$VER\"" "$pi"
   check "$F installs to $DEST" grep -qF "install-location=\"$DEST\"" "$pi"
   check "$F is not relocatable" grep -q 'relocatable="false"' "$pi"
@@ -64,12 +64,12 @@ check "verify: product pkg, every bundle re-verified" "$S" verify "$W/six.pkg"
 
 echo "== the main installer's description"
 "$S" distribution "$HERE/distribution.xml" "$W/dist.xml" "$VER" "$OUT" && ok "distribution filled" || bad "distribution filled"
-check "distribution has the AAX choice" grep -q 'com.jshriver.orion.plugin.aax"' "$W/dist.xml"
-for c in midi.au midi.vst3 midi.aax; do check "distribution has the Beat Key MIDI $c choice" grep -q "com.jshriver.orion.plugin.$c\"" "$W/dist.xml"; done
+check "distribution has the AAX choice" grep -q 'com.jshriver.beatkey.plugin.aax"' "$W/dist.xml"
+for c in midi.au midi.vst3 midi.aax; do check "distribution has the Beat Key MIDI $c choice" grep -q "com.jshriver.beatkey.plugin.$c\"" "$W/dist.xml"; done
 mkdir -p "$W/main-pkgs"; cp "$OUT/components/"*.pkg "$W/main-pkgs/"
 # a stand-in for the app component (the real one is the app build's): the same id as app/build.sh uses
 mkdir -p "$W/app-root/Beat Key.app/Contents"; printf 'x' > "$W/app-root/Beat Key.app/Contents/x"
-pkgbuild --root "$W/app-root" --identifier com.jshriver.orion.pkg --version "$VER" --install-location /Applications "$W/main-pkgs/Beat-Key-component.pkg" >/dev/null 2>&1
+pkgbuild --root "$W/app-root" --identifier com.jshriver.beatkey.pkg --version "$VER" --install-location /Applications "$W/main-pkgs/Beat-Key-component.pkg" >/dev/null 2>&1
 check "productbuild builds the main installer from distribution.xml" productbuild --distribution "$W/dist.xml" --package-path "$W/main-pkgs" "$W/Beat-Key-test.pkg"
 pkgutil --expand "$W/Beat-Key-test.pkg" "$W/main-x" >/dev/null 2>&1
 check "main installer Distribution lists the AAX choice" grep -q 'plugin.aax' "$W/main-x/Distribution"
@@ -81,7 +81,7 @@ echo "== which plug-ins start ticked (installer -showChoicesXML evaluates distri
 selected() {  # $1 = pkg, $2 = choice id suffix -> 1 or 0 as Installer's own engine evaluates it
   installer -pkg "$1" -showChoicesXML -target / 2>/dev/null | python3 -I -c '
 import plistlib, sys
-want = "com.jshriver.orion." + sys.argv[1]
+want = "com.jshriver.beatkey." + sys.argv[1]
 def find(items):
     for c in items:
         if c["choiceIdentifier"] == want: return c["choiceIsSelected"]
@@ -102,15 +102,15 @@ AAX_P=/Library/Application\ Support/Avid/Audio/Plug-Ins/"Beat Key.aaxplugin"
 mac fresh none
 mac update Beat\ Key.app "$AU_P" "$V3M_P"
 mac nopi Beat\ Key.app
-mac orion Orion.app "/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
+mac beatkey BeatKey.app "/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
 for c in au vst3 aax midi.au midi.vst3 midi.aax; do
   [ "$(selected "$W/mac-fresh.pkg" "plugin.$c")" = 1 ] && ok "fresh install: $c ticked" || bad "fresh install: $c ticked"
 done
 for c in au midi.vst3; do [ "$(selected "$W/mac-update.pkg" "plugin.$c")" = 1 ] && ok "update, $c installed: ticked" || bad "update, $c installed: ticked"; done
 for c in vst3 aax midi.au midi.aax; do [ "$(selected "$W/mac-update.pkg" "plugin.$c")" = 0 ] && ok "update, $c not installed: not forced on" || bad "update, $c not installed: not forced on"; done
 for c in au vst3 aax midi.au midi.vst3 midi.aax; do [ "$(selected "$W/mac-nopi.pkg" "plugin.$c")" = 0 ] && ok "update, no plug-ins at all: $c not forced on" || bad "update, no plug-ins at all: $c not forced on"; done
-[ "$(selected "$W/mac-orion.pkg" "plugin.aax")" = 1 ] && [ "$(selected "$W/mac-orion.pkg" "plugin.au")" = 0 ] \
-  && ok "an old Orion.app counts as installed (aax ticked, au not)" || bad "an old Orion.app counts as installed"
+[ "$(selected "$W/mac-beatkey.pkg" "plugin.aax")" = 1 ] && [ "$(selected "$W/mac-beatkey.pkg" "plugin.au")" = 0 ] \
+  && ok "an old BeatKey.app counts as installed (aax ticked, au not)" || bad "an old BeatKey.app counts as installed"
 [ "$(selected "$W/mac-update.pkg" "pkg")" = 1 ] && ok "the app itself is always installed" || bad "the app itself is always installed"
 
 echo "== refusals"

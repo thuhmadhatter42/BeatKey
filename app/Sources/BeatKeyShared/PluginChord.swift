@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PluginChord {
-    public static let name = Notification.Name("com.jshriver.orion.chord")
+    public static let name = Notification.Name("com.jshriver.beatkey.chord")
     public static let proto = 1
 
     public enum Move: String { case copied, dragged }

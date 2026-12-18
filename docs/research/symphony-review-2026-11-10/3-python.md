@@ -33,7 +33,7 @@ All paths below are relative to the worktree root. "Layer history" = git log -S 
 | docs/research/key-bench/bench.py | 326 | yes | finding 23 (and 13) |
 | docs/research/key-bench/calib.py, combo.py, fetch_gs.py, rescore.py | 13, 20, 19, 28 | yes | clean (research one-offs) |
 
-NOT claimed and not read (outside the section list): docs/research/bpm-bench/bench.py (203), tools/build-old-mac/extract-tempocnn-weights.py (222), app/tools/textures.py, app/Sources/Orion/Resources/BeatKeyAbleton.py, friends-page/serve.py, the .sh files in tools/pt-harvest. Nothing in the files marked "yes" was only skimmed.
+NOT claimed and not read (outside the section list): docs/research/bpm-bench/bench.py (203), tools/build-old-mac/extract-tempocnn-weights.py (222), app/tools/textures.py, app/Sources/BeatKey/Resources/BeatKeyAbleton.py, friends-page/serve.py, the .sh files in tools/pt-harvest. Nothing in the files marked "yes" was only skimmed.
 
 ## Findings (most damaging first)
 
@@ -79,7 +79,7 @@ NOT claimed and not read (outside the section list): docs/research/bpm-bench/ben
 
 ### Second clocks / duplicate truth
 
-13. [Next session] Key names and spelling are typed out many times: bpm.py:33-34 (MAJOR_NOTES/MINOR_NOTES, Auto-Tune spelling), bpm.py:274 NO_KEYS and midi_analyze.py:133 (literal copy `[('C', 0.0), ('Am', 0.0), ('G', 0.0)]`), key-bench bench.py:15-16, key_baseline.py:41-42, key_eval.py:20-21 (NOTES + FLAT, sharp-only), hlib.py:704 key_label ("D minor" style), and three different norm() parsers (key_baseline.py:48, key_eval.py:24, bench.py:19) with different edge handling. Swift duplicates (grep only): app/Sources/Orion/KeySpelling.swift:11-12, AutoTuneSend.swift:21, DAWSend/AXRoutes.swift:15-16, MidiExport.swift:18, Harmony.swift. Spelling is settled; it is typed 6 times in Python and 5 in Swift.
+13. [Next session] Key names and spelling are typed out many times: bpm.py:33-34 (MAJOR_NOTES/MINOR_NOTES, Auto-Tune spelling), bpm.py:274 NO_KEYS and midi_analyze.py:133 (literal copy `[('C', 0.0), ('Am', 0.0), ('G', 0.0)]`), key-bench bench.py:15-16, key_baseline.py:41-42, key_eval.py:20-21 (NOTES + FLAT, sharp-only), hlib.py:704 key_label ("D minor" style), and three different norm() parsers (key_baseline.py:48, key_eval.py:24, bench.py:19) with different edge handling. Swift duplicates (grep only): app/Sources/BeatKey/KeySpelling.swift:11-12, AutoTuneSend.swift:21, DAWSend/AXRoutes.swift:15-16, MidiExport.swift:18, Harmony.swift. Spelling is settled; it is typed 6 times in Python and 5 in Swift.
     Source fix: one key-name module in Python (bpm.py exports fmt_key plus a parse_key; midi_analyze, harvest and the tools import it); Swift keeps one table behind KeySpelling.
 
 14. [Next session] Tempo constants are copied into training code: TEMPOCNN_SR 11025 (bpm.py:44) vs features.py:35 SR = 11025 vs hlib.py:375 `"-ar", "11025"`; class offset 30 (tempocnn_np.py:28 BPM_OFFSET) vs common.py:22 `BPM_MIN, BPM_MAX = 30, 285`; pool table tempocnn_np.py:29 `_POOL_AFTER` vs model.py:20 `POOL_AFTER`; Acc1 tolerance 0.04 (common.py:142, eval.py:72 text, leakage_check.py:204 literal). If the shipped model changes these drift silently; parity.py proves equality for one model only.
@@ -91,7 +91,7 @@ NOT claimed and not read (outside the section list): docs/research/bpm-bench/ben
 16. [Someday] Five derivations of the ground-truth folder: labels_from_db.py:20-21 and verify_beats.py:24-25 (ROOT/docs/...), key_eval.py:36 (`common.ROOT.parents[2] / "docs/research/..."`, right only inside a worktree at .claude/worktrees/x, wrong in the main checkout), leakage_check.py:66 (default "/Users/jshriver/dev/beat_dl"), verify-labels/server.py:23 (hardcoded "/Users/jshriver/dev/beat_dl/docs/research/pt-ground-truth"). Plus common.py:29-35 `_up()` walks up through every parent directory to find bin/ or bench audio, a tolerance search that can pick any enclosing tree.
     Source fix: one GT path constant in common.py (env override), all five import it; `_up` replaced by an explicit --data-root.
 
-17. [Someday] Three ffmpeg resolution rules: hlib.py:286,374,380 hardcode "/usr/local/bin/ffmpeg|ffprobe"; audiocheck.py:27 picks "/usr/local/bin/ffmpeg if it exists else which"; bpm.py:140-148 `_tool()` uses ORION_BIN -> ./bin -> PATH. Source fix: one resolver.
+17. [Someday] Three ffmpeg resolution rules: hlib.py:286,374,380 hardcode "/usr/local/bin/ffmpeg|ffprobe"; audiocheck.py:27 picks "/usr/local/bin/ffmpeg if it exists else which"; bpm.py:140-148 `_tool()` uses BEATKEY_BIN -> ./bin -> PATH. Source fix: one resolver.
 
 18. [Someday] Defaults duplicated across the Python/Swift line: gap 3.0 (bpm.py:645, 797; Swift LiveSession.swift:239 `defaultGap = 3.0`), KEY_SR 44100 (bpm.py:43; Swift LiveSession.swift:286 `sampleRate = 44100`, passed as --rate, so Python's default is redundant). Downloads dir: downloader.py:16 (computed at import) vs app_run.py:51-52 (same expression, computed at call).
 

@@ -5,7 +5,7 @@ Written as a senior product designer from the pro-audio plugin world. Covers the
 
 - Renders audited: `render-default.png`, `render-advanced.png`, `render-advanced-idle.png`,
   `render-advanced-no-chroma.png` (from `HarmonyTests/testRender`), plus `docs/research/orra-parity/*.png`.
-- Values come from `app/Sources/Orion` at 6b64b9a (Theme, Chassis, Controls, FaceplateView, LCD,
+- Values come from `app/Sources/BeatKey` at 6b64b9a (Theme, Chassis, Controls, FaceplateView, LCD,
   PocketView, HarmonyView). Counts come from grepping those files.
 - Annotated renders: `design-audit-2026-11-09/annotated-default.png`, `annotated-advanced.png`.
   Their callout numbers match the findings below.

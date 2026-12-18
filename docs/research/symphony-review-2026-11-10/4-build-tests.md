@@ -45,7 +45,7 @@ Standard: ~/.claude/skills/code-symphony/SKILL.md (rules 1-8). Method: every cla
 | tools/pt-harvest/waitnew.sh | 16 | yes | clean |
 | tools/pt-harvest/watch.sh | 15 | yes | 2 (F16) |
 | tests/stub/yt-dlp | 105 | yes | clean |
-| app/Tests/OrionTests/AccentTests.swift | 247 | yes | 3 (F17 render, F20 timing :123, F21 suite) |
+| app/Tests/BeatKeyTests/AccentTests.swift | 247 | yes | 3 (F17 render, F20 timing :123, F21 suite) |
 | AccessibilityTests.swift | 105 | yes | clean (tearDown does not call super, trivial) |
 | AutoTuneSendTests.swift | 41 | yes | clean |
 | AXDriverTests.swift | 468 | yes | clean (fake tree, 0.05 s timeout is on a synchronous fake) |
@@ -133,7 +133,7 @@ Source fix: generate the .DS_Store once, commit it as `app/dmg/DS_Store`, always
 Each with file:line:
 - Signing identity / team id: build.sh:14 and runtime.sh:15 both literal `Developer ID Application: J Shriver (9WTFGV63S2)`.
 - Notary profile `artemis-notary`: build.sh:15 (and RELEASING.md:21).
-- Bundle id `com.jshriver.orion`: Info.plist:9; asserted again in BeatKeyTests.swift:53 and LoginItemTests.swift:14; RELEASING.md:49-50 (`defaults write com.jshriver.orion`).
+- Bundle id `com.jshriver.beatkey`: Info.plist:9; asserted again in BeatKeyTests.swift:53 and LoginItemTests.swift:14; RELEASING.md:49-50 (`defaults write com.jshriver.beatkey`).
 - Minimum macOS 12: Package.swift:6 `.macOS(.v12)`, Info.plist:18 `LSMinimumSystemVersion 12.0`, build.sh:65 `--minimum-deployment-target 12.0`, build.sh:245 `<sparkle:minimumSystemVersion>12.0.0`. (Plus deps.sh:40 `MIN_MACOS=10.15` for the separate CLI.) Four places, no check that they agree.
 - Repo slug `thuhmadhatter42/beat_dl`: build.sh:226, :238, :241; Info.plist:58; publish.sh:12; RELEASING.md:5, :30, :34; friends-page/serve.py:22; BeatKeyTests.swift:66, :226.
 - Public name "Beat Key": build.sh:18 `APP_NAME`; Info.plist:7, :8, :41; Brand.swift; BeatKeyTests.swift:39-56 greps build.sh for it (the test exists to police the duplication).
@@ -197,7 +197,7 @@ Source fix: keep sync_from_sofia.sh, change it to pull the `.backup` snapshot in
 
 ### Tests
 
-**F9. [Next session] app/Tests/OrionTests/MotionFrameTests.swift — why it flakes under load, line by line.**
+**F9. [Next session] app/Tests/BeatKeyTests/MotionFrameTests.swift — why it flakes under load, line by line.**
 The test samples a wall-clock animation with a probe that costs more than the animation is long.
 1. `:138-179` `capture(... count: 12, seconds: 0.6)` schedules frame i at `due = Double(i) * seconds / Double(count)` (:169) = every 50 ms. Each frame is a `grab(host)` (:173) that, per the comment at :171-172, "blocks the main thread (~80 ms for the whole face)", and `spin(max(0.03, due - elapsed))` (:172) always burns at least 30 ms first. So each frame costs at least ~110 ms and 12 frames span ~1.3 s.
 2. The animation being sampled is `Theme.Motion.valueDuration` = 0.45 s (MotionTests.swift:59). So only the first ~3-4 frames can fall inside the animation. The pass condition is `inBetween(p) >= 2` (:267, :279, :291) where `inBetween` counts frames with progress strictly between 0.03 and 0.97 (:209). Any extra load stretches `grab` further; frame 2 lands after the animation ends; count falls to 1 or 0; the test fails with "snapped".
@@ -212,7 +212,7 @@ Source fix: separate "what is the curve" from "what did the screen do". Test the
 - `bin/` is ignored too (`.gitignore` "bin/"). LiveTests.swift:390 and ListenLogTests.swift:236 fall back to `URL(fileURLWithPath: "/Users/jshriver/dev/beat_dl/bin/python/bin/python3")`; test_bpm_extras.py:311 falls back to `/Users/jshriver/dev/beat_dl/bin/ffmpeg`. In a worktree, they pass only because the main checkout on this one Mac has `bin/`. On any other machine `XCTSkip("no bundled Python (bin/python)")` makes `swift test` green with the two real analyzer end-to-end tests not run.
 - Several Python classes use `skipUnless(HAVE_ESSENTIA, ...)` (test_bpm_stream.py:48, test_bpm_tuning.py:101, test_bpm_extras.py:213); a runner using the system Python reports green and has tested nothing from the analyzer.
 - Duplicate signal (rule 2): the same "120 BPM click over an A-minor drone" is synthesised in four places — tests/fixtures/make_click.sh:16, tests/test_bpm_stream.py:26-33 `click_drone`, LiveTests.swift:404-409, ListenLogTests.swift:250-255 — with different click amplitudes (0.9 vs 0.6). LiveTests.testRealAnalyzerReadsWhatThePipeWrites (:385) and ListenLogTests.testSyntheticStreamThroughTheLivePathLogsLevelsAndReadings (:232) both pipe it into the real `bpm.py --stream` and assert 120 BPM and "Am"; test_bpm_stream.test_stdin_to_json_lines asserts the same from Python. Two of these are the same test.
-Source fix: tests make their own fixtures (numpy, as chord_wav does at test_bpm_extras.py:195 / test_bpm_tuning.py `progression`) in `setUpModule`; one Swift `Fixtures.clickDrone` helper; the runtime is found via `ORION_RUNTIME_ROOT` / `app/build/runtime`, and a missing runtime is a test FAILURE (a missing prerequisite is a bug in the run, not a skip). Remove the `/Users/jshriver/...` fallbacks.
+Source fix: tests make their own fixtures (numpy, as chord_wav does at test_bpm_extras.py:195 / test_bpm_tuning.py `progression`) in `setUpModule`; one Swift `Fixtures.clickDrone` helper; the runtime is found via `BEATKEY_RUNTIME_ROOT` / `app/build/runtime`, and a missing runtime is a test FAILURE (a missing prerequisite is a bug in the run, not a skip). Remove the `/Users/jshriver/...` fallbacks.
 
 **F14. [Next session] Tests that assert a constant, a copy of a constant, or the text of a script.**
 Each can only fail when someone edits both sides or reformats the file.
@@ -224,7 +224,7 @@ The real proof is already in build.sh: the post-sign `codesign -d --entitlements
 Source fix: delete the constant-equals-constant and script-grep tests; for the layout numbers keep only the relation tests (fits, on the 4/8 grid), not the literals.
 
 **F17. [Next session] Ten always-skipping "render" generators live in the test target and cannot fail.**
-Each begins with `guard let dir = ProcessInfo.processInfo.environment["ORION_SNAPSHOT_DIR"] else { throw XCTSkip(...) }` and then only writes PNGs (assertion: "image is not nil"): AccentTests.swift:193, FooterReadoutRenderTests.swift:16, HarmonyTests.swift:379, HelpTests.swift:127, ManualKeySelectionTests.swift:190, MarketingRenderTests.swift:17, MiniTests.swift:238, PocketTests.swift:132, SpellingMenuBarTests.swift:170, WindowParityTests.swift:85. The same ten-line `write<V: View>(_ v: V, _ name: String)` helper is pasted into at least nine of them (ImageRenderer at scale 2, PNG out). Every normal `swift test` reports them as skipped. MotionTests.swift:139 `testLiveModulesRender` asserts only `XCTAssertNotNil(rr.cgImage)`.
+Each begins with `guard let dir = ProcessInfo.processInfo.environment["BEATKEY_SNAPSHOT_DIR"] else { throw XCTSkip(...) }` and then only writes PNGs (assertion: "image is not nil"): AccentTests.swift:193, FooterReadoutRenderTests.swift:16, HarmonyTests.swift:379, HelpTests.swift:127, ManualKeySelectionTests.swift:190, MarketingRenderTests.swift:17, MiniTests.swift:238, PocketTests.swift:132, SpellingMenuBarTests.swift:170, WindowParityTests.swift:85. The same ten-line `write<V: View>(_ v: V, _ name: String)` helper is pasted into at least nine of them (ImageRenderer at scale 2, PNG out). Every normal `swift test` reports them as skipped. MotionTests.swift:139 `testLiveModulesRender` asserts only `XCTAssertNotNil(rr.cgImage)`.
 Source fix: move them to an executable target (`swift run render --out <dir>`) sharing one `Render.write`; leave the test target with tests that can fail.
 
 **F18. [Next session] Other tests that depend on timing or machine state.**
@@ -268,7 +268,7 @@ bpm-bench/fetch.sh:6 `set -e`, :9-10 pins `140.78.124.154` with `--resolve` beca
 
 ## Coverage gaps (names only)
 
-Swift sources with no direct test: OrionApp.swift; Faceplate/Chassis.swift, Controls.swift, LCD.swift, Theme.swift (only layout-number tests, F14); NoteSynth.swift (only "the system bank file exists and loads", HarmonyTests:364); DAWSend/AXRoutes.swift (only through the fake tree in AXDriverTests); Updater.swift (only the inert path, BeatKeyTests:235); YouTubeLogin.swift (cookie file, UA and prompt text only, no web-view flow); Hotkeys.swift Carbon firing; KeyTeach.swift UI (TeachStore tested); Live/AudioInput.swift and Live/SystemAudio.swift capture classes (static helpers only); Pocket/PocketAdvanced.swift; LoginItem real SMAppService path (fake backend only).
+Swift sources with no direct test: BeatKeyApp.swift; Faceplate/Chassis.swift, Controls.swift, LCD.swift, Theme.swift (only layout-number tests, F14); NoteSynth.swift (only "the system bank file exists and loads", HarmonyTests:364); DAWSend/AXRoutes.swift (only through the fake tree in AXDriverTests); Updater.swift (only the inert path, BeatKeyTests:235); YouTubeLogin.swift (cookie file, UA and prompt text only, no web-view flow); Hotkeys.swift Carbon firing; KeyTeach.swift UI (TeachStore tested); Live/AudioInput.swift and Live/SystemAudio.swift capture classes (static helpers only); Pocket/PocketAdvanced.swift; LoginItem real SMAppService path (fake backend only).
 Python with no test: dropped.py (zero references in tests/), tempocnn_np.py (no numpy-vs-.pb parity in `tests/`; parity lives in tools/train-tempocnn/parity.py and is not part of `unittest discover -s tests`), friends-page/serve.py, downloader.py (only through app_run subprocess runs and two mocks).
 Machinery with no test: app/build.sh, app/runtime.sh, tools/publish.sh (no dry-run that generates and checks an appcast or an Info.plist), deps.sh / run.sh / install.command.
 

@@ -4,7 +4,7 @@ import os
 import unittest
 
 S = imp_script.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                 "../../Sources/Orion/Resources/BeatKeyAbleton.py"))
+                                 "../../Sources/BeatKey/Resources/BeatKeyAbleton.py"))
 BBM = [1, 96, 0, u"", 58, 61, 65]
 GB = [1, 96, 0, u"", 54, 58, 61]
 AB = [1, 96, 0, u"", 56, 60, 63]

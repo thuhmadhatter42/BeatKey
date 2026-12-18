@@ -69,13 +69,13 @@ namespace {
 // Class ID of Beat Key MIDI (fixed forever): "BtKy" "MIDI" "VST3" "FLRc".
 const TUID kBeatKeyCid = INLINE_UID(0x42744B79, 0x4D494449, 0x56535433, 0x464C5263);
 constexpr const char* kClassName = "Beat Key MIDI";
-constexpr const char* kBundleId = "com.jshriver.orion.plugin.midi.vst3";
+constexpr const char* kBundleId = "com.jshriver.beatkey.plugin.midi.vst3";
 constexpr const char* kFormat = "VST3-MIDI";
 #else
 // Class ID of Beat Key (fixed forever): "BtKy" "Anlz" "VST3" "FLRc".
 const TUID kBeatKeyCid = INLINE_UID(0x42744B79, 0x416E6C7A, 0x56535433, 0x464C5263);
 constexpr const char* kClassName = "Beat Key";
-constexpr const char* kBundleId = "com.jshriver.orion.plugin.vst3";
+constexpr const char* kBundleId = "com.jshriver.beatkey.plugin.vst3";
 constexpr const char* kFormat = "VST3";
 #endif
 constexpr const char* kVendor = "Four Letter Records";

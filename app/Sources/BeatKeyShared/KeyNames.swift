@@ -1,6 +1,6 @@
 import Foundation
 
-// BeatKeyShared: Swift that the app (target Orion) and every plug-in format (compiled by plugin/build.sh
+// BeatKeyShared: Swift that the app (target BeatKey) and every plug-in format (compiled by plugin/build.sh
 // under the format's own module name, BeatKeyAU / BeatKeyVST3) both compile. One copy of each owner:
 // key names and spelling (this file), tempo text, tuning maths, the Auto-Tune hand-off, the plug-in send
 // contract, the look primitives (Accent, CapWhite, plate greys), the log hook (SharedLog), the chord maths

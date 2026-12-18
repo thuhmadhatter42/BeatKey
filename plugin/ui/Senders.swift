@@ -113,8 +113,8 @@ final class AppHandoff {
         var link: URL? = nil
     }
 
-    static let readingName = Notification.Name("com.jshriver.orion.reading")
-    static let requestName = Notification.Name("com.jshriver.orion.request")
+    static let readingName = Notification.Name("com.jshriver.beatkey.reading")
+    static let requestName = Notification.Name("com.jshriver.beatkey.request")
 
     /// Presses in flight, kept alive (with their owner) until `end()`.
     private static var running: [ObjectIdentifier: AppHandoff] = [:]

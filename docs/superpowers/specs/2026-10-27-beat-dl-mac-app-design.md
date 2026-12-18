@@ -1,9 +1,9 @@
-# Orion v1: beat_dl as a real Mac app with an installer (design)
+# BeatKey v1: beat_dl as a real Mac app with an installer (design)
 
-**Date:** 2026-10-27 · **Status:** Approved by J 2026-10-27 ("beautiful! make it!"). Plan `docs/superpowers/plans/2026-10-27-orion-v1.md`; [2026-10-28: built and released, Beat Key 0.1.18 live; see PICKUP.md CURRENT STATE.]
+**Date:** 2026-10-27 · **Status:** Approved by J 2026-10-27 ("beautiful! make it!"). Plan `docs/superpowers/plans/2026-10-27-beatkey-v1.md`; [2026-10-28: built and released, Beat Key 0.1.18 live; see PICKUP.md CURRENT STATE.]
 **Read §10 (Amendment 2026-10-28) first: it supersedes the name, macOS floor, delivery model and cookie policy below. Superseded rulings are tagged [SUPERSEDED 2026-10-28] in place.**
 
-**Name: Orion** (J, 2026-10-27) [SUPERSEDED 2026-10-28 for the public name: Beat Key; Orion stays the internal/code name, see §10]. The downloader is Orion v1. The menu-bar listener from
+**Name: BeatKey** (J, 2026-10-27) [SUPERSEDED 2026-10-28 for the public name: Beat Key; BeatKey stays the internal/code name, see §10]. The downloader is BeatKey v1. The menu-bar listener from
 `2026-09-12-menubar-key-bpm-listener-design.md` joins the same app later as a second feature. Build v1 so a
 second mode can be added without restructuring (one app target, the readout as a shared component).
 
@@ -59,7 +59,7 @@ version makes. He never sees a warning dialog, Terminal, or a setup step he has 
 
 ### 4.1 App shell (builder's call within this frame)
 - **Native SwiftUI app**, single window, built with Xcode 27 on the MBP. **My call:** SwiftUI over
-  a web wrapper (Electron/Tauri), because it's smaller, it's native, and J has a native-app track (Orion).
+  a web wrapper (Electron/Tauri), because it's smaller, it's native, and J has a native-app track (BeatKey).
 - **Universal binary** (arm64 + x86_64). **My call:** the floor is **macOS 11** on both [SUPERSEDED 2026-10-28: floor is macOS 12, ruled in the ledger at Task 4, see §10]. Intel Macs on 10.15
   lose the app but keep `run.command`.
 - The Swift layer drives the existing scripts as subprocesses. It doesn't re-implement them. One
@@ -79,7 +79,7 @@ version makes. He never sees a warning dialog, Terminal, or a setup step he has 
   **Constraint either way:** notarization must pass with **every** Mach-O in the bundle signed with
   hardened runtime, including the Python `.so` files and Essentia. Verify with `codesign --verify --deep --strict`,
   `spctl -a -vv`, and a notarization log with zero issues. Expected size 250–350 MB.
-- Writable state lives in `~/Library/Application Support/Orion/` (the updated yt-dlp, the
+- Writable state lives in `~/Library/Application Support/BeatKey/` (the updated yt-dlp, the
   upgrade stamp, any unpacked runtime). The signed bundle is never written to.
 
 ### 4.3 Installer
@@ -109,16 +109,16 @@ Built with the `design` skill: `macos-app-design` first (HIG wins), then `impecc
 and the critique.
 
 - **Concept (J, 2026-10-27):** a piece of hardware. Faceplate material: the noise-and-sheen chassis (`#232326→#131315`, black outer rings), silver corner screws, the
-  brushed header rail with the chrome-gradient wordmark **ORION** (Helvetica Neue 700, .22em tracking), a green
+  brushed header rail with the chrome-gradient wordmark **BEATKEY** (Helvetica Neue 700, .22em tracking), a green
   status lamp + legend (READY / WORKING amber / FAILED red), the amber LCD (`--amber #ffb020`, glow, 8px .3em
   captions) as the hero, recessed `#050505` field, and pale SSL-style caps (DOWNLOAD lights amber when a link is in).
-  Reference mockup: `orion-v1-mockup.html` next to this file.
+  Reference mockup: `beatkey-v1-mockup.html` next to this file.
 - **Signature element:** the LCD readout. After a download, the BPM shows as a large amber numeral, the top
   key beside it, and keys 2 and 3 smaller under it. A TEMPO light blinks **at the detected BPM** (it's real
   data, and it stops when Reduce Motion is on).
 - **Dark only** (no light mode).
 - **Type:** Helvetica Neue throughout (`--face-font`), tabular figures on numbers.
-- **App icon:** v1 = Orion's constellation in amber on the chassis (my call, rendered by code). Later, if J supplies a render: a marble relief on a deep navy ground, showing Orion the hunter.
+- **App icon:** v1 = BeatKey's constellation in amber on the chassis (my call, rendered by code). Later, if J supplies a render: a marble relief on a deep navy ground, showing BeatKey the hunter.
 - **States, all designed:** empty (placeholder "Enter YouTube link here"), link pasted (Download
   lit), downloading (readout shows stage text: "Downloading…", "Finding BPM and key…"), done
   (filename, BPM, keys, SHOW IN FINDER on the LCD), file dropped (drop highlight on the whole window → readout),
@@ -149,13 +149,13 @@ no logos of anyone else's), and the exact sizes and spacing on a 4/8 grid.
   self-written file isn't quarantined. Still, a risk to **verify** on the clean account (Done #5). If it's blocked,
   ad-hoc re-sign it after the update (`codesign -s - -f`) and re-test.
 - **First-launch unpack** is fine if needed, with a progress state in the readout ("Setting up, one time…").
-- **Bundle ID** `com.jshriver.orion` (still current: code, bundle ID and App Support stay Orion, J 2026-10-27 "leave all the code, say Orion"). Application Support folder `~/Library/Application Support/Orion/`.
+- **Bundle ID** `com.jshriver.beatkey` (still current: code, bundle ID and App Support stay BeatKey, J 2026-10-27 "leave all the code, say BeatKey"). Application Support folder `~/Library/Application Support/BeatKey/`.
 - **Notarization profile:** `artemis-notary` (the `notarytool store-credentials` profile on the MBP, same team). Signing identity `Developer ID Application: J Shriver (9WTFGV63S2)`.
 - [SUPERSEDED 2026-10-28: audience is every FLR user, macOS 12+] **The friend's Mac** is assumed to be on macOS 11+ (J).
-- **The code lives in this repo** under `app/` (the scripts it drives live here). No separate `~/dev/orion` repo.
+- **The code lives in this repo** under `app/` (the scripts it drives live here). No separate `~/dev/beatkey` repo.
 
 ## 7. Done means
-1. `app/build.sh` produces a notarized, stapled `Orion-<version>.dmg` from a clean checkout.
+1. `app/build.sh` produces a notarized, stapled `BeatKey-<version>.dmg` from a clean checkout.
 2. On a **fresh macOS user account** on the MBP (no Homebrew in PATH, no browser logins): open the DMG,
    drag, launch, with no warning dialogs and no permission prompts. Paste a URL, Download, and the MP3 shows up in
    Downloads with the same name `run.sh` gives, and the log file gets its entry.
@@ -168,15 +168,15 @@ no logos of anyone else's), and the exact sizes and spacing on a 4/8 grid.
 
 ## 10. Amendment 2026-10-28 (current truth; wins over anything above)
 
-Source: PICKUP.md CURRENT STATE 2026-10-28 12:30, ledger `.superpowers/sdd/2026-10-27-orion-v1/progress.md`, J 2026-10-28 12:20.
+Source: PICKUP.md CURRENT STATE 2026-10-28 12:30, ledger `.superpowers/sdd/2026-10-27-beatkey-v1/progress.md`, J 2026-10-28 12:20.
 
-- **Name:** public name **Beat Key** (J 2026-10-27 19:56). Internal name Orion: code, `com.jshriver.orion`, `~/Library/Application Support/Orion/` and the Swift target stay Orion. UI wordmark, DMG (`Beat-Key-<version>.dmg`), installed app (`/Applications/Beat Key.app`) and README say Beat Key.
+- **Name:** public name **Beat Key** (J 2026-10-27 19:56). Internal name BeatKey: code, `com.jshriver.beatkey`, `~/Library/Application Support/BeatKey/` and the Swift target stay BeatKey. UI wordmark, DMG (`Beat-Key-<version>.dmg`), installed app (`/Applications/Beat Key.app`) and README say Beat Key.
 - **macOS 12+, not 11.** Xcode 27 / Swift 6.4 emits minos 12.0 even under `-target macos11`, there is no macOS 11 Mac to test, Sofia (12.7.6) is the oldest test machine. `LSMinimumSystemVersion` 12.0, `Package.swift` `.macOS(.v12)`. Universal (arm64 + x86_64) unchanged.
 - **Open Audio row:** a second row under the link field with **Open Audio...** and **Find Key/BPM** (pick a file instead of dropping one). Icon = a music staff cut out as a key.
 - **Run Doctor:** menu item Beat Key > Run Doctor checks the bundled tools (yt-dlp, ffmpeg, Python/Essentia, deno JS runtime) and reports plain-English results.
 - **Login on demand:** browser cookies are never read automatically (J 2026-10-27 22:24). If YouTube blocks a video the LCD says so and offers a login-and-retry; plain downloads need no login.
 - **Bundled deno** since 0.1.9 (yt-dlp EJS JS challenges need a JS runtime; absence caused the failed login retry at 00:27). DMG grew from about 296 MB to about 390 MB.
-- **No Full Disk Access, no login (ruled 2026-10-28 12:48, Task 14, 0.1.14) [Full Disk Access half stands; the "no login" half is SUPERSEDED by 2026-10-28 15:02: in-app YouTube login (WKWebView with WebAuthn hidden so Google skips the passkey, cookies in App Support/Orion/youtube-cookies.txt) works since 0.1.15, J: "it worked!!"; age-restricted videos now ask for a one-time login inside Beat Key's own window]:** J called Full Disk Access "wildly invasive". The in-app YouTube login (WKWebView) was tried and failed on J's real account: Google forces a passkey, and WebAuthn in an embedded WKWebView needs Apple's web-browser entitlement (developer.apple.com/forums/thread/829169, passkeys.dev/docs/reference/macos/). So the app never logs in: age-restricted → amber `THIS VIDEO IS AGE-RESTRICTED` / `BEAT KEY CAN'T DOWNLOAD IT`; bot check → `YOUTUBE BLOCKED THIS DOWNLOAD` / `TRY AGAIN LATER`. No browser data, no cookies, no permissions.
+- **No Full Disk Access, no login (ruled 2026-10-28 12:48, Task 14, 0.1.14) [Full Disk Access half stands; the "no login" half is SUPERSEDED by 2026-10-28 15:02: in-app YouTube login (WKWebView with WebAuthn hidden so Google skips the passkey, cookies in App Support/BeatKey/youtube-cookies.txt) works since 0.1.15, J: "it worked!!"; age-restricted videos now ask for a one-time login inside Beat Key's own window]:** J called Full Disk Access "wildly invasive". The in-app YouTube login (WKWebView) was tried and failed on J's real account: Google forces a passkey, and WebAuthn in an embedded WKWebView needs Apple's web-browser entitlement (developer.apple.com/forums/thread/829169, passkeys.dev/docs/reference/macos/). So the app never logs in: age-restricted → amber `THIS VIDEO IS AGE-RESTRICTED` / `BEAT KEY CAN'T DOWNLOAD IT`; bot check → `YOUTUBE BLOCKED THIS DOWNLOAD` / `TRY AGAIN LATER`. No browser data, no cookies, no permissions.
 - **Free FLR product:** J 2026-10-28 12:20: the free offer on fourletterrecords.com, downloaded behind an FLR account, for all FLR users, not one friend. Page handoff: `handoff/TO-FLR-SITE-2026-10-28-beat-key-free-download.md`. [CLOSED 2026-10-28 15:30: GO given in handoff/TO-FLR-SITE-2026-10-28-beat-key-0.1.16-GO.md; page and download live.]
 - **Release gate [CLOSED 2026-10-28: THIRD-PARTY-LICENSES.md, app menu Licenses, repo AGPL-3.0 f9e0031, 0.1.16]:** open-source licences (Essentia AGPL-3.0, ffmpeg build likely GPL, TempoCNN weights CC BY-NC-SA 4.0) need a licences file in the app and a source/licence link on the site before public release.
-- **Version:** [SUPERSEDED 2026-10-28] released 0.1.16 (J's OK, merged to main, tag Beat-Key-0.1.16), then 0.1.18 (tag Beat-Key-0.1.18, Sparkle, golden key icon). orion-v1 fully merged; local branch deleted.
+- **Version:** [SUPERSEDED 2026-10-28] released 0.1.16 (J's OK, merged to main, tag Beat-Key-0.1.16), then 0.1.18 (tag Beat-Key-0.1.18, Sparkle, golden key icon). beatkey-v1 fully merged; local branch deleted.

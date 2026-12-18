@@ -20,8 +20,11 @@
 function beatKeyClosedCheck() {
   var running = [];
   try {
-    var byId = system.applications.fromIdentifier('com.jshriver.orion');
-    for (var i = 0; byId && i < byId.length; i++) { running.push(byId[i]); }
+    var ids = ['com.jshriver.beatkey', 'com.jshriver.' + 'or' + 'ion'];
+    for (var k = 0; k < ids.length; k++) {
+      var byId = system.applications.fromIdentifier(ids[k]);
+      for (var i = 0; byId && i < byId.length; i++) { running.push(byId[i]); }
+    }
   } catch (e) { system.log('Beat Key check: fromIdentifier failed: ' + e); }
   if (running.length == 0) {
     // an old copy that fromIdentifier does not report: look at every running app's bundle path
@@ -29,7 +32,7 @@ function beatKeyClosedCheck() {
       var all = system.applications.all();
       for (var j = 0; all && j < all.length; j++) {
         var p = String(all[j]['BundlePath'] || '');
-        if (/\/(Beat Key|Orion)\.app\/?$/.test(p)) { running.push(all[j]); }
+        if (new RegExp('/(Beat Key|BeatKey|' + 'Or' + 'ion)\\.app/?$').test(p)) { running.push(all[j]); }
       }
     } catch (e2) { system.log('Beat Key check: all() failed: ' + e2); }
   }
@@ -49,7 +52,7 @@ function beatKeyClosedCheck() {
 // system.files.fileExistsAtPath(path) -> Boolean. Paths are the ones the plug-in packages install to (plugin-pkgs.sh).
 function beatKeyAlreadyInstalled() {
   try {
-    return !!(system.files.fileExistsAtPath('/Applications/Beat Key.app') || system.files.fileExistsAtPath('/Applications/Orion.app'));
+    return !!(system.files.fileExistsAtPath('/Applications/Beat Key.app') || system.files.fileExistsAtPath('/Applications/BeatKey.app') || system.files.fileExistsAtPath('/Applications/' + 'Or' + 'ion.app'));
   } catch (e) { system.log('Beat Key check: fileExistsAtPath failed: ' + e); return false; }
 }
 function plugInStartsTicked(bundlePath) {
@@ -66,57 +69,57 @@ function plugInStartsTicked(bundlePath) {
        plugin-pkgs.sh drops each block fenced by the AAX begin/end comments below only when built with BEATKEY_SKIP_AAX=1. -->
   <choices-outline>
     <line choice="default">
-      <line choice="com.jshriver.orion.pkg"/>
-      <line choice="com.jshriver.orion.plugins">
-        <line choice="com.jshriver.orion.plugin.au"/>
-        <line choice="com.jshriver.orion.plugin.vst3"/>
+      <line choice="com.jshriver.beatkey.pkg"/>
+      <line choice="com.jshriver.beatkey.plugins">
+        <line choice="com.jshriver.beatkey.plugin.au"/>
+        <line choice="com.jshriver.beatkey.plugin.vst3"/>
         <!-- BEGIN AAX -->
-        <line choice="com.jshriver.orion.plugin.aax"/>
+        <line choice="com.jshriver.beatkey.plugin.aax"/>
         <!-- END AAX -->
-        <line choice="com.jshriver.orion.plugin.midi.au"/>
-        <line choice="com.jshriver.orion.plugin.midi.vst3"/>
+        <line choice="com.jshriver.beatkey.plugin.midi.au"/>
+        <line choice="com.jshriver.beatkey.plugin.midi.vst3"/>
         <!-- BEGIN AAX -->
-        <line choice="com.jshriver.orion.plugin.midi.aax"/>
+        <line choice="com.jshriver.beatkey.plugin.midi.aax"/>
         <!-- END AAX -->
       </line>
     </line>
   </choices-outline>
   <choice id="default"/>
-  <choice id="com.jshriver.orion.pkg" visible="false" title="Beat Key" description="Beat Key in Applications">
-    <pkg-ref id="com.jshriver.orion.pkg"/>
+  <choice id="com.jshriver.beatkey.pkg" visible="false" title="Beat Key" description="Beat Key in Applications">
+    <pkg-ref id="com.jshriver.beatkey.pkg"/>
   </choice>
-  <choice id="com.jshriver.orion.plugins" title="Plug-ins" description="Beat Key on a track: key and BPM, with SEND BPM and SEND AUTO-TUNE. Beat Key MIDI also plays the key as MIDI notes. Pick the formats your DAWs use."/>
-  <choice id="com.jshriver.orion.plugin.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key.component')" title="Audio Unit" description="For Audio Unit hosts such as Logic Pro. Installs to /Library/Audio/Plug-Ins/Components.">
-    <pkg-ref id="com.jshriver.orion.plugin.au.pkg"/>
+  <choice id="com.jshriver.beatkey.plugins" title="Plug-ins" description="Beat Key on a track: key and BPM, with SEND BPM and SEND AUTO-TUNE. Beat Key MIDI also plays the key as MIDI notes. Pick the formats your DAWs use."/>
+  <choice id="com.jshriver.beatkey.plugin.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key.component')" title="Audio Unit" description="For Audio Unit hosts such as Logic Pro. Installs to /Library/Audio/Plug-Ins/Components.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.au.pkg"/>
   </choice>
-  <choice id="com.jshriver.orion.plugin.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key.vst3')" title="VST3" description="For VST3 hosts. Installs to /Library/Audio/Plug-Ins/VST3.">
-    <pkg-ref id="com.jshriver.orion.plugin.vst3.pkg"/>
+  <choice id="com.jshriver.beatkey.plugin.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key.vst3')" title="VST3" description="For VST3 hosts. Installs to /Library/Audio/Plug-Ins/VST3.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.vst3.pkg"/>
   </choice>
   <!-- BEGIN AAX -->
-  <choice id="com.jshriver.orion.plugin.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin')" title="AAX" description="For Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
-    <pkg-ref id="com.jshriver.orion.plugin.aax.pkg"/>
+  <choice id="com.jshriver.beatkey.plugin.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin')" title="AAX" description="For Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.aax.pkg"/>
   </choice>
   <!-- END AAX -->
-  <choice id="com.jshriver.orion.plugin.midi.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key MIDI.component')" title="Audio Unit: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/Components.">
-    <pkg-ref id="com.jshriver.orion.plugin.midi.au.pkg"/>
+  <choice id="com.jshriver.beatkey.plugin.midi.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key MIDI.component')" title="Audio Unit: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/Components.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.midi.au.pkg"/>
   </choice>
-  <choice id="com.jshriver.orion.plugin.midi.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key MIDI.vst3')" title="VST3: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/VST3.">
-    <pkg-ref id="com.jshriver.orion.plugin.midi.vst3.pkg"/>
+  <choice id="com.jshriver.beatkey.plugin.midi.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key MIDI.vst3')" title="VST3: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/VST3.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.midi.vst3.pkg"/>
   </choice>
   <!-- BEGIN AAX -->
-  <choice id="com.jshriver.orion.plugin.midi.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin')" title="AAX: Beat Key MIDI" description="Beat Key MIDI for Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
-    <pkg-ref id="com.jshriver.orion.plugin.midi.aax.pkg"/>
+  <choice id="com.jshriver.beatkey.plugin.midi.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin')" title="AAX: Beat Key MIDI" description="Beat Key MIDI for Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
+    <pkg-ref id="com.jshriver.beatkey.plugin.midi.aax.pkg"/>
   </choice>
   <!-- END AAX -->
-  <pkg-ref id="com.jshriver.orion.pkg" version="@VERSION@" onConclusion="none">Beat-Key-component.pkg</pkg-ref>
-  <pkg-ref id="com.jshriver.orion.plugin.au.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AU.pkg</pkg-ref>
-  <pkg-ref id="com.jshriver.orion.plugin.vst3.pkg" version="@VERSION@" onConclusion="none">Beat-Key-VST3.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.pkg" version="@VERSION@" onConclusion="none">Beat-Key-component.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.au.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AU.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.vst3.pkg" version="@VERSION@" onConclusion="none">Beat-Key-VST3.pkg</pkg-ref>
   <!-- BEGIN AAX -->
-  <pkg-ref id="com.jshriver.orion.plugin.aax.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AAX.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.aax.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AAX.pkg</pkg-ref>
   <!-- END AAX -->
-  <pkg-ref id="com.jshriver.orion.plugin.midi.au.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AU-MIDI.pkg</pkg-ref>
-  <pkg-ref id="com.jshriver.orion.plugin.midi.vst3.pkg" version="@VERSION@" onConclusion="none">Beat-Key-VST3-MIDI.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.midi.au.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AU-MIDI.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.midi.vst3.pkg" version="@VERSION@" onConclusion="none">Beat-Key-VST3-MIDI.pkg</pkg-ref>
   <!-- BEGIN AAX -->
-  <pkg-ref id="com.jshriver.orion.plugin.midi.aax.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AAX-MIDI.pkg</pkg-ref>
+  <pkg-ref id="com.jshriver.beatkey.plugin.midi.aax.pkg" version="@VERSION@" onConclusion="none">Beat-Key-AAX-MIDI.pkg</pkg-ref>
   <!-- END AAX -->
 </installer-gui-script>

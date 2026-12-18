@@ -1,6 +1,6 @@
 # Symphony review 1: Swift audio / listening / detection core
 
-Worktree: /Users/jshriver/dev/beat_dl/.claude/worktrees/agent-a2e26bb85e2fffba9 (branch worktree-agent-a2e26bb85e2fffba9, HEAD 036793b). Read-only. Paths below are relative to `app/Sources/Orion/`. History hashes are from `git log` / `git blame` / `git show` run in this worktree (305 commits).
+Worktree: /Users/jshriver/dev/beat_dl/.claude/worktrees/agent-a2e26bb85e2fffba9 (branch worktree-agent-a2e26bb85e2fffba9, HEAD 036793b). Read-only. Paths below are relative to `app/Sources/BeatKey/`. History hashes are from `git log` / `git blame` / `git show` run in this worktree (305 commits).
 
 ## Coverage table
 
@@ -14,7 +14,7 @@ Worktree: /Users/jshriver/dev/beat_dl/.claude/worktrees/agent-a2e26bb85e2fffba9 
 | Engine.swift | 330 | yes | 1 finding (10) |
 | Reading.swift | 267 | yes | clean |
 | Harmony.swift | 304 | yes | clean |
-| OrionApp.swift | 328 | yes | 2 findings (1,14) |
+| BeatKeyApp.swift | 328 | yes | 2 findings (1,14) |
 | YouTubeLogin.swift | 282 | yes | 1 finding (10) |
 | AppLog.swift | 138 | yes | 1 minor finding (15) |
 | Runtime.swift | 173 | yes | 1 finding (8) |
@@ -40,12 +40,12 @@ Marble rates: LiveSession.swift 5 of its ~8 behaviours cracked; SystemAudio.swif
 
 ## Findings (most damaging first)
 
-1. [Now] LiveSession.swift:29 + KeySpelling.swift:60 + OrionApp.swift:142-144. Every live reading is built with the same identity, so a Manual Key Selection (and the x2/x0.5 tempo factor) survives every automatic new-song boundary and every reset, and is cleared only by the manual New Song button.
-   - Governing lines: `LiveSession.swift:29: return Event.reading(obj, file: LiveSession.placeholderFile, name: "LIVE")` (placeholderFile is `/`, line 87). `KeySpelling.swift:60: func matches(_ r: Result) -> Bool { file == r.file && name == r.name }`. The doc comment at KeySpelling.swift:36-37 promises "the next file or song shows the analyzer's own order again". The only call that clears on a new song is `OrionApp.swift:143: if SpellingSettings.shared.manualKey != nil { ...clearManualKey(of: nil, from: .newSong) }`, inside the `newSong` closure. `grep clearManualKey` finds no other callers besides the dial / wheel click handlers (PocketView.swift:990, HarmonyView.swift:72). The audio boundary (`LiveSession.feed` `.reset, .boundary: begin()`, line 127) and title boundary never touch manualKey or tempoFactor.
+1. [Now] LiveSession.swift:29 + KeySpelling.swift:60 + BeatKeyApp.swift:142-144. Every live reading is built with the same identity, so a Manual Key Selection (and the x2/x0.5 tempo factor) survives every automatic new-song boundary and every reset, and is cleared only by the manual New Song button.
+   - Governing lines: `LiveSession.swift:29: return Event.reading(obj, file: LiveSession.placeholderFile, name: "LIVE")` (placeholderFile is `/`, line 87). `KeySpelling.swift:60: func matches(_ r: Result) -> Bool { file == r.file && name == r.name }`. The doc comment at KeySpelling.swift:36-37 promises "the next file or song shows the analyzer's own order again". The only call that clears on a new song is `BeatKeyApp.swift:143: if SpellingSettings.shared.manualKey != nil { ...clearManualKey(of: nil, from: .newSong) }`, inside the `newSong` closure. `grep clearManualKey` finds no other callers besides the dial / wheel click handlers (PocketView.swift:990, HarmonyView.swift:72). The audio boundary (`LiveSession.feed` `.reset, .boundary: begin()`, line 127) and title boundary never touch manualKey or tempoFactor.
    - Same duplicate identity hits PlayToFind.swift:176 (`lastReading.map({ $0.0 != r.file || $0.1 != r.name })`: the keyboard root never starts over between live songs) and ManualKey.of (ManualKeySelection.swift:82).
    - Two song identities exist: SongLog.file(started) (SongBoundary.swift:96-98, used for Recent Readings) and the constant placeholder (shown on the LCD). Not observed running; established from code and grep. Unproven: whether the faceplate model (not claimed) resets manualKey elsewhere; grep over all of app/Sources found no such call.
    - Layer history: placeholder identity (2d942ff 2026-11-01, line 29 rewritten 207ceef 2026-11-08) -> KeyChoice keyed on file+name (c770111 2026-11-02, 8d126d5 2026-11-05) -> boundary detection that changes songs without user action (4e2e08e 2026-11-01) -> clear wired only into the button closure (f46909e 2026-11-09). The button-only clear is the compensation; the missing identity is the source.
-   - Source fix: LiveSession mints a song id at `begin()` and at every `.reset`/`.boundary` and puts it in `Result.file` (reuse `SongLog.file(started)`); delete the "LIVE" placeholder and the `clearManualKey(.newSong)` / tempoFactor reset in the OrionApp closure, because identity change retires all of it by itself.
+   - Source fix: LiveSession mints a song id at `begin()` and at every `.reset`/`.boundary` and puts it in `Result.file` (reuse `SongLog.file(started)`); delete the "LIVE" placeholder and the `clearManualKey(.newSong)` / tempoFactor reset in the BeatKeyApp closure, because identity change retires all of it by itself.
 
 2. [Now] SystemAudio.swift:72-74 + ListenLog.swift:121-125 + LiveSession.swift:563-567. "Hear only the players" is three layers deep: include players, then exclude everyone else, then widen to all apps when it hears nothing. The last layer defeats the first layer's purpose.
    - Governing lines: `SystemAudio.swift:73: let players = self.allApps ? [] : apps.filter {...isPlayer...}`; `:74: let others = players.isEmpty ? [] : apps.filter { !...isPlayer }`; `ListenLog.swift:121-125: if case .playersOnly? = filter { filter = .allApps ... return .hearAllApps }`. The stated purpose (SystemAudio.swift:66-67) is that a mic monitored through Artemis/DAW never mixes into the key; the guard widens to every app after 5 s of silence (ListenLog.swift:87 `static let seconds = 5`), including a song paused for 5 s, so the mic bleed returns exactly then.
@@ -90,7 +90,7 @@ Marble rates: LiveSession.swift 5 of its ~8 behaviours cracked; SystemAudio.swif
    - Source fix: one resolver producing a source or a refusal at bring-up; settings reject out-of-range instead of clamping; macOS 13 gated in one place. Whether a missing mic should fall back at all is J's call (2026-11-05 17:06 per the code comment); if kept, say so in one place and keep the notice.
 
 10. [Someday] YouTubeLogin.swift:11 + Engine.swift:296-310. A global "THE switch" for a feature that was flipped and flipped back, with a fallback branch nobody ships, plus an automatic saved-login retry stacked on the login prompt.
-   - `YouTubeLogin.swift:11: static var inApp = true` ("false = the fallback"). Used by `YouTubeSession.savedLogin` (`:148`), Engine (`:301`), OrionApp (`:103`) and tests/fake state (FaceplateModel.swift:214, LoginTests). Engine.handle(.needsLogin) has three paths (`stale || usedLogin` -> `dropLogin`; `inApp, savedLogin != nil` -> straight re-run; else prompt), held together by `usedLogin` and `pendingURL` (extra state vars, Engine.swift:84,98).
+   - `YouTubeLogin.swift:11: static var inApp = true` ("false = the fallback"). Used by `YouTubeSession.savedLogin` (`:148`), Engine (`:301`), BeatKeyApp (`:103`) and tests/fake state (FaceplateModel.swift:214, LoginTests). Engine.handle(.needsLogin) has three paths (`stale || usedLogin` -> `dropLogin`; `inApp, savedLogin != nil` -> straight re-run; else prompt), held together by `usedLogin` and `pendingURL` (extra state vars, Engine.swift:84,98).
    - Layer history: 554b888 (2026-10-27) one switch; 7ee9a65 needs_login; 1b565fe (10-28 12:31) in-app window; 2f57515 (10-28) "No login at all" (switch off); 061b4b2 (10-28 13:16) window back + the saved-login auto re-run branch.
    - Source fix: delete `inApp` (true in the product); one login state machine (none | saved | stale) in the Engine; tests set the saved-login file instead of a global flag.
 
@@ -105,7 +105,7 @@ Marble rates: LiveSession.swift 5 of its ~8 behaviours cracked; SystemAudio.swif
 
 13. [Someday] LoginItem.swift:45-90. macOS 12 LaunchAgent fallback and a "legacy" cleanup path for upgraded Macs (`legacy` agent removed on `set`, still counted in `refresh`: `enabled = backend.isEnabled || (legacy?.isEnabled ?? false)`). Old-format support by design; history not traced (low value). Source fix: one backend per macOS version chosen at startup; the legacy agent removed by an explicit one-time migration, not on every refresh.
 
-14. [Someday] OrionApp.swift:186-215 and Runtime.swift:16-24. Test/mockup switches live in the production launch path: `ORION_FAKE_STATE`, `ORION_FAKE_FLIP_MODE`, `ORION_OPEN_LOGIN`, `ORION_RUNTIME_ROOT`, `ORION_DOWNLOADS`, `ORION_LOGIN_LOG`. `launch()` returns early under `ORION_FAKE_STATE` (`:207`), so hotkeys, status item and Runtime maintenance are skipped in that mode. Source fix: move the fake/mock launcher to a debug target; the app reads one environment object at launch.
+14. [Someday] BeatKeyApp.swift:186-215 and Runtime.swift:16-24. Test/mockup switches live in the production launch path: `BEATKEY_FAKE_STATE`, `BEATKEY_FAKE_FLIP_MODE`, `BEATKEY_OPEN_LOGIN`, `BEATKEY_RUNTIME_ROOT`, `BEATKEY_DOWNLOADS`, `BEATKEY_LOGIN_LOG`. `launch()` returns early under `BEATKEY_FAKE_STATE` (`:207`), so hotkeys, status item and Runtime maintenance are skipped in that mode. Source fix: move the fake/mock launcher to a debug target; the app reads one environment object at launch.
 
 15. [Someday] AppLog.swift:56-69, :72-89. Two rotation rules (beatkey.log -> beatkey.1.log at 5 MB; analyzer.log deleted at 5 MB) and many `try?` inside the logger, so a failed log write is invisible. Acceptable for a logger, but only `analyzerHandle` reports its own failure (`:83`). Source fix: one rotation function for both files; a failed open of beatkey.log counted and surfaced in Run Doctor.
 

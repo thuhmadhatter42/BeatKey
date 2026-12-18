@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PluginRender {
-    public static let name = Notification.Name("com.jshriver.orion.rendered")
+    public static let name = Notification.Name("com.jshriver.beatkey.rendered")
     public static let proto = 1
 
     public static func userInfo(suffix: String) -> [String: Any] { ["proto": proto, "suffix": suffix] }

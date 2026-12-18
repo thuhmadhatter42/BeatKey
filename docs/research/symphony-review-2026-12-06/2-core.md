@@ -2,7 +2,7 @@
 
 Repo /Volumes/J2023/10-dev/beatkey, branch main, HEAD 6c2534f (0.1.85). Read-only: nothing edited, built, run or committed. Hashes are from `git log` / `git blame` in this repo.
 
-The whole of `core/` landed after the 2026-11-10 review (first commit a8d2c8d, 2026-11-19; 10 commits since), so nothing here was in that review and none of its findings are repeated. Every file below was read top to bottom. The callers were read where they touch `beatkey.h`: `app/Sources/Orion/Core.swift`, `app/Sources/Orion/Live/CoreLive.swift`, and the core-facing parts of `plugin/shared/bkp.cpp` (live hand-over, snapshot, clip end, MIDI process).
+The whole of `core/` landed after the 2026-11-10 review (first commit a8d2c8d, 2026-11-19; 10 commits since), so nothing here was in that review and none of its findings are repeated. Every file below was read top to bottom. The callers were read where they touch `beatkey.h`: `app/Sources/BeatKey/Core.swift`, `app/Sources/BeatKey/Live/CoreLive.swift`, and the core-facing parts of `plugin/shared/bkp.cpp` (live hand-over, snapshot, clip end, MIDI process).
 
 ## Coverage table
 
@@ -32,8 +32,8 @@ The whole of `core/` landed after the 2026-11-10 review (first commit a8d2c8d, 2
 | core/test/parity.py | 387 | yes | 1 finding (9) |
 | core/test/tripwire.c, midi_dump.c | 33, 35 | yes | clean |
 | core/tools/make_weights.py | 67 | yes | clean |
-| app/Sources/Orion/Core.swift | 232 | yes | clean |
-| app/Sources/Orion/Live/CoreLive.swift | 171 | yes | 2 findings (1, 11) |
+| app/Sources/BeatKey/Core.swift | 232 | yes | clean |
+| app/Sources/BeatKey/Live/CoreLive.swift | 171 | yes | 2 findings (1, 11) |
 | plugin/shared/bkp.cpp (core-facing parts: 215-330, 395-530, 755-775, 925-997) | 997 | parts | 2 findings (3, 5) |
 
 Marble count: of the 9 core source pairs touched by the live path (api, worker, live, ring, log), 3 carry a finding (worker, api, live). The DSP files (key, hpcp, boundary, tempocnn, mel, fft, refine, resample, midi) are clean: one owner each, no stacks. The cracks cluster in the threading/lifetime layer, so that layer as a whole is the suspect bag.
@@ -41,7 +41,7 @@ Marble count: of the 9 core source pairs touched by the live path (api, worker, 
 ## Findings
 
 ### 1. [Now] Quitting the app while Listen is on can abort it: the worker's globals are destroyed by exit() under a live thread
-- **Where:** core/src/worker.cpp:58-61 (`g_mu`, `g_list`, `g_thread`, `g_stop` as plain namespace-scope statics); core/src/log.cpp:22-27 (same for the log's `g_mu`, `g_dir`); caller app/Sources/Orion/Live/CoreLive.swift:156-165 (`close()` is `queue.async`), app/Sources/Orion/Live/LiveSession.swift:465-470 (quit observer calls `stop` then returns).
+- **Where:** core/src/worker.cpp:58-61 (`g_mu`, `g_list`, `g_thread`, `g_stop` as plain namespace-scope statics); core/src/log.cpp:22-27 (same for the log's `g_mu`, `g_dir`); caller app/Sources/BeatKey/Live/CoreLive.swift:156-165 (`close()` is `queue.async`), app/Sources/BeatKey/Live/LiveSession.swift:465-470 (quit observer calls `stop` then returns).
 - **What is wrong:** the worker thread's state lives in C++ statics that `exit()` destroys. On quit, LiveSession's willTerminate observer calls `stop` -> `teardown` -> `pipe.close()`, which only *queues* `bk_analyzer_destroy` on CoreLive's queue and returns. AppKit then calls `exit()`. Nothing orders the queued destroy before `exit()`.
 - **Concrete failure:** Listen on -> Cmd-Q. If `exit()` runs its static destructors before the queued block has moved `g_thread` out, `~std::thread` on a joinable thread calls `std::terminate` (abort, "Beat Key quit unexpectedly"). If the block is mid-`join()`, the worker wakes and locks `g_mu` (worker.cpp:209) or log.cpp's `g_mu` after they were destroyed: locking a destroyed mutex throws inside the thread -> terminate. The same applies to any host that calls `exit()` with a plug-in instance still open.
 - **Evidence:** blame a8d2c8d (worker statics), ce062b8 (CoreLive close async). Code path verified; not reproduced, and no Beat Key crash report exists in ~/Library/Logs/DiagnosticReports on this Mac since 2026-11-19. It is a race, so its rate is unknown.
@@ -104,7 +104,7 @@ Marble count: of the 9 core source pairs touched by the live path (api, worker, 
 - **FIXABLE-OBVIOUS:** no. Refusing or logging changes behaviour against the reference; J's call. A log line alone (`logf("midi", "file shorter than its header: ...")`) would not change any answer and is the smallest step.
 
 ### 11. [Someday] CoreLive swallows a JSON failure into "{}" with no log line
-- **Where:** app/Sources/Orion/Live/CoreLive.swift:62-65.
+- **Where:** app/Sources/BeatKey/Live/CoreLive.swift:62-65.
 - **Concrete failure:** if JSONSerialization ever refuses a line (it refuses non-finite doubles), the controller gets `{}` and the reading/event is lost with nothing in beatkey.log. Today the core rounds every field it publishes and checks tuning for finiteness, so I found no input that triggers it.
 - **Evidence:** blame ce062b8.
 - **FIXABLE-OBVIOUS:** yes. `AppLog.log("listen: a stream line could not be written as JSON: \(obj.keys)")` before returning "{}".

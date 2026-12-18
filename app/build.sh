@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds "Beat Key.app" and the signed, notarized, stapled .pkg installer: the one installer, the download for
 # people AND the Sparkle update (appcast.xml's enclosure is this pkg, served bare). No DMG.
-# Public name Beat Key; the executable (Orion), bundle ID and code stay Orion.
+# Public name Beat Key; the executable (BeatKey), bundle ID and code stay BeatKey.
 #   app/build.sh                  -> app/build/Beat Key.app, Beat-Key-<VERSION>.pkg (notarized), appcast.xml
 #   app/build.sh --no-notarize    same, stops after signing the pkg (no appcast.xml)
 # Nothing is written into the bundle after it is signed.
@@ -27,7 +27,7 @@ APP_NAME="Beat Key"                     # = Brand.name (FaceplateTests checks it
 OUTAPP="$B/$APP_NAME.app"
 PKG="$B/Beat-Key-$VER.pkg"
 PKG_IDENTITY="${PKG_SIGN_IDENTITY:-Developer ID Installer: J Shriver (9WTFGV63S2)}"
-BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"   # com.jshriver.orion
+BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"   # com.jshriver.beatkey
 # Spotlight finds the app by name for "beat" and "key"; this Finder comment + keywords carry
 # "bpm" and "download". They are xattrs on the bundle folder: not sealed by the signature, and
 # the installer (pkgbuild --root, ditto) keeps them.
@@ -42,8 +42,8 @@ security find-identity -v | grep -qF "\"$PKG_IDENTITY\"" \
 for f in "$APP/pkg/distribution.xml" "$APP/pkg/postinstall" "$APP/pkg/plugin-pkgs.sh" "$APP/pkg/plugin-postinstall"; do
   [ -f "$f" ] || { echo "missing $f"; exit 1; }
 done
-for f in "$APP/icon/Orion.icns" "$APP/icon/Assets.xcassets/AppIcon.appiconset/Contents.json"; do
-  [ -f "$f" ] || { echo "missing $f (icon: app/icon/Orion.icns from source-golden-key.png)"; exit 1; }
+for f in "$APP/icon/BeatKey.icns" "$APP/icon/Assets.xcassets/AppIcon.appiconset/Contents.json"; do
+  [ -f "$f" ] || { echo "missing $f (icon: app/icon/BeatKey.icns from source-golden-key.png)"; exit 1; }
 done
 echo "== $APP_NAME $VER"
 
@@ -54,8 +54,8 @@ sh "$ROOT/core/build.sh"
 stage "swift build (universal)"
 (cd "$APP" && swift build -c release --arch arm64 --arch x86_64)
 PROD="$(cd "$APP" && swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
-[ -x "$PROD/Orion" ] || { echo "no binary at $PROD/Orion"; exit 1; }
-ARCHS="$(lipo -archs "$PROD/Orion")"
+[ -x "$PROD/BeatKey" ] || { echo "no binary at $PROD/BeatKey"; exit 1; }
+ARCHS="$(lipo -archs "$PROD/BeatKey")"
 case "$ARCHS" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "binary is not universal: $ARCHS"; exit 1 ;; esac
 
 stage "runtime"
@@ -80,14 +80,14 @@ mkdir -p "$B"; : > "$BEATKEY_PKG_LOG"
 stage "assemble $OUTAPP"
 rm -rf "$OUTAPP"
 mkdir -p "$OUTAPP/Contents/MacOS" "$OUTAPP/Contents/Resources"
-cp "$PROD/Orion" "$OUTAPP/Contents/MacOS/Orion"
+cp "$PROD/BeatKey" "$OUTAPP/Contents/MacOS/BeatKey"
 cp "$APP/Info.plist" "$OUTAPP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$VER" "$OUTAPP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$VER" "$OUTAPP/Contents/Info.plist"
 plutil -replace NSHumanReadableCopyright -string "© $(date +%Y) J Shriver" "$OUTAPP/Contents/Info.plist"
 plutil -lint "$OUTAPP/Contents/Info.plist" >/dev/null
 printf 'APPL????' > "$OUTAPP/Contents/PkgInfo"
-cp "$APP/icon/Orion.icns" "$OUTAPP/Contents/Resources/Orion.icns"   # macOS < 26 (CFBundleIconFile)
+cp "$APP/icon/BeatKey.icns" "$OUTAPP/Contents/Resources/BeatKey.icns"   # macOS < 26 (CFBundleIconFile)
 # macOS 26+ draws its own squircle and puts a grey box behind icons that lack an AppIcon in Assets.car,
 # so the full-bleed art is compiled with actool (before signing) and named by CFBundleIconName.
 ACT="$(mktemp -d)"
@@ -118,8 +118,8 @@ sh "$OUTAPP/Contents/Resources/uninstall.sh" --dry-run --home "$FIX/home" --root
 sh "$OUTAPP/Contents/Resources/uninstall.sh" --needs-admin --home "$FIX/home" --root "$FIX/root" >/dev/null \
   || { echo "the bundled uninstall.sh could not answer --needs-admin"; exit 1; }
 rm -rf "$FIX"
-[ -d "$PROD/Orion_Orion.bundle" ] || { echo "no Orion_Orion.bundle in $PROD"; exit 1; }
-ditto "$PROD/Orion_Orion.bundle" "$OUTAPP/Contents/Resources/Orion_Orion.bundle"
+[ -d "$PROD/BeatKey_BeatKey.bundle" ] || { echo "no BeatKey_BeatKey.bundle in $PROD"; exit 1; }
+ditto "$PROD/BeatKey_BeatKey.bundle" "$OUTAPP/Contents/Resources/BeatKey_BeatKey.bundle"
 ditto "$B/runtime" "$OUTAPP/Contents/Resources/runtime"
 # the core's tempo weights: a separate CC BY-NC-SA data file beside the binary, never inside it
 cp "$ROOT/models/deeptemp-k16-3.bkw" "$OUTAPP/Contents/Resources/deeptemp-k16-3.bkw"
@@ -145,9 +145,9 @@ codesign --force --options runtime --timestamp --sign "$IDENTITY" "$SPK/Versions
 codesign --force --options runtime --timestamp --sign "$IDENTITY" "$SPK"
 codesign --verify --deep --strict "$SPK"
 # capture first: grep -q exits early, otool gets SIGPIPE, and pipefail fails the check
-RPATHS="$(otool -l "$OUTAPP/Contents/MacOS/Orion")"
+RPATHS="$(otool -l "$OUTAPP/Contents/MacOS/BeatKey")"
 grep -q '@executable_path/../Frameworks' <<<"$RPATHS" \
-  || { echo "Orion has no @executable_path/../Frameworks rpath"; exit 1; }
+  || { echo "BeatKey has no @executable_path/../Frameworks rpath"; exit 1; }
 # ---- END sparkle ----
 
 stage "sign app"
@@ -238,7 +238,7 @@ spctl -a -vv -t install "$PKG"
 # enclosure is the release asset URL (a bare flat .pkg; Sparkle runs `installer -pkg` on it: SUGuidedPackageInstaller); APPCAST_DOWNLOAD_PREFIX overrides it for a local test feed.
 ED_FILE="${SPARKLE_ED_FILE:-$HOME/.config/beat-key/sparkle_ed25519_private}"
 SPARKLE_BIN="$APP/.build/artifacts/sparkle/Sparkle/bin"
-DL_PREFIX="${APPCAST_DOWNLOAD_PREFIX:-https://github.com/thuhmadhatter42/Orion/releases/download/Beat-Key-$VER/}"
+DL_PREFIX="${APPCAST_DOWNLOAD_PREFIX:-https://github.com/thuhmadhatter42/BeatKey/releases/download/Beat-Key-$VER/}"
 APPCAST="$B/appcast.xml"
 stage "appcast ($APPCAST)"
 [ -f "$ED_FILE" ] || { echo "no Sparkle EdDSA signing file (app/RELEASING.md)"; exit 1; }
@@ -250,10 +250,10 @@ cat > "$APPCAST" <<XML
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>$APP_NAME</title>
-    <link>https://github.com/thuhmadhatter42/Orion/releases</link>
+    <link>https://github.com/thuhmadhatter42/BeatKey/releases</link>
     <item>
       <title>$APP_NAME $VER</title>
-      <link>https://github.com/thuhmadhatter42/Orion/releases/tag/Beat-Key-$VER</link>
+      <link>https://github.com/thuhmadhatter42/BeatKey/releases/tag/Beat-Key-$VER</link>
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
       <sparkle:version>$VER</sparkle:version>
       <sparkle:shortVersionString>$VER</sparkle:shortVersionString>

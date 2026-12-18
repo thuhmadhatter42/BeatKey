@@ -1,4 +1,4 @@
-// Renders Beat Key's app icon and packs app/icon/Orion.icns (the file name stays internal).
+// Renders Beat Key's app icon and packs app/icon/BeatKey.icns (the file name stays internal).
 //
 //   swift app/icon/make_icon.swift                 the drawn key-staff icon
 //   swift app/icon/make_icon.swift <source.png>    any square PNG masked into the same squircle
@@ -15,7 +15,7 @@ import AppKit
 import Foundation
 
 let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()           // app/icon
-let noiseURL = here.deletingLastPathComponent().appendingPathComponent("Sources/Orion/Resources/noise.png")
+let noiseURL = here.deletingLastPathComponent().appendingPathComponent("Sources/BeatKey/Resources/noise.png")
 let source: NSImage? = CommandLine.arguments.count > 1 ? NSImage(contentsOfFile: CommandLine.arguments[1]) : nil
 if CommandLine.arguments.count > 1 && source == nil { fatalError("cannot read \(CommandLine.arguments[1])") }
 
@@ -224,7 +224,7 @@ func render(_ px: Int) -> Data {
 }
 
 let fm = FileManager.default
-let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Orion-\(getpid()).iconset")
+let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("BeatKey-\(getpid()).iconset")
 try? fm.removeItem(at: iconset)
 try fm.createDirectory(at: iconset, withIntermediateDirectories: true)
 for base in [16, 32, 128, 256, 512] {
@@ -235,8 +235,8 @@ try render(1024).write(to: here.appendingPathComponent("icon-1024.png"))
 try render(32).write(to: here.appendingPathComponent("icon-32.png"))
 let p = Process()
 p.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-p.arguments = ["-c", "icns", iconset.path, "-o", here.appendingPathComponent("Orion.icns").path]
+p.arguments = ["-c", "icns", iconset.path, "-o", here.appendingPathComponent("BeatKey.icns").path]
 try p.run(); p.waitUntilExit()
 guard p.terminationStatus == 0 else { fatalError("iconutil failed") }
 try? fm.removeItem(at: iconset)
-print("wrote \(here.path)/Orion.icns, icon-1024.png, icon-32.png")
+print("wrote \(here.path)/BeatKey.icns, icon-1024.png, icon-32.png")

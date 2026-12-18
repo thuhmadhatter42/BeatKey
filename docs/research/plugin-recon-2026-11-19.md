@@ -48,7 +48,7 @@ Options:
 
 ### Existing Broadcast protocol as a plug-in <-> app bridge
 
-`com.jshriver.orion.reading` / `.request` over `DistributedNotificationCenter`; payload = source, songID, key, bpm, confidence; no names [repo]. Useful for an optional "follow the app" mode (plug-in shows/forwards what Beat Key is hearing, so Listen of any app drives a track-less plug-in). It is not a substitute for in-plug-in analysis: it carries one global reading, not "the track this plug-in sits on", and does nothing when the app is closed ("nothing is posted and nobody answers" [repo]). Whether a sandboxed host (Logic's AUv3, any sandboxed AUv3 extension) may send/receive distributed notifications or write the Auto-Tune handoff file is [unverified]; test per host. Prefer the plug-in analyzing on its own and the broadcast being optional.
+`com.jshriver.beatkey.reading` / `.request` over `DistributedNotificationCenter`; payload = source, songID, key, bpm, confidence; no names [repo]. Useful for an optional "follow the app" mode (plug-in shows/forwards what Beat Key is hearing, so Listen of any app drives a track-less plug-in). It is not a substitute for in-plug-in analysis: it carries one global reading, not "the track this plug-in sits on", and does nothing when the app is closed ("nothing is posted and nobody answers" [repo]). Whether a sandboxed host (Logic's AUv3, any sandboxed AUv3 extension) may send/receive distributed notifications or write the Auto-Tune handoff file is [unverified]; test per host. Prefer the plug-in analyzing on its own and the broadcast being optional.
 
 ## 3. What the plug-in does in the DAW, and host limits
 

@@ -3,8 +3,8 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_FILE="$HOME/Downloads/($(date +%-y-%-m-%-d)) DL LINKS.txt"
 # The analyzer's stderr (refusals, warnings) goes to the file the app uses for it
-# (ORION_LOG_DIR overrides the folder, as in app_run.py).
-ANALYZER_LOG="${ORION_LOG_DIR:-$HOME/Library/Logs/Beat Key}/analyzer.log"
+# (BEATKEY_LOG_DIR overrides the folder, as in app_run.py).
+ANALYZER_LOG="${BEATKEY_LOG_DIR:-$HOME/Library/Logs/Beat Key}/analyzer.log"
 mkdir -p "$(dirname "$ANALYZER_LOG")"
 
 source "$SCRIPT_DIR/deps.sh"

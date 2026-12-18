@@ -1,10 +1,10 @@
 # Beat Key broadcast protocol (Beat Key <-> Artemis)
 
-Beat Key's side of the Artemis "auto get key / auto get BPM" button. Code: `app/Sources/Orion/Broadcast.swift` (its header holds the same contract; keep the two in step). Tests: `app/Tests/OrionTests/BroadcastTests.swift`. Proposal came from `handoff/TO-ARTEMIS-2026-11-18-beat-key-button.md` §Protocol; not yet confirmed by Artemis [could not verify 2026-12-10: the Artemis side lives in another project's repo, and no confirmation file is in this repo's `handoff/`]. The Beat Key side has been live since 0.1.77 and is unchanged in 0.1.88.
+Beat Key's side of the Artemis "auto get key / auto get BPM" button. Code: `app/Sources/BeatKey/Broadcast.swift` (its header holds the same contract; keep the two in step). Tests: `app/Tests/BeatKeyTests/BroadcastTests.swift`. Proposal came from `handoff/TO-ARTEMIS-2026-11-18-beat-key-button.md` §Protocol; not yet confirmed by Artemis [could not verify 2026-12-10: the Artemis side lives in another project's repo, and no confirmation file is in this repo's `handoff/`]. The Beat Key side has been live since 0.1.77 and is unchanged in 0.1.88.
 
 Transport: macOS distributed notifications (`DistributedNotificationCenter`). `userInfo` is a property list (String / NSNumber only).
 
-## `com.jshriver.orion.reading` (Beat Key posts)
+## `com.jshriver.beatkey.reading` (Beat Key posts)
 
 | key | type | meaning |
 |---|---|---|
@@ -23,7 +23,7 @@ Posted when any of those values changes, and only then (identical consecutive pa
 
 One is also posted when Beat Key starts (`source: "none"`).
 
-## `com.jshriver.orion.request` (anyone posts, no userInfo)
+## `com.jshriver.beatkey.request` (anyone posts, no userInfo)
 
 Beat Key answers with exactly one `reading` (same name, same keys) carrying the current state; `source: "none"` and no key / bpm when there is nothing on show. The answer is posted even when nothing changed since the last `reading`. It is the one-shot "what is the key / BPM now?".
 
@@ -37,7 +37,7 @@ Nothing is posted and nobody answers. Artemis greys its Beat Key items (checks f
 
 ## Where it comes from (the score)
 
-`PocketState.shownReading` (Pocket.swift) is the one place the app's current reading is chosen: Listen's while it is on, else the file result paged to, with a pick pinned. `Broadcast.install` (called from `OrionApp.launch`) subscribes to the same sources the menu bar reads and calls `Broadcast.feed`; nothing else posts, no view posts, and the broadcast keeps no second copy of the reading (`last` is only what was said last, used for the dedupe and the reply).
+`PocketState.shownReading` (Pocket.swift) is the one place the app's current reading is chosen: Listen's while it is on, else the file result paged to, with a pick pinned. `Broadcast.install` (called from `BeatKeyApp.launch`) subscribes to the same sources the menu bar reads and calls `Broadcast.feed`; nothing else posts, no view posts, and the broadcast keeps no second copy of the reading (`last` is only what was said last, used for the dedupe and the reply).
 
 ## Logging (beatkey.log, tag `[Broadcast]`)
 
@@ -52,9 +52,9 @@ When a Beat Key plug-in inside Artemis presses SEND BPM, the app posts one `read
 
 # Plug-in SEND BPM (Beat Key plug-in <-> Beat Key app)
 
-Plan `docs/plans/plugin-2026-11-19.md` §S1. No plug-in format can set the host's tempo, and the Accessibility permission the DAWs need belongs to an app, so the plug-in asks and the app sends through Send to DAW's own drivers. One contract, compiled by both sides: `app/Sources/BeatKeyShared/PluginSend.swift`. App half: `app/Sources/Orion/PluginSendListener.swift` (tests `PluginSendTests.swift`). Plug-in half: `plugin/ui/Senders.swift` (tests `plugin/test/face_test.swift`). Same transport (distributed notifications, property-list `userInfo`).
+Plan `docs/plans/plugin-2026-11-19.md` §S1. No plug-in format can set the host's tempo, and the Accessibility permission the DAWs need belongs to an app, so the plug-in asks and the app sends through Send to DAW's own drivers. One contract, compiled by both sides: `app/Sources/BeatKeyShared/PluginSend.swift`. App half: `app/Sources/BeatKey/PluginSendListener.swift` (tests `PluginSendTests.swift`). Plug-in half: `plugin/ui/Senders.swift` (tests `plugin/test/face_test.swift`). Same transport (distributed notifications, property-list `userInfo`).
 
-## `com.jshriver.orion.send` (plug-in posts)
+## `com.jshriver.beatkey.send` (plug-in posts)
 
 | key | type | meaning |
 |---|---|---|
@@ -65,7 +65,7 @@ Plan `docs/plans/plugin-2026-11-19.md` §S1. No plug-in format can set the host'
 | `hostPid` | Int | the host's process id |
 | `proto` | Int | `1` |
 
-## `com.jshriver.orion.sent` (app posts)
+## `com.jshriver.beatkey.sent` (app posts)
 
 | key | type | meaning |
 |---|---|---|
@@ -96,7 +96,7 @@ Plan `docs/plans/plugin-2026-11-19.md` §S1. No plug-in format can set the host'
 
 # Plug-in chords (Beat Key plug-in <-> Beat Key app)
 
-## `com.jshriver.orion.chord` (plug-in posts, no answer)
+## `com.jshriver.beatkey.chord` (plug-in posts, no answer)
 
 | key | type | meaning |
 |---|---|---|

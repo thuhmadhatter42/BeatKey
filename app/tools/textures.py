@@ -9,7 +9,7 @@
 Both tile seamlessly (the noise is band-limited in the frequency domain on a periodic grid),
 so the brushed rail has no seam where the mockup's 400 px SVG tile repeats.
 
-Usage: python3 app/tools/textures.py   (writes app/Sources/Orion/Resources/*.png)
+Usage: python3 app/tools/textures.py   (writes app/Sources/BeatKey/Resources/*.png)
 Needs numpy only; the PNG is written by hand with zlib.
 """
 import struct
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).resolve().parent.parent / "Sources" / "Orion" / "Resources"
+OUT = Path(__file__).resolve().parent.parent / "Sources" / "BeatKey" / "Resources"
 
 
 def png_la(path, alpha):

@@ -312,7 +312,7 @@ def main():
     ffmpeg, ffprobe = Path(a.ffmpeg_bin) / "ffmpeg", Path(a.ffmpeg_bin) / "ffprobe"
     if not ffmpeg.is_file() or not ffprobe.is_file():
         raise SystemExit(f"REFUSED: no ffmpeg/ffprobe in {a.ffmpeg_bin} (pass --ffmpeg-bin)")
-    os.environ["ORION_BIN"] = str(Path(a.ffmpeg_bin).resolve())     # bpm._tool looks here first
+    os.environ["BEATKEY_BIN"] = str(Path(a.ffmpeg_bin).resolve())     # bpm._tool looks here first
 
     import numpy as np
     import bpm

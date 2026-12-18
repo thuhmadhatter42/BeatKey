@@ -5,7 +5,7 @@
 Source: Orra Key video https://www.youtube.com/watch?v=I4nfYoofxMg (description read via yt-dlp; no captions).
 J picked all four missing pieces + asked about tuning. Version stays 0.1.x; every build bumps the last number.
 
-## 1. Live tuning (agent A: `bpm.py`, `tests/test_bpm_stream.py`, `app/Sources/Orion/Live/LiveSession.swift`)
+## 1. Live tuning (agent A: `bpm.py`, `tests/test_bpm_stream.py`, `app/Sources/BeatKey/Live/LiveSession.swift`)
 J's report: Spotify → Artemis → Beat Key live, Spotify pitched +7, +14, +50 cents: no tuning shown, sureness drops.
 Verified cause (2026-11-08): `LiveAnalyzer.reading()` (bpm.py ~650) never computes tuning, and
 `Faceplate.liveReadout` (LiveSession.swift:164) passes `tuning: nil`. Files do get `tuning_cents`
@@ -27,7 +27,7 @@ peak to a bin, so +14 / +50 ¢ smear energy and segment agreement falls.
 1.5 Emit `chroma`: 12 floats C..B, 0..1, the pcp12 the key came from (files and stream) — for
     "Notes heard" in §2.
 
-## 2. Advanced mode + Orra features (agent B: Swift UI, everything else under `app/Sources/Orion`, `app/Tests`)
+## 2. Advanced mode + Orra features (agent B: Swift UI, everything else under `app/Sources/BeatKey`, `app/Tests`)
 J: "default mode that is more minimal and then an advanced mode that shows everything".
 2.1 Mode: `DisplaySettings.advanced` (UserDefaults `advancedMode`, default false). View menu
     "Advanced Mode" ⌥⌘A (check for clash in Hotkeys/ShortcutStore first) + a toggle in Settings.
@@ -48,7 +48,7 @@ J: "default mode that is more minimal and then an advanced mode that shows every
     click a key = choose it (same path as today's click-to-choose key, KeyChoice).
 2.6 Notes heard: 12-bar chroma display from `Result.chroma` (Event.swift parses `chroma`), scale
     notes marked.
-2.7 Tests in app/Tests/OrionTests: chord spelling per key/quality/voicing, borrowed set, Camelot
+2.7 Tests in app/Tests/BeatKeyTests: chord spelling per key/quality/voicing, borrowed set, Camelot
     table (24 keys), transpose math, MIDI clip bytes (tempo, length, notes), Event parsing of
     `chroma` and stream `tuning_cents`.
 

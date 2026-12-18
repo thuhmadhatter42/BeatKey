@@ -1,5 +1,5 @@
 # Beat Key Help audit 2026-11-17 03:39 (0.1.73, Sofia live + code)
-Help = hover-tip mode only (app/Sources/Orion/Help.swift; HELP chip FaceplateView.swift:335, PocketView.swift:133; View > Help Mode OrionApp.swift:92). Shots: scratchpad help-audit/ (session 304faf5d).
+Help = hover-tip mode only (app/Sources/BeatKey/Help.swift; HELP chip FaceplateView.swift:335, PocketView.swift:133; View > Help Mode BeatKeyApp.swift:92). Shots: scratchpad help-audit/ (session 304faf5d).
 1. Help menu "Beat Key Help" is enabled and pops "Help isn't available for Beat Key." (no help book; confirmed live, m-helpitem2.png). Worst.
 2. Help off at launch; chip dim; Help Mode lives under View, not Help.
 3. LOG IN TO YOUTUBE shows the DOWNLOAD tip (FaceplateView.swift:287, PocketView.swift:217) — code only.

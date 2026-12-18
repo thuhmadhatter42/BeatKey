@@ -276,11 +276,11 @@ struct FaceLine: Equatable {
 }
 
 /// The face's own settings: the display colour (house kit accent), remembered for every Beat Key
-/// plug-in on this Mac (UserDefaults suite com.jshriver.orion.plugin, key accentColor: [r, g, b]).
+/// plug-in on this Mac (UserDefaults suite com.jshriver.beatkey.plugin, key accentColor: [r, g, b]).
 final class FaceSettings: ObservableObject {
     /// $BKP_FACE_SUITE moves the settings to another defaults domain (plugin/test.sh: never the user's own).
     static let shared = FaceSettings(defaults: UserDefaults(suiteName: ProcessInfo.processInfo.environment["BKP_FACE_SUITE"] ?? suite))
-    static let suite = "com.jshriver.orion.plugin"
+    static let suite = "com.jshriver.beatkey.plugin"
     static let key = "accentColor"
 
     private let defaults: UserDefaults?

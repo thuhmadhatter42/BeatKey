@@ -2,7 +2,7 @@
 
 Beat Key updates itself with Sparkle 2 (Beat Key › Check for Updates…, the daily automatic check,
 and the check at the end of Run Doctor). It reads
-`https://github.com/thuhmadhatter42/Orion/releases/latest/download/appcast.xml`, which GitHub
+`https://github.com/thuhmadhatter42/BeatKey/releases/latest/download/appcast.xml`, which GitHub
 redirects to the `appcast.xml` asset of the newest non-draft, non-prerelease release. So every
 release must carry an `appcast.xml`, or update checks fail with a 404.
 
@@ -19,7 +19,7 @@ release must carry an `appcast.xml`, or update checks fail with a 404.
 - Public key: `SUPublicEDKey` in `app/Info.plist`. `generate_keys --account beat-key -p` prints it.
 - Notary profile `artemis-notary` in the login Keychain (`xcrun notarytool store-credentials`).
 
-[STATUS 2026-12-07: the repo now lives on the external volume, `/Volumes/J2023/10-dev/beatkey`, with a symlink at `~/dev/beatkey` (moved 2026-12-03). Builds and publishes fail unless J2023 is mounted. 0.1.86 was built but never published; 0.1.87 is the latest release (2026-12-07 03:59, log `app/build/publish-0.1.87.log`). [STATUS 2026-12-10: 0.1.88 is the latest release, PUBLISHED 2026-12-09 23:54 (main 352e693, tag Beat-Key-0.1.88); 0.1.87 is history. (updated → ~/goat-arc/obsidian-vault/goat-mind/10-dev/beatkey/PICKUP.md CURRENT STATE 2026-12-09 23:56)] Because every installed copy is a root-owned pkg install, updating a Mac needs an administrator password (or Sparkle's own prompt); `tools/update-mac.sh` skips root-owned copies and never installs the pkg.]
+[STATUS 2026-12-07: the repo now lives on the external volume, `/Volumes/J2023/10-dev/beatkey`, with a symlink at `~/dev/beatkey` (moved 2026-12-03). Builds and publishes fail unless J2023 is mounted. 0.1.86 was built but never published; 0.1.87 is the latest release (2026-12-07 03:59, log `app/build/publish-0.1.87.log`). [STATUS 2026-12-17: 0.1.91 is the latest release (tag Beat-Key-0.1.91, commit 10c24de); 0.1.88 and 0.1.87 are history. (updated → ~/goat-arc/obsidian-vault/goat-mind/10-dev/beatkey/PICKUP.md CURRENT STATE 2026-12-09 23:56)] Because every installed copy is a root-owned pkg install, updating a Mac needs an administrator password (or Sparkle's own prompt); `tools/update-mac.sh` skips root-owned copies and never installs the pkg.]
 
 ## Every release
 
@@ -29,7 +29,7 @@ release must carry an `appcast.xml`, or update checks fail with a 404.
    people and the Sparkle update. It is signed (`Developer ID Installer: J Shriver (9WTFGV63S2)`, override
    `PKG_SIGN_IDENTITY`), notarized and stapled. `app/build/appcast.xml` has one item for that pkg, EdDSA-signed
    (`sign_update` on the pkg), enclosure
-   `https://github.com/thuhmadhatter42/Orion/releases/download/Beat-Key-<ver>/Beat-Key-<ver>.pkg` with
+   `https://github.com/thuhmadhatter42/BeatKey/releases/download/Beat-Key-<ver>/Beat-Key-<ver>.pkg` with
    `sparkle:installationType="package"`. There is no DMG. `--no-notarize` stops after signing the pkg and writes no appcast.
 3. Commit everything (the script needs HEAD on `main` with tracked files clean), then publish with
    `bash tools/publish.sh`, which reads `VERSION`. Since 0.1.62 it does all of this in three phases
@@ -52,8 +52,8 @@ release must carry an `appcast.xml`, or update checks fail with a 404.
 `app/pkg/distribution.xml` + `app/pkg/postinstall`, assembled by build.sh (`pkgbuild` with a component
 plist that sets `BundleIsRelocatable = false`, so it always installs `/Applications/Beat Key.app`;
 `productbuild` signs it). The installer's `installation-check` (Installer JS
-`system.applications.fromIdentifier('com.jshriver.orion')`, plus a scan of `system.applications.all()`
-for an `Orion.app` / `Beat Key.app` bundle path) stops with "Beat Key is open. Quit Beat Key (Beat Key menu >
+`system.applications.fromIdentifier('com.jshriver.beatkey')`, plus a scan of `system.applications.all()`
+for an `BeatKey.app` / `Beat Key.app` bundle path) stops with "Beat Key is open. Quit Beat Key (Beat Key menu >
 Quit), then open this installer again." while Beat Key runs. `postinstall` opens Beat Key as the logged-in console user. Both log
 to `/var/log/install.log` (lines `JS: Beat Key check:` and `Beat Key postinstall:`).
 An update is this same pkg, run ONCE, with one administrator password prompt: the appcast enclosure is the bare pkg, and
@@ -62,7 +62,7 @@ Beat Key (`AppInstaller.m`: the install waits for the app to terminate), so `bea
 treated as a package update without the `sparkle:installationType` attribute (`SUAppcastItem.m`); build.sh writes
 `sparkle:installationType="package"` anyway. Package updates need the EdDSA signature on the feed item and do not work in
 unsigned dev builds (Sparkle 2.7.3 and later), so only a signed build counts. One launch: Sparkle relaunches Beat Key when it
-is done, and `postinstall` does not open it when Sparkle's `Autoupdate` helper for `com.jshriver.orion` is running (it
+is done, and `postinstall` does not open it when Sparkle's `Autoupdate` helper for `com.jshriver.beatkey` is running (it
 opens it for a download run by hand). There is no second installer: no launch-time question, no Update Plug-ins menu item,
 no plug-ins package inside the app.
 Every launch, Beat Key also asks Sparkle for one background check (no timer).
@@ -73,9 +73,9 @@ Every launch, Beat Key also asks Sparkle for one background check (no timer).
 `plugin/build.sh` first; `BEATKEY_PLUGINS_PREBUILT=1` skips that): `Beat-Key-AU.pkg` (to
 `/Library/Audio/Plug-Ins/Components`), `Beat-Key-VST3.pkg` (`/Library/Audio/Plug-Ins/VST3`) and
 `Beat-Key-AAX.pkg` (`/Library/Application Support/Avid/Audio/Plug-Ins`): plain payloads, root-owned, not
-relocatable, one receipt each (`com.jshriver.orion.plugin.{au,vst3,aax}.pkg`). The MIDI variants are packed the same way (`Beat-Key-{AU,VST3,AAX}-MIDI.pkg`, receipts `com.jshriver.orion.plugin.midi.{au,vst3,aax}.pkg`), so the installer holds seven components (`app/pkg/test.sh`). `distribution.xml` makes them
+relocatable, one receipt each (`com.jshriver.beatkey.plugin.{au,vst3,aax}.pkg`). The MIDI variants are packed the same way (`Beat-Key-{AU,VST3,AAX}-MIDI.pkg`, receipts `com.jshriver.beatkey.plugin.midi.{au,vst3,aax}.pkg`), so the installer holds seven components (`app/pkg/test.sh`). `distribution.xml` makes them
 choices under Customize. `start_selected` is Installer JS (`plugInStartsTicked`): with no `/Applications/Beat Key.app` or
-`Orion.app` (a fresh install) every plug-in starts ticked; with the app installed (an update) a plug-in starts ticked only
+`BeatKey.app` (a fresh install) every plug-in starts ticked; with the app installed (an update) a plug-in starts ticked only
 when its bundle is already on disk (the six paths in `uninstall.manifest`), so a format a user declined is never forced on
 and a format they have is updated in the same run. `app/pkg/test.sh` evaluates this with `installer -showChoicesXML` on fixture
 Macs. Each plug-in package has a postinstall that only reads and logs
@@ -94,5 +94,5 @@ Macs. Each plug-in package has a postinstall that only reads and logs
 
 Build the newer version with `APPCAST_DOWNLOAD_PREFIX=http://127.0.0.1:<port>/`, serve its pkg and
 appcast with `python3 -m http.server <port> --bind 127.0.0.1`, point the installed older Beat Key at
-it with `defaults write com.jshriver.orion SUFeedURL http://127.0.0.1:<port>/appcast.xml`, and
-use Check for Updates…. Afterwards: `defaults delete com.jshriver.orion SUFeedURL`, stop the server.
+it with `defaults write com.jshriver.beatkey SUFeedURL http://127.0.0.1:<port>/appcast.xml`, and
+use Check for Updates…. Afterwards: `defaults delete com.jshriver.beatkey SUFeedURL`, stop the server.

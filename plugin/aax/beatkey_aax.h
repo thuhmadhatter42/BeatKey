@@ -36,12 +36,12 @@ constexpr int32_t kBeatKeyAaxChunkVersion = 1;            // the blob carries it
 constexpr AAX_CTypeID kBeatKeyAaxViewTokenBlock = 'BKtk'; // GetCustomData: the face's token (uint64_t)
 #if BKP_MIDI
 #define BEATKEY_AAX_EFFECT_ID "com.jshriver.orion.plugin.midi"
-#define BEATKEY_AAX_BUNDLE_ID "com.jshriver.orion.plugin.midi.aax"
+#define BEATKEY_AAX_BUNDLE_ID "com.jshriver.beatkey.plugin.midi.aax"
 #define BEATKEY_AAX_FORMAT "AAX-MIDI"
 #define BEATKEY_AAX_NAME "Beat Key MIDI"
 #else
 #define BEATKEY_AAX_EFFECT_ID "com.jshriver.orion.plugin"
-#define BEATKEY_AAX_BUNDLE_ID "com.jshriver.orion.plugin.aax"
+#define BEATKEY_AAX_BUNDLE_ID "com.jshriver.beatkey.plugin.aax"
 #define BEATKEY_AAX_FORMAT "AAX"
 #define BEATKEY_AAX_NAME "Beat Key"
 #endif

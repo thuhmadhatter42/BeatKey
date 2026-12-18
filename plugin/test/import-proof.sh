@@ -17,7 +17,7 @@ echo "import-proof: logs in $T"
 APP=$!
 sleep 8
 rc=0
-BKP_IMPORT_FILES="$FILES" BKP_IMPORT_WIRE="$WIRE" BKP_FACE_SUITE=com.jshriver.orion.plugin.test BEATKEY_LOG_DIR="$T/logs" \
+BKP_IMPORT_FILES="$FILES" BKP_IMPORT_WIRE="$WIRE" BKP_FACE_SUITE=com.jshriver.beatkey.plugin.test BEATKEY_LOG_DIR="$T/logs" \
   "$FACE" "$ROOT/models/deeptemp-k16-3.bkw" "$T/shots" > "$T/face.txt" 2>&1 || rc=1
 wait $APP || rc=1
 grep -E "IMPORT PROOF|FAIL|checks passed" "$T/face.txt" || rc=1

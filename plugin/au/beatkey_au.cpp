@@ -37,14 +37,14 @@
 #error "BKP_VERSION is not defined: build with plugin/build.sh"
 #endif
 #if BKP_MIDI
-#define BEATKEY_AU_BUNDLE_ID "com.jshriver.orion.plugin.midi.au"
+#define BEATKEY_AU_BUNDLE_ID "com.jshriver.beatkey.plugin.midi.au"
 #define BEATKEY_AU_FORMAT "AU-MIDI"
 #define BEATKEY_AU_VIEW_FACTORY "BeatKeyMIDIAUViewFactory"
 #define BEATKEY_AU_CLASS BeatKeyMIDIAU   /* the factory export is <class>Factory: BeatKeyMIDIAUFactory */
 using BeatKeyAUBase = ausdk::AUMIDIEffectBase;
 #define BEATKEY_AU_FACTORY ausdk::AUMIDIEffectFactory   /* the MIDI selectors (MusicDeviceMIDIEvent) are dispatched */
 #else
-#define BEATKEY_AU_BUNDLE_ID "com.jshriver.orion.plugin.au"
+#define BEATKEY_AU_BUNDLE_ID "com.jshriver.beatkey.plugin.au"
 #define BEATKEY_AU_FORMAT "AU"
 #define BEATKEY_AU_VIEW_FACTORY "BeatKeyAUViewFactory"
 #define BEATKEY_AU_CLASS BeatKeyAU

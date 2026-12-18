@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Beat Key.app's Info.plist (public name Beat Key; executable, bundle ID and code stay Orion). build.sh writes CFBundleShortVersionString / CFBundleVersion from
+<!-- Beat Key.app's Info.plist (public name Beat Key; executable, bundle ID and code stay BeatKey). build.sh writes CFBundleShortVersionString / CFBundleVersion from
      VERSION and the copyright year into the bundle's copy; this file keeps placeholders. -->
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key><string>Beat Key</string>
     <key>CFBundleDisplayName</key><string>Beat Key</string>
-    <key>CFBundleIdentifier</key><string>com.jshriver.orion</string>
-    <key>CFBundleExecutable</key><string>Orion</string>
-    <key>CFBundleIconFile</key><string>Orion</string>
+    <key>CFBundleIdentifier</key><string>com.jshriver.beatkey</string>
+    <key>CFBundleExecutable</key><string>BeatKey</string>
+    <key>CFBundleIconFile</key><string>BeatKey</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
@@ -32,7 +32,7 @@
     <key>NSAppleEventsUsageDescription</key><string>While Beat Key is listening, it reads the title of the song playing in Spotify or a browser tab, so each new song gets a fresh reading under its own name. It never controls the app.</string>
     <key>NSAudioCaptureUsageDescription</key><string>Beat Key listens to what your Mac is playing to find its key and BPM. Nothing is recorded or saved.</string>
     <!-- Finder › Services › Analyze with Beat Key (ServiceProvider.analyzeWithBeatKey in Intake.swift).
-         NSPortName is the name OrionApp registers the provider under. -->
+         NSPortName is the name BeatKeyApp registers the provider under. -->
     <key>NSServices</key>
     <array>
         <dict>
@@ -50,7 +50,7 @@
             </array>
         </dict>
     </array>
-    <!-- Files and folders dropped on the Dock icon / Open With (OrionApp.application(_:open:) ->
+    <!-- Files and folders dropped on the Dock icon / Open With (BeatKeyApp.application(_:open:) ->
          Intake.receive). Without a document type the Dock icon refuses every drop. Alternate rank:
          Beat Key is offered, never made the default app for any of these. -->
     <key>CFBundleDocumentTypes</key>
@@ -73,7 +73,7 @@
     <!-- Sparkle updates (app/RELEASING.md). The feed is the appcast.xml attached to the newest
          GitHub release; the private half of SUPublicEDKey is in the login Keychain (account
          beat-key) and ~/.config/beat-key/sparkle_ed25519_private, never in the repo. -->
-    <key>SUFeedURL</key><string>https://github.com/thuhmadhatter42/Orion/releases/latest/download/appcast.xml</string>
+    <key>SUFeedURL</key><string>https://github.com/thuhmadhatter42/BeatKey/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key><string>ss+JogewI0vocoCCYnKwn4VuDrcU1APzhm4A4RDF9Ik=</string>
     <key>SUEnableAutomaticChecks</key><true/>
     <key>SUScheduledCheckInterval</key><integer>3600</integer>

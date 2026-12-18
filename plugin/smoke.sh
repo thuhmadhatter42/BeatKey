@@ -40,7 +40,7 @@ check_bundle() {   # $1 bundle, $2 bundle id, $3 expected exports (sorted, space
 }
 
 AU="$HERE/build.noindex/Beat Key.component"
-check_bundle "$AU" com.jshriver.orion.plugin.au "_BeatKeyAUFactory"
+check_bundle "$AU" com.jshriver.beatkey.plugin.au "_BeatKeyAUFactory"
 P="$AU/Contents/Info.plist"
 for kv in type:aufx subtype:BtKy manufacturer:FLRc factoryFunction:BeatKeyAUFactory version:$AUVER; do
   v=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:${kv%%:*}" "$P" 2>/dev/null)
@@ -49,7 +49,7 @@ done
 echo "ok: AudioComponents aufx BtKy FLRc, BeatKeyAUFactory, version $AUVER"
 
 V3="$HERE/build.noindex/Beat Key.vst3"
-check_bundle "$V3" com.jshriver.orion.plugin.vst3 "_GetPluginFactory _bundleEntry _bundleExit"
+check_bundle "$V3" com.jshriver.beatkey.plugin.vst3 "_GetPluginFactory _bundleEntry _bundleExit"
 python3 -I - "$V3/Contents/Resources/moduleinfo.json" "$VER" <<'PY' || fail "moduleinfo.json is wrong"
 import json, sys
 m = json.load(open(sys.argv[1]))
@@ -61,7 +61,7 @@ PY
 echo "ok: moduleinfo.json (Beat Key, one Audio Module Class)"
 
 AX="$HERE/build.noindex/Beat Key.aaxplugin"
-check_bundle "$AX" com.jshriver.orion.plugin.aax "_ACFCanUnloadNow _ACFGetClassFactory _ACFGetSDKVersion _ACFRegisterComponent _ACFRegisterPlugin _ACFShutdown _ACFStartup" TDMw
+check_bundle "$AX" com.jshriver.beatkey.plugin.aax "_ACFCanUnloadNow _ACFGetClassFactory _ACFGetSDKVersion _ACFRegisterComponent _ACFRegisterPlugin _ACFShutdown _ACFStartup" TDMw
 [ "$(cat "$AX/Contents/PkgInfo")" = "TDMwPTul" ] || fail "AAX PkgInfo is not TDMwPTul"
 for a in arm64 x86_64; do
   nm -arch $a "$AX/Contents/MacOS/Beat Key" | grep -q ' __Z21GetEffectDescriptionsP15AAX_ICollection$' || fail "AAX $a slice has no GetEffectDescriptions"
@@ -73,7 +73,7 @@ else
 fi
 # Beat Key MIDI (plan step 15)
 AUM="$HERE/build.noindex/Beat Key MIDI.component"
-check_bundle "$AUM" com.jshriver.orion.plugin.midi.au "_BeatKeyMIDIAUFactory"
+check_bundle "$AUM" com.jshriver.beatkey.plugin.midi.au "_BeatKeyMIDIAUFactory"
 P="$AUM/Contents/Info.plist"
 for kv in type:aumf subtype:BtKM manufacturer:FLRc factoryFunction:BeatKeyMIDIAUFactory version:$AUVER; do
   v=$(/usr/libexec/PlistBuddy -c "Print :AudioComponents:0:${kv%%:*}" "$P" 2>/dev/null)
@@ -82,7 +82,7 @@ done
 otool -L "$AUM/Contents/MacOS/Beat Key" | grep -q CoreMIDI.framework || fail "AU MIDI does not link CoreMIDI (its MIDI output packets)"
 echo "ok: AudioComponents aumf BtKM FLRc, BeatKeyMIDIAUFactory, version $AUVER"
 V3M="$HERE/build.noindex/Beat Key MIDI.vst3"
-check_bundle "$V3M" com.jshriver.orion.plugin.midi.vst3 "_GetPluginFactory _bundleEntry _bundleExit"
+check_bundle "$V3M" com.jshriver.beatkey.plugin.midi.vst3 "_GetPluginFactory _bundleEntry _bundleExit"
 python3 -I - "$V3M/Contents/Resources/moduleinfo.json" "$VER" <<'PY' || fail "MIDI moduleinfo.json is wrong"
 import json, sys
 m = json.load(open(sys.argv[1]))
@@ -93,7 +93,7 @@ assert c[0]["Category"] == "Audio Module Class" and c[0]["Version"] == sys.argv[
 PY
 echo "ok: moduleinfo.json (Beat Key MIDI, one Audio Module Class)"
 AXM="$HERE/build.noindex/Beat Key MIDI.aaxplugin"
-check_bundle "$AXM" com.jshriver.orion.plugin.midi.aax "_ACFCanUnloadNow _ACFGetClassFactory _ACFGetSDKVersion _ACFRegisterComponent _ACFRegisterPlugin _ACFShutdown _ACFStartup" TDMw
+check_bundle "$AXM" com.jshriver.beatkey.plugin.midi.aax "_ACFCanUnloadNow _ACFGetClassFactory _ACFGetSDKVersion _ACFRegisterComponent _ACFRegisterPlugin _ACFShutdown _ACFStartup" TDMw
 [ "$(cat "$AXM/Contents/PkgInfo")" = "TDMwPTul" ] || fail "AAX MIDI PkgInfo is not TDMwPTul"
 for a in arm64 x86_64; do
   nm -arch $a "$AXM/Contents/MacOS/Beat Key" | grep -q ' __Z21GetEffectDescriptionsP15AAX_ICollection$' || fail "AAX MIDI $a slice has no GetEffectDescriptions"

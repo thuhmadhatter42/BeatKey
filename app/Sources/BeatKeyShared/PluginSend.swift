@@ -5,25 +5,25 @@ import Foundation
 /// the BPM to the Beat Key app, whose Send to DAW drivers do it. This file is the contract; both sides
 /// compile it, so the names and keys exist once. Full text: docs/protocol-beatkey-broadcast.md.
 ///
-///   com.jshriver.orion.send   plug-in -> app
+///   com.jshriver.beatkey.send   plug-in -> app
 ///     requestID     String   a fresh UUID per press
 ///     bpm           Double   the BPM as the face shows it (x2 / ÷2 applied), 20...999
 ///     hostBundleID  String   the host's bundle id ("" when it has none)
 ///     hostName      String   the host's name (DAW.from falls back to it)
 ///     hostPid       Int      the host's process id
 ///     proto         Int      1
-///   com.jshriver.orion.sent   app -> plug-in
+///   com.jshriver.beatkey.sent   app -> plug-in
 ///     requestID     String   the request's
 ///     ok            Bool     the DAW took it
 ///     message       String   one line for the face (the app's own driver result)
 ///
 /// Transport: distributed notifications, userInfo a property list (String / NSNumber only).
 public enum PluginSend {
-    public static let sendName = Notification.Name("com.jshriver.orion.send")
-    public static let sentName = Notification.Name("com.jshriver.orion.sent")
+    public static let sendName = Notification.Name("com.jshriver.beatkey.send")
+    public static let sentName = Notification.Name("com.jshriver.beatkey.sent")
     public static let proto = 1
     /// The app's bundle id: the plug-in opens it when it is not running.
-    public static let appBundleID = "com.jshriver.orion"
+    public static let appBundleID = "com.jshriver.beatkey"
     /// Where to get the app when it is not installed (the face shows this).
     public static let downloadURL = URL(string: "https://fourletterrecords.com/account/download/beat-key")!
     /// The plug-in waits this long for `sent` once the app is up.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 YouTube audio downloader — reliable, minimal, no fuss. The command-line tool (run.sh,
-install.command). The Beat Key app has its own downloader in Swift (app/Sources/Orion/
+install.command). The Beat Key app has its own downloader in Swift (app/Sources/BeatKey/
 Downloader.swift, since plug-in plan step 19), with the app's rules: no browser cookies, its
 saved login, a timeout, last-run.log. Nothing in the app runs this file.
 Usage: python3 downloader.py
@@ -14,8 +14,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-# ORION_DOWNLOADS overrides the output folder (the Orion app and tests); unset = ~/Downloads.
-DOWNLOADS = Path(os.environ.get("ORION_DOWNLOADS") or (Path.home() / "Downloads"))
+# BEATKEY_DOWNLOADS overrides the output folder (the BeatKey app and tests); unset = ~/Downloads.
+DOWNLOADS = Path(os.environ.get("BEATKEY_DOWNLOADS") or (Path.home() / "Downloads"))
 
 # Strategies tried silently in order until one works.
 _STRATEGIES = [

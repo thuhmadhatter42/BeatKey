@@ -1,8 +1,8 @@
 import Foundation
 
 public enum PluginDownload {
-    public static let requestName = Notification.Name("com.jshriver.orion.download")
-    public static let replyName = Notification.Name("com.jshriver.orion.downloaded")
+    public static let requestName = Notification.Name("com.jshriver.beatkey.download")
+    public static let replyName = Notification.Name("com.jshriver.beatkey.downloaded")
     public static let quietTimeout: TimeInterval = 45
 
     public enum Kind: String {

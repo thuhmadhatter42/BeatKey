@@ -5,11 +5,11 @@ J's placement answer: "keep the history, but not active". The DOWNLOAD menu list
 Checklist: `overnight-2026-11-20-TOC.md`. Work it in order, tick each step, and write the hand-off line under each step.
 
 ## §1 Recon (read only)
-Read `PICKUP.md`, `docs/plans/plugin-2026-11-19.md`, `plugin/ui/*.swift`, `app/Sources/Orion/Faceplate/*`, `app/Sources/BeatKeyShared/*`, `app/Sources/Orion/DAWSend/PTSLClient.swift` and the app downloader.
+Read `PICKUP.md`, `docs/plans/plugin-2026-11-19.md`, `plugin/ui/*.swift`, `app/Sources/BeatKey/Faceplate/*`, `app/Sources/BeatKeyShared/*`, `app/Sources/BeatKey/DAWSend/PTSLClient.swift` and the app downloader.
 List every Faceplate control, and for each one say whether it can work inside a plug-in host (AU, VST3, AAX, AudioSuite). Write the table into §1 of this file.
 
 ### §1 result: Faceplate controls in a plug-in host (AU, VST3, AAX, AudioSuite)
-Source: `FaceplateFace` (app/Sources/Orion/Faceplate/FaceplateView.swift) and the PocketView pieces it uses.
+Source: `FaceplateFace` (app/Sources/BeatKey/Faceplate/FaceplateView.swift) and the PocketView pieces it uses.
 
 | Control | Works in a host? | Plug-in source / reason |
 |---|---|---|
@@ -46,8 +46,8 @@ The app and the plug-in both render that same view tree. The app keeps its behav
 Gate: swift tests are green, and the app face render is pixel-identical to before (MarketingRenderTests).
 
 ### §2 result
-- Where: `app/Sources/Orion/Face/` (not the BeatKeyShared SwiftPM module). Both sides compile the same files: the app as
-  part of its Orion target, each plug-in format into its own Swift module (plugin/ui/build-face.sh, like Glow.swift already
+- Where: `app/Sources/BeatKey/Face/` (not the BeatKeyShared SwiftPM module). Both sides compile the same files: the app as
+  part of its BeatKey target, each plug-in format into its own Swift module (plugin/ui/build-face.sh, like Glow.swift already
   was). Why not BeatKeyShared: as a separate SwiftPM module every type, property and init the window uses would need
   `public` (hundreds of declarations, a second API to keep in step) for no gain; the plug-in compiles the sources either way.
 - The protocol: PocketState (every value the face draws) + PocketActions (every closure it calls). New: `surface`
@@ -84,7 +84,7 @@ Outside Pro Tools, the file is saved and shown in Finder.
 
 ### §4 choice: through the app, always
 The plug-in never downloads in the host. yt-dlp, deno, ffmpeg and the saved YouTube login are the app's; Logic's AU
-service is sandboxed and Pro Tools owns its process. DOWNLOAD posts `com.jshriver.orion.download` (PluginDownload.swift),
+service is sandboxed and Pro Tools owns its process. DOWNLOAD posts `com.jshriver.beatkey.download` (PluginDownload.swift),
 the app's PluginDownloadListener runs the Swift downloader, names the file with BPM + key, then PTSL-imports or reveals it.
 Same route as SEND BPM (launches the app if needed, pings, posts). A second press while one runs is refused with a line.
 
@@ -95,7 +95,7 @@ ImportType IType_Audio, AudioData with: file_list = the downloaded file; audio_o
 - PTSL not running or not enabled: the face shows one plain line saying so and saves the file.
 
 ### §5 result
-PTSLImport.body / run (app/Sources/Orion/DAWSend/PTSLImport.swift); field names checked against PTSL.proto (SDK 2026.04,
+PTSLImport.body / run (app/Sources/BeatKey/DAWSend/PTSLImport.swift); field names checked against PTSL.proto (SDK 2026.04,
 ~/dev/ProTools SDK/stem-bouncer/pt_stems/proto). Tests: request bytes for all five placements + command id 2; a fake PTSL
 server end to end. Menu: opens above DOWNLOAD in Pro Tools only; RECENT picks listed (DownloadHistory), nothing pre-selected.
 Not provable without Pro Tools: that `destination_path` is the converted-file folder and that Clip List takes MLocation_None (§8 list).

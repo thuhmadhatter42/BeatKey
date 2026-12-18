@@ -1,8 +1,8 @@
-# Orion feature 2 — menu-bar BPM / key listener (design)
+# BeatKey feature 2 — menu-bar BPM / key listener (design)
 
 **Date:** 2026-09-12 · **Status:** Draft, nothing built. As of 2026-10-28 this is Beat Key feature 2, queued; v1 (Beat Key 0.1.18) is released, feature 2 not started (PICKUP).
 
-**2026-10-27 (J):** [2026-10-28: public name is Beat Key, Orion stays internal] the name Orion now belongs to the beat_dl Mac app (`2026-10-27-beat-dl-mac-app-design.md`). This listener joins that app later as its second feature instead of being its own app.
+**2026-10-27 (J):** [2026-10-28: public name is Beat Key, BeatKey stays internal] the name BeatKey now belongs to the beat_dl Mac app (`2026-10-27-beat-dl-mac-app-design.md`). This listener joins that app later as its second feature instead of being its own app.
 
 ## 1. Goal
 
@@ -38,11 +38,11 @@ A tap is built with `CATapDescription` (`#import <CoreAudio/CATapDescription.h>`
 `[[CATapDescription alloc] initStereoMixdownOfProcesses:...]` (a named list of HAL process objects for
 one app, muted at the speakers); listing apps uses `kAudioHardwarePropertyProcessObjectList`.
 
-**What Orion needs is different: the whole main-outs mix, not one app.** That is the
+**What BeatKey needs is different: the whole main-outs mix, not one app.** That is the
 *global* tap variant, `initStereoGlobalTapButExcludeProcesses:` — confirmed via WebSearch
 (Apple's own `AudioHardwareCreateProcessTap(_:_:)` doc page, and the sample project
 insidegui/AudioCap, https://github.com/insidegui/AudioCap) as a real `CATapDescription`
-initializer: exclusive=false semantics, tap everything except the PIDs you name (pass Orion's
+initializer: exclusive=false semantics, tap everything except the PIDs you name (pass BeatKey's
 own pid, or none). It mixes down to stereo the same way a per-app tap does. Wrap it in a
 private, unstacked `AudioHardwareCreateAggregateDevice` whose **main sub-device is the current
 default output device** (the "interface"), and read the
@@ -63,10 +63,10 @@ to list running apps) are deferred to phase 4.
 
 **Permissions:** first tap creation raises the system "System Audio Recording" TCC prompt.
 The app's `Info.plist` carries `NSAudioCaptureUsageDescription` (and `NSMicrophoneUsageDescription`);
-Orion's Info.plist needs the same key with its own
+BeatKey's Info.plist needs the same key with its own
 usage string. No sandbox entitlement is involved, and the permission is TCC-gated by a **stable signing
 identity**, not an entitlement — an ad-hoc signature (`codesign -s -`) changes every build and
-re-prompts the user every time, which Orion must avoid (a fixed self-signed cert in the login keychain).
+re-prompts the user every time, which BeatKey must avoid (a fixed self-signed cert in the login keychain).
 
 ## 4. Analysis
 
@@ -141,7 +141,7 @@ replaces it (per §5's manual-override rule, a user override sticks over this to
    the plug-in window, current detected pitch highlighted, and notes can be clicked on/off to
    build a custom scale; only the described behavior is used here, no screenshot was available to
    copy pixel-for-pixel — treat the visual as "one octave of piano keys, clickable, one highlighted"
-   and design Orion's version to that description, not a traced image).
+   and design BeatKey's version to that description, not a traced image).
    - Starts **chromatic**: all 12 keys active/lit.
    - **Click** a key → play that pitch as a synth tone (AVAudioEngine + AVAudioUnitSampler or a
      simple oscillator node) so the user can play along with the song and by ear rule notes out.
@@ -187,7 +187,7 @@ Shown next to the key line in the panel, e.g. "A minor · 8A".
 
 Not a folder under `beat_dl` — this is a standalone macOS app with its own build/sign/release
 cycle, unrelated to beat_dl's download pipeline; a sibling repo. Proposed names (J picks):
-**Orion** (J, 2026-09-12 20:24) [SUPERSEDED 2026-10-27/28: no separate repo; it joins the beat_dl app under `app/`, public name Beat Key] — repo `/Users/jshriver/dev/orion`, bundle `Orion.app`. Version file `VERSION` at repo root, starting `0.1.0`, every edit
+**BeatKey** (J, 2026-09-12 20:24) [SUPERSEDED 2026-10-27/28: no separate repo; it joins the beat_dl app under `app/`, public name Beat Key] — repo `/Users/jshriver/dev/beatkey`, bundle `BeatKey.app`. Version file `VERSION` at repo root, starting `0.1.0`, every edit
 +1 on the last number per J's global scheme (`~/.claude/CLAUDE.md` — "0.x.y until the first real
 ship... every edit is a new version").
 
@@ -210,7 +210,7 @@ within 3-4 clicks on a test song; auto-set fires once, sticks until a genuinely 
 **Phase 4 — per-app taps.** Swap the global exclude-tap for the per-app model
 (`initStereoMixdownOfProcesses:` + app listing) so a specific app (e.g. just Spotify) can be
 isolated from other system sound.
-*Go/no-go:* isolate one app playing music while a second app plays unrelated noise; Orion reads
+*Go/no-go:* isolate one app playing music while a second app plays unrelated noise; BeatKey reads
 only the first app's audio.
 
 ## 8. J's decisions (2026-09-12 20:03) + remaining questions

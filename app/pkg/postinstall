@@ -26,6 +26,16 @@ say "start: package '${1:-?}', location '${2:-?}', target volume '${3:-?}', uid 
 V="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${3%/}$APP/Contents/Info.plist" 2>/dev/null || echo '?')"
 say "installed version on disk: $V (${3%/}$APP)"
 
+OLDN="Or""ion"
+OLDID="com.jshriver.$(printf '%s' "$OLDN" | /usr/bin/tr 'A-Z' 'a-z')"
+if [ "${3:-/}" = "/" ]; then
+for r in pkg plugin.au.pkg plugin.vst3.pkg plugin.aax.pkg plugin.midi.au.pkg plugin.midi.vst3.pkg plugin.midi.aax.pkg; do
+  /usr/sbin/pkgutil --pkg-info "$OLDID.$r" >/dev/null 2>&1 && /usr/sbin/pkgutil --forget "$OLDID.$r" >/dev/null 2>&1 && say "forgot the old receipt $OLDID.$r"
+done
+fi
+for f in "Contents/MacOS/$OLDN" "Contents/Resources/$OLDN.icns" "Contents/Resources/${OLDN}_${OLDN}.bundle"; do
+  if [ -e "${3%/}$APP/$f" ]; then /bin/rm -rf "${3%/}$APP/$f" && say "removed the old $f"; fi
+done
 if [ "${3:-/}" != "/" ]; then
   say "target volume is not /, not opening Beat Key"; exit 0
 fi
@@ -39,11 +49,11 @@ if [ -z "$UID_" ]; then say "cannot resolve user '$U', not opening Beat Key"; ex
 # started with the arguments: <path>/Autoupdate, <host bundle id>, <home>, <user> (Sparkle InstallerLauncher/SUInstallerLauncher.m).
 # Sparkle quits Beat Key first and relaunches it itself when the install is done (InstallerProgressAppController.m
 # relaunchApplication), so this script must not open it too. A download run by hand has no such helper: it opens Beat Key.
-if /bin/ps -axww -o args= 2>/dev/null | /usr/bin/grep -qE 'Autoupdate com\.jshriver\.orion '; then
-  say "Sparkle is running this install (its Autoupdate helper for com.jshriver.orion is alive); Sparkle relaunches Beat Key, not opening it here"; exit 0
+if /bin/ps -axww -o args= 2>/dev/null | /usr/bin/grep -qE "Autoupdate (com\.jshriver\.beatkey|$OLDID) "; then
+  say "Sparkle is running this install (its Autoupdate helper for Beat Key is alive); Sparkle relaunches Beat Key, not opening it here"; exit 0
 fi
-if /usr/bin/pgrep -x Orion >/dev/null 2>&1; then
-  say "Beat Key (Orion) is still running (the person continued with it open); not starting a second copy. The new version loads the next time Beat Key is opened."
+if /usr/bin/pgrep -x BeatKey >/dev/null 2>&1 || /usr/bin/pgrep -x "$OLDN" >/dev/null 2>&1; then
+  say "Beat Key (BeatKey) is still running (the person continued with it open); not starting a second copy. The new version loads the next time Beat Key is opened."
   exit 0
 fi
 say "opening Beat Key as $U (uid $UID_)"

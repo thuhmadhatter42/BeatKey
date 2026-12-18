@@ -28,13 +28,13 @@ are only repeated where they are still present, marked "still 11-10 #N".
 | Faceplate/FaceAppWiring.swift | 198 | yes (me + B) | F12, F19 |
 | plugin/ui/PluginFace.swift copyChord | 150-185 | yes (me) | F8 |
 | BeatKeyShared/MidiFile.swift | 74 | yes (me) | clean |
-| app/Tests/OrionTests/PluginInstallTests.swift | 196 | yes (me) | clean, but source-grep tests (11-10 F14 class) |
-| app/Tests/OrionTests/HarmonyTests.swift (new copy tests) | +65 | yes (me) | clean (unique pasteboard, never J's clipboard) |
+| app/Tests/BeatKeyTests/PluginInstallTests.swift | 196 | yes (me) | clean, but source-grep tests (11-10 F14 class) |
+| app/Tests/BeatKeyTests/HarmonyTests.swift (new copy tests) | +65 | yes (me) | clean (unique pasteboard, never J's clipboard) |
 | tests/test_publish_sh.py | 196 | test names only | no phase-3 appcast test (F4) |
 | Live/*.swift, Engine, Core, Downloader, FileJobs, Runtime, Doctor, Intake, Rename, AppLog, Broadcast, Plugin*Listener, InstallGuard, YouTubeLogin, AppRelaunch, AutoTuneSend, WavesTuneSend, Hotkeys, PlayToFind, ReadingStores, MidiExport, Settings, BeatKeyShared/* (40 files, ~7,900 lines) | | yes (agent A) | F9, F10, F11, F14, F17, F18 + Someday list |
 | Face/*.swift, Faceplate/*.swift, Mini, MenuBar (29 files, 7,840 lines) | | yes (agent B) | F8, F13, F15, F19, F20 + Someday list |
-| DAWSend/*.swift, House/*.swift, Permissions/*, Help*, OrionApp, ManualMenu, Shared (32 files, ~5,000 lines) | | yes (agent C) | F3, F7, F21, F22, F23 + Someday list |
-| app/Tests/OrionTests/* other than the two above (~65 files, ~15k lines) | | **no** | not reviewed this round |
+| DAWSend/*.swift, House/*.swift, Permissions/*, Help*, BeatKeyApp, ManualMenu, Shared (32 files, ~5,000 lines) | | yes (agent C) | F3, F7, F21, F22, F23 + Someday list |
+| app/Tests/BeatKeyTests/* other than the two above (~65 files, ~15k lines) | | **no** | not reviewed this round |
 
 ## Findings
 
@@ -201,7 +201,7 @@ but no Auto-Tune took it.** (verified)
 - Tests feed LF only.
 - FIXABLE-OBVIOUS: yes. Split on `\n` or `\r`, and add a CR test.
 
-**F22. [Next] Uninstall then Quit recreates ~/Library/Logs/Beat Key.** (Uninstall.swift:104-107 with OrionApp `AppLog.quitting`)
+**F22. [Next] Uninstall then Quit recreates ~/Library/Logs/Beat Key.** (Uninstall.swift:104-107 with BeatKeyApp `AppLog.quitting`)
 - FIXABLE-OBVIOUS: yes. Add one AppLog "file writes off" flag after a clean uninstall, replacing the per-call `fileToo`.
 
 **F23. [Next] Other agent C findings:**

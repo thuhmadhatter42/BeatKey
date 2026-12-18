@@ -1,5 +1,5 @@
 """downloader.py, the command-line tool's downloader (run.sh). The Beat Key app's download is
-Swift since plug-in plan step 19 (app/Sources/Orion/Downloader.swift, tested by DownloaderTests);
+Swift since plug-in plan step 19 (app/Sources/BeatKey/Downloader.swift, tested by DownloaderTests);
 app_run.py, the old app helper, is gone. Run with any Python 3:
 python3 -m unittest discover -s tests"""
 import contextlib
@@ -36,7 +36,7 @@ class TestStrategies(unittest.TestCase):
         def fake_fetch(url, extra_args=()):
             calls.append(tuple(extra_args))
             return None, ["ERROR: Video unavailable"]
-        with mock.patch.dict(os.environ, {"ORION_DENO": "/bin/sh"}), \
+        with mock.patch.dict(os.environ, {"BEATKEY_DENO": "/bin/sh"}), \
                 mock.patch.object(downloader, "fetch_info", fake_fetch), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.assertIsNone(downloader.run_download("https://example.com/v", silent=True))
@@ -68,7 +68,7 @@ class TestCli(unittest.TestCase):
             audio = Path(d) / "a.mp3"
             audio.write_bytes(b"x")
             env = dict(os.environ, PATH=f"{STUB_DIR}{os.pathsep}{os.environ.get('PATH', '')}", STUB_MODE="ok",
-                       STUB_AUDIO=str(audio), STUB_STATE=d, ORION_DOWNLOADS=d)
+                       STUB_AUDIO=str(audio), STUB_STATE=d, BEATKEY_DOWNLOADS=d)
             p = subprocess.run([sys.executable, str(ROOT / "downloader.py"), "https://example.com/v"],
                                capture_output=True, text=True, env=env, timeout=60)
             self.assertEqual(p.returncode, 0, p.stderr)

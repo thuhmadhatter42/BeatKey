@@ -38,7 +38,7 @@ done
   echo
   echo "The Beat Key plug-ins (Audio Unit, VST3, AAX) are Beat Key and carry its licence (Part 1). Each piece of other"
   echo "people's code compiled into them is listed in Part 2 with its licence. Their licence texts follow, verbatim, from"
-  echo "the copies in the source (plugin/vendor, core/vendor). Source: https://github.com/thuhmadhatter42/Orion"
+  echo "the copies in the source (plugin/vendor, core/vendor). Source: https://github.com/thuhmadhatter42/BeatKey"
   n=0
   for f in "$ROOT"/plugin/vendor/*/LICENSE* "$ROOT"/plugin/vendor/*/COPYING* "$ROOT"/core/vendor/*/LICENSE* "$ROOT"/core/vendor/*/COPYING*; do
     [ -f "$f" ] || continue

@@ -45,7 +45,7 @@ SKIP_AAX="${BEATKEY_SKIP_AAX:-0}"
 DEST_AU="/Library/Audio/Plug-Ins/Components"
 DEST_VST3="/Library/Audio/Plug-Ins/VST3"
 DEST_AAX="/Library/Application Support/Avid/Audio/Plug-Ins"
-ID_PREFIX="com.jshriver.orion.plugin"          # + .au / .vst3 / .aax (.midi.au / .midi.vst3 / .midi.aax), then .pkg
+ID_PREFIX="com.jshriver.beatkey.plugin"          # + .au / .vst3 / .aax (.midi.au / .midi.vst3 / .midi.aax), then .pkg
 
 say()    { echo "plugin-pkgs: $*"; [ -z "${BEATKEY_PKG_LOG:-}" ] || echo "plugin-pkgs: $*" >> "$BEATKEY_PKG_LOG"; }
 refuse() { echo "plugin-pkgs: REFUSED: $*" >&2; [ -z "${BEATKEY_PKG_LOG:-}" ] || echo "plugin-pkgs: REFUSED: $*" >> "$BEATKEY_PKG_LOG"; exit 1; }

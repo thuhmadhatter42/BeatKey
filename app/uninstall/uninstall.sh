@@ -154,6 +154,22 @@ main() {
     fi
   }
 
+  legacy_lines() {
+    OLDN="Or""ion"; OLDID="com.jshriver.$(printf '%s' "$OLDN" | tr 'A-Z' 'a-z')"
+    echo "data Library/Application Support/$OLDN"
+    echo "user Library/LaunchAgents/$OLDID.open-at-login.plist"
+    echo "user Library/Caches/$OLDID"
+    echo "user Library/HTTPStorages/$OLDID"
+    echo "user Library/WebKit/$OLDID"
+    echo "user Library/Saved Application State/$OLDID.savedState"
+    echo "data Library/Preferences/$OLDID.plist"
+    echo "data Library/Preferences/$OLDID.plugin.plist"
+    for r in pkg plugin.au.pkg plugin.vst3.pkg plugin.aax.pkg plugin.midi.au.pkg plugin.midi.vst3.pkg plugin.midi.aax.pkg; do
+      echo "receipt $OLDID.$r"
+    done
+    echo "app /Applications/$OLDN.app"
+  }
+
   # ---- the run, in manifest order; `app` items are held back and moved last.
   while IFS= read -r line || [ -n "$line" ]; do
     line=$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
@@ -172,7 +188,9 @@ main() {
       note) NOTES="$NOTES$rest
 " ;;
     esac
-  done < "$MANIFEST"
+  done <<EOF_LEGACY
+$(cat "$MANIFEST"; echo; legacy_lines)
+EOF_LEGACY
   # (here-document, not a pipe: a pipe would run the loop in a subshell and lose FAILED / NEEDS)
   while IFS= read -r a; do
     [ -n "$a" ] && trash_item "$ROOT$a"

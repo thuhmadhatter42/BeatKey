@@ -27,7 +27,7 @@ class BuildShLogTest(unittest.TestCase):
         shutil.copy(ROOT / "app" / "Info.plist", app / "Info.plist")
         (self.tmp / "VERSION").write_text(V + "\n")
         for f in ("pkg/distribution.xml", "pkg/postinstall", "pkg/plugin-pkgs.sh", "pkg/plugin-postinstall",
-                  "icon/Orion.icns", "icon/Assets.xcassets/AppIcon.appiconset/Contents.json"):
+                  "icon/BeatKey.icns", "icon/Assets.xcassets/AppIcon.appiconset/Contents.json"):
             (app / f).parent.mkdir(parents=True, exist_ok=True)
             (app / f).write_text("x")
         (self.tmp / "core").mkdir()

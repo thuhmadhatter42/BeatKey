@@ -1,26 +1,26 @@
 # uninstall.manifest: everything Beat Key puts on a Mac, and nothing else.
 # The per-app file of the house kit's Uninstall module (app menu > Uninstall Beat Key…; the Terminal form is
 # `sh "/Applications/Beat Key.app/Contents/Resources/uninstall.sh"`). The script moves each path to the Trash and
-# never deletes. Bundle id com.jshriver.orion, public name Beat Key, internal name Orion (Brand.swift).
+# never deletes. Bundle id com.jshriver.beatkey, public name Beat Key, internal name BeatKey (Brand.swift).
 # `user` and `data` paths are inside the home folder, written without the leading ~/.
 
 name     Beat Key
 
 # The tools Beat Key downloaded when asked: yt-dlp and Deno from their GitHub releases, and yt-dlp's weekly
 # update stamp (Runtime.swift: bin/, .last-ytdlp-upgrade). Always removed.
-user     Library/Application Support/Orion/bin
-user     Library/Application Support/Orion/.last-ytdlp-upgrade
+user     Library/Application Support/Beat Key/bin
+user     Library/Application Support/Beat Key/.last-ytdlp-upgrade
 
 # The login item (Settings > Open at Login). macOS 12 writes this LaunchAgent (LoginItem.swift); on macOS 13 and
 # later the app itself is the login item and goes with the app. Always removed.
-user     Library/LaunchAgents/com.jshriver.orion.open-at-login.plist
+user     Library/LaunchAgents/com.jshriver.beatkey.open-at-login.plist
 
 # Logs, caches, window state. No user data.
 user     Library/Logs/Beat Key
-user     Library/Caches/com.jshriver.orion
-user     Library/HTTPStorages/com.jshriver.orion
-user     Library/WebKit/com.jshriver.orion
-user     Library/Saved Application State/com.jshriver.orion.savedState
+user     Library/Caches/com.jshriver.beatkey
+user     Library/HTTPStorages/com.jshriver.beatkey
+user     Library/WebKit/com.jshriver.beatkey
+user     Library/Saved Application State/com.jshriver.beatkey.savedState
 
 # The DAW scripts Beat Key installs when the user clicks Install in a Send to DAW setup step (AbletonDriver,
 # BitwigDriver, ReaperDriver). Always removed: left behind, Live keeps a BeatKey control surface listening on UDP 11041.
@@ -29,19 +29,18 @@ user     Documents/Bitwig Studio/Controller Scripts/Beat Key
 user     Library/Application Support/REAPER/Scripts/Beat Key Listener.lua
 
 # Kept when the user ticks "Keep my settings": the YouTube sign-in (youtube-cookies.txt) and what is left of
-# Application Support/Orion, the MIDI and script hand-offs for the DAWs, and the preferences (colour, shortcuts).
-data     Library/Application Support/Orion
+# Application Support/Beat Key, the MIDI and script hand-offs for the DAWs, and the preferences (colour, shortcuts).
 data     Library/Application Support/Beat Key
-data     Library/Preferences/com.jshriver.orion.plist
+data     Library/Preferences/com.jshriver.beatkey.plist
 
 # The .pkg installer's receipts (the download is a .pkg: the app and one per plug-in format). This is what makes the run ask for the password.
-receipt  com.jshriver.orion.pkg
-receipt  com.jshriver.orion.plugin.au.pkg
-receipt  com.jshriver.orion.plugin.vst3.pkg
-receipt  com.jshriver.orion.plugin.aax.pkg
-receipt  com.jshriver.orion.plugin.midi.au.pkg
-receipt  com.jshriver.orion.plugin.midi.vst3.pkg
-receipt  com.jshriver.orion.plugin.midi.aax.pkg
+receipt  com.jshriver.beatkey.pkg
+receipt  com.jshriver.beatkey.plugin.au.pkg
+receipt  com.jshriver.beatkey.plugin.vst3.pkg
+receipt  com.jshriver.beatkey.plugin.aax.pkg
+receipt  com.jshriver.beatkey.plugin.midi.au.pkg
+receipt  com.jshriver.beatkey.plugin.midi.vst3.pkg
+receipt  com.jshriver.beatkey.plugin.midi.aax.pkg
 
 # The plug-ins (plan step 16): the installer lays them down system-wide, so these need the password. A copy dragged into
 # the user's own Plug-Ins folder (or the validator gate's test install) goes too. Paths absent on this Mac are skipped.
@@ -58,8 +57,8 @@ system  /Library/Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin
 user    Library/Audio/Plug-Ins/Components/Beat Key MIDI.component
 user    Library/Audio/Plug-Ins/VST3/Beat Key MIDI.vst3
 user    Library/Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin
-# The plug-in's own settings (accent colour: the suite com.jshriver.orion.plugin). Kept with "Keep my settings".
-data    Library/Preferences/com.jshriver.orion.plugin.plist
+# The plug-in's own settings (accent colour: the suite com.jshriver.beatkey.plugin). Kept with "Keep my settings".
+data    Library/Preferences/com.jshriver.beatkey.plugin.plist
 
 # The app itself, moved last.
 app      /Applications/Beat Key.app

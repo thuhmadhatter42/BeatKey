@@ -11,10 +11,10 @@ Owner key: THIS = beat_dl/beatkey project (repo + vault folder). Others need a h
 2. Live Claude session in `~/dev/beat_dl`: PID 13337 (the main beat_dl session). Other sessions (thekitchen, jlipper, jotes) do not touch it. A live session whose cwd is renamed keeps writing transcripts under the OLD `~/.claude/projects/-Users-jshriver-dev-beat-dl/` and recreates it. End it before the mv.
 3. Vault name collision: `10-dev/beatkey` (old friends-page notes, 6 files + `.remember`) already exists; its memory dir `~/.claude/projects/-Users-jshriver-goat-arc-obsidian-vault-goat-mind-10-dev-beatkey` (1.7 MB) also exists. Both must be trashed before the renames.
 4. Vault is a Syncthing folder (`.stfolder`) shared with Sofia; Sofia has its own copies of `10-dev/beat_dl` and `10-dev/beatkey`. Vault rename on MBP propagates by itself (Syncthing). No second vault rename on Sofia.
-5. Sofia: `~/dev/beat_dl` exists (739 MB, main at 4226a8e from 2026-10-06, origin already `https://github.com/thuhmadhatter42/Orion.git`, 1 untracked `MOVED-2026-11-14.md`, no worktrees). `~/dev/beatkey`, `~/beatkey`, `~/beat_dl` do NOT exist, so no collision (an old `beatkey` sits in Sofia's `~/.Trash`, irrelevant). No beat_dl process, no cron entry, no launchd plist (checked `~/Library/LaunchAgents` + `/Library/LaunchDaemons`), no Sofia `~/.claude/projects` memory dir for it.
+5. Sofia: `~/dev/beat_dl` exists (739 MB, main at 4226a8e from 2026-10-06, origin already `https://github.com/thuhmadhatter42/BeatKey.git`, 1 untracked `MOVED-2026-11-14.md`, no worktrees). `~/dev/beatkey`, `~/beatkey`, `~/beat_dl` do NOT exist, so no collision (an old `beatkey` sits in Sofia's `~/.Trash`, irrelevant). No beat_dl process, no cron entry, no launchd plist (checked `~/Library/LaunchAgents` + `/Library/LaunchDaemons`), no Sofia `~/.claude/projects` memory dir for it.
 6. MBP launchd: no plist in `~/Library/LaunchAgents` names beat_dl. crontab: nothing. `~/.zshrc` aliases (J-ALIASES block, lines 77-100): no beat/beat_dl alias. `~/.claude/scripts`, `~/.claude/hooks`, `~/.claude/commands`, `~/.claude/skills` (live SKILL.md files): no path ref (only name mentions, see C.9). `~/.claude-newaccount` projects dir: NO beat dir at all, nothing to rename for account #2.
-7. `app/build.sh` and `tools/publish.sh`, `run.sh`, `run.command`: NO old-path text. They use `dirname "$0"/..`/`BASH_SOURCE`, and publish.sh REPO is already `thuhmadhatter42/Orion` (line 20); its Sofia targets are `~/dev/fourletterrecords/...` (lines 21, 22, 70, 71, 72), not beat_dl. So the move does not break build or publish.
-8. Installed `/Applications/Beat Key.app`: only compile-time debug paths (`app/.build/out/...`, `app/Sources/Orion/...`) in the binary; runtime reads no repo path. Nothing to fix there.
+7. `app/build.sh` and `tools/publish.sh`, `run.sh`, `run.command`: NO old-path text. They use `dirname "$0"/..`/`BASH_SOURCE`, and publish.sh REPO is already `thuhmadhatter42/BeatKey` (line 20); its Sofia targets are `~/dev/fourletterrecords/...` (lines 21, 22, 70, 71, 72), not beat_dl. So the move does not break build or publish.
+8. Installed `/Applications/Beat Key.app`: only compile-time debug paths (`app/.build/out/...`, `app/Sources/BeatKey/...`) in the binary; runtime reads no repo path. Nothing to fix there.
 9. Same volume (`/dev/disk3s1`, 17 GB free): `mv` is a rename, instant, no copy, 10 GB tree.
 
 ## B. Move order (MBP, then memory, then vault, then Sofia)
@@ -39,7 +39,7 @@ Each step: do, then run the verify line. Stop on any fail.
 
 ### Step 3. End the session in the folder, then mv on the MBP
 - Do: end the Claude session PID 13337 (cwd ~/dev/beat_dl). Save state first (PICKUP.md CURRENT STATE rewrite names the NEW path). Then `mv ~/dev/beat_dl ~/dev/beatkey`.
-- Verify: `ls -d ~/dev/beat_dl 2>&1` (No such file); `git -C ~/dev/beatkey status -sb` (## main...origin/main, clean); `git -C ~/dev/beatkey remote -v` shows Orion; `git -C ~/dev/beatkey worktree list` shows only `/Users/jshriver/dev/beatkey`.
+- Verify: `ls -d ~/dev/beat_dl 2>&1` (No such file); `git -C ~/dev/beatkey status -sb` (## main...origin/main, clean); `git -C ~/dev/beatkey remote -v` shows BeatKey; `git -C ~/dev/beatkey worktree list` shows only `/Users/jshriver/dev/beatkey`.
 
 ### Step 4. Rebuild caches that hold absolute paths (MBP, new location)
 - Do: `/usr/bin/trash ~/dev/beatkey/app/.build` (SwiftPM `workspace-state.json` + PCH/module cache hold `/Users/jshriver/dev/beat_dl/...`; a moved `.build` can fail with "module cache path differs"). Rebuilds on the next `swift build`/`app/build.sh` (re-fetches Sparkle artifact: network). `core/build.noindex` (if it came with a merge) likewise. `__pycache__` is harmless.
@@ -86,9 +86,9 @@ Each step: do, then run the verify line. Stop on any fail.
 
 | # | file:line | current | new |
 |---|---|---|---|
-| 1 | app/Tests/OrionTests/ListenLogTests.swift:212 | `URL(fileURLWithPath: "/Users/jshriver/dev/beat_dl/bin/python/bin/python3")]` | same with `/dev/beatkey/` (better: `NSHomeDirectory()+"/dev/beatkey/bin/python/bin/python3"`) |
-| 2 | app/Tests/OrionTests/ListenLogTests.swift:267 | same | same |
-| 3 | app/Tests/OrionTests/LiveTests.swift:392 | same (in worktree aadaf: line 397) | same |
+| 1 | app/Tests/BeatKeyTests/ListenLogTests.swift:212 | `URL(fileURLWithPath: "/Users/jshriver/dev/beat_dl/bin/python/bin/python3")]` | same with `/dev/beatkey/` (better: `NSHomeDirectory()+"/dev/beatkey/bin/python/bin/python3"`) |
+| 2 | app/Tests/BeatKeyTests/ListenLogTests.swift:267 | same | same |
+| 3 | app/Tests/BeatKeyTests/LiveTests.swift:392 | same (in worktree aadaf: line 397) | same |
 | 4 | tests/test_bpm_extras.py:311 | `Path("/Users/jshriver/dev/beat_dl/bin/ffmpeg")` | `Path("/Users/jshriver/dev/beatkey/bin/ffmpeg")` |
 | 5 | tools/verify-labels/server.py:23 | `DATA = "/Users/jshriver/dev/beat_dl/docs/research/pt-ground-truth"` | `os.path.join(os.path.dirname(HERE.rstrip("/")), "docs/research/pt-ground-truth")` i.e. derive from HERE (`HERE/../..`); or literal `/dev/beatkey/` |
 | 6 | tools/train-tempocnn/leakage_check.py:66 | `default="/Users/jshriver/dev/beat_dl"` | `default=HERE.parents[1]` (HERE already defined; `common.ROOT` is the same) or literal `/dev/beatkey` |
@@ -98,7 +98,7 @@ Each step: do, then run the verify line. Stop on any fail.
 | 10 | deps.sh:104 | `echo "❌ beat_dl needs macOS $MIN_MACOS or newer; ..."` | `beatkey needs macOS ...` (cosmetic; tests may grep this text, grep tests/ first) |
 | 11 | tools/build-old-mac/essentia.sh:30,177,180,181 and ffmpeg-arm64.sh:5,9 | `beat_dl-oldbuild`, `beat_dl-ffbuild`, "beat_dl legacy build" | NOT paths to the folder (tmp dirs / package metadata). Leave, or rename the cache dir names; not needed for the move |
 | 12 | tools/pt-harvest/{bpmctx.py:2,14, harvest.py:74, hlib.py:212,228}, tools/train-tempocnn/{common.py:17, key_eval.py:2} | the word "beat_dl" in comments/strings; `hlib._BEATDL` regex | name only, not the path. Leave |
-| 13 | app/build.sh, tools/publish.sh, run.sh, run.command | NO old path (relative `dirname`); publish.sh:20 REPO already Orion | none |
+| 13 | app/build.sh, tools/publish.sh, run.sh, run.command | NO old path (relative `dirname`); publish.sh:20 REPO already BeatKey | none |
 
 Live docs in the repo (owner THIS; sed-able, `s#~/dev/beat_dl#~/dev/beatkey#g`):
 - PICKUP.md:14 ("local folder move ~/dev/beat_dl -> ~/dev/beatkey LAST"), :15 and :24 (`! bash ~/dev/beat_dl/tools/publish.sh`, the J-run publish command: MUST become `~/dev/beatkey/tools/publish.sh` or J runs a dead path), :18. Older blocks :41 :48 :117 :149 :156 :192 :203 :227 :252 :277 are history; either leave or sed (they say "J runs `! bash ~/dev/beat_dl/tools/publish.sh`"; a stale copy-paste there is a trap, so sed them too and keep one note "(was beat_dl until 2026-11-19)").
@@ -130,7 +130,7 @@ Inside the folder being renamed (THIS):
 - 10-dev/beat_dl/HANDOFF-disk-space-2026-11-18.md:2,13 (`~/dev/beat_dl is 11 GB`): history, leave or sed.
 Outside it (owners):
 - 10-dev/index.md:21 `- `beat_dl/` — code `~/dev/beat_dl`` -> `- `beatkey/` — code `~/dev/beatkey``, and check that index sorts/lists no second `beatkey` line (the retired one). Owner: 10-dev folder (vault 10-dev/CLAUDE.md). THIS may do it as it is the pointer to this folder; if policy says no edits outside, hand off.
-- 10-dev/house-kit-recon-2026-11-18.md:29 `~/dev/beat_dl/docs/BOARD-TALK.md` -> beatkey. Owner: house-kit. Also `~/dev/house-kit/CLAUDE.md:7` (read-only-sources list `~/dev/beat_dl`) and `~/dev/house-kit/{sample/Sources/HouseSample/Accent.swift:7, modules/accent/swift/Accent.swift:7}` comments `beat_dl/app/Sources/Orion/Faceplate/Accent.swift`. House-kit owner (HANDOFF: "repoint 4 mentions to beatkey").
+- 10-dev/house-kit-recon-2026-11-18.md:29 `~/dev/beat_dl/docs/BOARD-TALK.md` -> beatkey. Owner: house-kit. Also `~/dev/house-kit/CLAUDE.md:7` (read-only-sources list `~/dev/beat_dl`) and `~/dev/house-kit/{sample/Sources/HouseSample/Accent.swift:7, modules/accent/swift/Accent.swift:7}` comments `beat_dl/app/Sources/BeatKey/Faceplate/Accent.swift`. House-kit owner (HANDOFF: "repoint 4 mentions to beatkey").
 - 10-dev/artemis/HOUSE-KIT-RETROFIT.md:13 mentions `~/dev/beat_dl`-era text? (match was the word beat_dl in a line about board-talk): Artemis owner, comment only.
 - 10-dev/fourletterrecords/PICKUP.md:13 contains a LIVE launch command `cd ~/goat-arc/obsidian-vault/goat-mind/10-dev/beat_dl && claude "..."` (breaks after Step 7) and `~/dev/beat_dl/handoff/...` replies at :40,:49,:54,:63; admin-jshriver-com-log.md:3; handoff/FROM-BEAT_DL-2026-11-18-admin-beatkey-gaps.md:14; handoff/FROM-FLR-2026-11-17-reply-to-beat_dl.md. Owner: fourletterrecords (handoff). Old handoff reply paths `~/dev/beat_dl/handoff/FROM-FLR-*.md` must now be `~/dev/beatkey/handoff/`.
 - 06-ai/claude-code/PICKUP.md:25,30 (handoff paths `~/dev/beat_dl/handoff/TO-RIG-...`, `FROM-RIG-...`): rig owner; history, tell rig. 06-ai/claude-code/digs/macbook-disk-2026-10-17.md:27: history.
@@ -156,7 +156,7 @@ Outside it (owners):
 - FLR files that name the repo or old folder (owner fourletterrecords, HANDOFF; none breaks at runtime, they are comments or links):
   - `~/dev/fourletterrecords/flr-store.py:665` docstring "The beat_dl session ..." (text; the rename note in PICKUP said "FLR flr-store.py mention").
   - `~/dev/fourletterrecords/next/build.py:522` `Sources: ~/dev/beat_dl/handoff/TO-FLR-SITE-2026-11-09-...md` and `:523` `beat_dl README ... Shots: beat_dl handoff/flr-assets/` (comments) -> `~/dev/beatkey/...`.
-  - `~/dev/fourletterrecords/next/build.py:654`, `next/beat-key.html:143`, and LIVE top-level `beat-key.html:143`: `<a href="https://github.com/thuhmadhatter42/beat_dl">Source code and licences</a>` -> `https://github.com/thuhmadhatter42/Orion` (works today via GitHub redirect; fix in build.py first, then regenerate html, as the page is generated).
+  - `~/dev/fourletterrecords/next/build.py:654`, `next/beat-key.html:143`, and LIVE top-level `beat-key.html:143`: `<a href="https://github.com/thuhmadhatter42/beat_dl">Source code and licences</a>` -> `https://github.com/thuhmadhatter42/BeatKey` (works today via GitHub redirect; fix in build.py first, then regenerate html, as the page is generated).
 - publish.sh's ssh targets: `tools/publish.sh:21,22,70,71,72` use `~/dev/fourletterrecords/...`, NOT beat_dl: no change.
 - Also Sofia `~/.claude/PROJECTS.md` (same as C.3, arrives via sync), `~/.claude/skills/project-tracker/SKILL.md:49` (same).
 - Sofia launchd `com.jshriver.beats-server` / `beats-tunnel` plists: no beat_dl or ~/dev/beatkey path inside (grepped); unaffected.
@@ -177,4 +177,4 @@ Outside it (owners):
 - PICKUP.md J-run publish commands (lines 15, 24) are copy-paste traps if left on the old path.
 - `~/.claude.json` trust key: without Step 6a, first launch in the new folder shows the trust prompt (harmless), allowedTools reset.
 - `app/.build` stale absolute paths: trash it, rebuild online.
-- Installed apps on Studio D/E (not touched) keep updating via Sparkle and GitHub's Orion redirect.
+- Installed apps on Studio D/E (not touched) keep updating via Sparkle and GitHub's BeatKey redirect.

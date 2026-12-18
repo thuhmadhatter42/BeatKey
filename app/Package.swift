@@ -7,7 +7,7 @@ import PackageDescription
 let coreLibDir = Context.packageDirectory + "/../core/build.noindex"
 
 let package = Package(
-    name: "Orion",
+    name: "BeatKey",
     platforms: [.macOS(.v12)],
     dependencies: [
         // App updates (Beat Key › Check for Updates…, Run Doctor). Pinned: build.sh embeds and
@@ -21,9 +21,9 @@ let package = Package(
         // same files into each plug-in format under that format's own module name.
         .target(name: "BeatKeyShared", path: "Sources/BeatKeyShared"),
         .systemLibrary(name: "CBeatKey", path: "Sources/CBeatKey"),
-        .executableTarget(name: "Orion",
+        .executableTarget(name: "BeatKey",
                           dependencies: ["BeatKeyShared", "CBeatKey", .product(name: "Sparkle", package: "Sparkle")],
-                          path: "Sources/Orion",
+                          path: "Sources/BeatKey",
                           resources: [.process("Resources")],
                           // build.sh puts Sparkle.framework in Contents/Frameworks.
                           // ScreenCaptureKit (system audio, macOS 13+) is weak: macOS 12.0-12.2 has none.
@@ -32,6 +32,6 @@ let package = Package(
                                                          "-Xlinker", "@executable_path/../Frameworks",
                                                          "-Xlinker", "-weak_framework",
                                                          "-Xlinker", "ScreenCaptureKit"])]),
-        .testTarget(name: "OrionTests", dependencies: ["Orion", "BeatKeyShared", "CBeatKey"], path: "Tests/OrionTests"),
+        .testTarget(name: "BeatKeyTests", dependencies: ["BeatKey", "BeatKeyShared", "CBeatKey"], path: "Tests/BeatKeyTests"),
     ]
 )
