@@ -39,7 +39,7 @@ enum PermissionKind: String, CaseIterable {
         case .audioCapture, .screen: return ["Listen to anything playing"]
         case .microphone: return ["Listen to an input / interface"]
         case .accessibility: return ["Paste chords into your DAW", "Send BPM + key to the DAW"]
-        case .songNames: return ["Shows the song name from Spotify / browser tabs", "Optional"]
+        case .songNames: return ["Shows the song name from Spotify / browser tabs"]
         }
     }
 

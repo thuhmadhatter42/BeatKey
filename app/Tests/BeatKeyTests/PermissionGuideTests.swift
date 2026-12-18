@@ -140,7 +140,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(PermissionKind.screen.bullets, ["Listen to anything playing"])
         XCTAssertEqual(PermissionKind.microphone.bullets, ["Listen to an input / interface"])
         XCTAssertEqual(PermissionKind.accessibility.bullets, ["Paste chords into your DAW", "Send BPM + key to the DAW"])
-        XCTAssertEqual(PermissionKind.songNames.bullets, ["Shows the song name from Spotify / browser tabs", "Optional"])
+        XCTAssertEqual(PermissionKind.songNames.bullets, ["Shows the song name from Spotify / browser tabs"])
     }
 
     func testSongNamesStaysOffUnlessAllowed() {
