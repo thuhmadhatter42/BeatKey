@@ -5,9 +5,12 @@
  * waits out a call that is reading the instance, and every later call sees "closed".
  * Never the audio thread: nothing here is called from bkp_process.
  */
+#include <dispatch/dispatch.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "bkp_view.h"
 
@@ -15,9 +18,42 @@
 #error "BKP_VERSION is not defined: build the plug-in with plugin/build.sh (it reads the repo's VERSION)"
 #endif
 
-/* The face's beatkey.log writer is bkp.h's failure hook from the moment this binary loads (before any
- * instance exists): stores a function pointer, calls nothing. */
-__attribute__((constructor)) static void install_failure_hook(void) { bkp_set_failure_hook(bkp_face_failure); }
+#define BKP_FACE_LATE_MS 500.0
+
+static atomic_int g_face_queued;
+
+static void face_late(double ms) {
+    static struct timespec last;
+    static unsigned held;
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    if (last.tv_sec && now.tv_sec - last.tv_sec < 60) {
+        held++;
+        return;
+    }
+    bk_log("plugin", "ERROR face: a change reached the face %.0f ms after it happened (the host's main thread was held up)%s", ms,
+           held ? "; more late ones in the last minute" : "");
+    last = now;
+    held = 0;
+}
+
+static void face_deliver(void *ctx) {
+    (void)ctx;
+    atomic_store(&g_face_queued, 0);
+    const double ms = bkp_changes_taken();
+    if (ms >= BKP_FACE_LATE_MS) face_late(ms);
+    bkp_face_changed();
+}
+
+static void face_wake(void) {
+    if (atomic_exchange(&g_face_queued, 1)) return;
+    dispatch_async_f(dispatch_get_main_queue(), NULL, face_deliver);
+}
+
+__attribute__((constructor)) static void install_hooks(void) {
+    bkp_set_failure_hook(bkp_face_failure);
+    bkp_set_change_hook(face_wake);
+}
 
 #define BKP_VIEW_SLOTS 256
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
@@ -42,10 +78,12 @@ uint64_t bkp_view_register(bkp_instance *p) {
 
 void bkp_view_unregister(uint64_t token) {
     if (!token) return;
-    pthread_mutex_lock(&g_mu);   /* waits out a call reading the instance */
+    bkp_instance *p = NULL;
+    pthread_mutex_lock(&g_mu);
     for (int i = 0; i < BKP_VIEW_SLOTS; i++)
-        if (g_slots[i].token == token) g_slots[i].token = 0, g_slots[i].p = NULL;
+        if (g_slots[i].token == token) p = g_slots[i].p, g_slots[i].token = 0, g_slots[i].p = NULL;
     pthread_mutex_unlock(&g_mu);
+    bkp_changed(p);
 }
 
 /* The instance for `token`, with the lock HELD (the caller unlocks), or NULL with the lock released. */
@@ -79,7 +117,24 @@ int bkp_view_read(uint64_t token, bkp_view_state *out) {
     out->midi = bkp_midi(p);
     out->midi_route = bkp_midi_route(p);
     out->midi_sounding = bkp_midi_sounding(p);
-    if (out->midi) bkp_midi_log_route(p);   /* one line per route change, while the face is open */
+    if (out->midi) bkp_midi_log_route(p);
+    pthread_mutex_unlock(&g_mu);
+    return 0;
+}
+
+int bkp_view_watch(uint64_t token, int on) {
+    bkp_instance *p = lock_token(token);
+    if (!p) return -1;
+    const int r = bkp_watch(p, on);
+    pthread_mutex_unlock(&g_mu);
+    return r;
+}
+
+int bkp_view_changes(uint64_t token, uint64_t *count) {
+    if (count) *count = 0;
+    bkp_instance *p = lock_token(token);
+    if (!p) return -1;
+    if (count) *count = bkp_changes(p);
     pthread_mutex_unlock(&g_mu);
     return 0;
 }

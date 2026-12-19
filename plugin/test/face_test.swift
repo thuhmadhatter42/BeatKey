@@ -33,6 +33,20 @@ func spin(_ secs: Double, until: () -> Bool = { false }) {
     while Date() < end && !until() { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
 }
 
+func settle(_ cond: () -> Bool) -> Bool {
+    spin(3, until: cond)
+    return cond()
+}
+
+func mainWakes(during secs: Double) -> Int {
+    var wakes = 0
+    let o = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0) { _, _ in wakes += 1 }
+    CFRunLoopAddObserver(CFRunLoopGetMain(), o, .commonModes)
+    RunLoop.main.run(until: Date().addingTimeInterval(secs))
+    CFRunLoopRemoveObserver(CFRunLoopGetMain(), o, .commonModes)
+    return wakes
+}
+
 @MainActor func render(_ view: NSView, _ path: String) {
     view.layoutSubtreeIfNeeded()
     // the face draws layer effects (rings, shadows, glows) that cacheDisplay leaves white: SwiftUI's own
@@ -116,10 +130,16 @@ struct FaceTest {
         // empty face first
         let emptyView = FaceHostView(token: token)
         let w1 = offscreen(emptyView)
+        check(!emptyView.onScreen && !emptyView.model.following, "a face in a window that is not on screen does not follow the instance")
         emptyView.model.refresh()
         spin(0.3)
         check(emptyView.model.state.alive && emptyView.model.state.key == nil, "empty face: alive, no key")
         render(emptyView, shots + "/face-empty.png")
+
+        let face = FaceHostView(token: token)
+        let w2 = offscreen(face)
+        face.model.start()
+        check(face.model.following && logText(logDir).contains("face: following the instance"), "a started face follows the instance")
 
         // 16 s of C major (C E G) with a click at 120 BPM, fed ~10x real time
         let rate = 44100.0
@@ -132,25 +152,27 @@ struct FaceTest {
             v += 0.5 * exp(-since * 60) * sin(2 * .pi * 1800 * since)
             x[i] = Float(v)
         }
-        var at = 0
-        while at < x.count {
-            let n = min(512, x.count - at)
-            x.withUnsafeMutableBufferPointer { buf in
-                let base = UnsafeMutableRawPointer(buf.baseAddress! + at)
-                var ins: [UnsafeRawPointer?] = [UnsafeRawPointer(base), UnsafeRawPointer(base)]
-                var outs: [UnsafeMutableRawPointer?] = [base, base]
-                ins.withUnsafeMutableBufferPointer { i in outs.withUnsafeMutableBufferPointer { o in
-                    bkp_process(p, i.baseAddress, 2, o.baseAddress, 2, UInt32(n), 0)
-                } }
+        var fed = false
+        Thread.detachNewThread {
+            var at = 0
+            while at < x.count {
+                let n = min(512, x.count - at)
+                x.withUnsafeMutableBufferPointer { buf in
+                    let base = UnsafeMutableRawPointer(buf.baseAddress! + at)
+                    var ins: [UnsafeRawPointer?] = [UnsafeRawPointer(base), UnsafeRawPointer(base)]
+                    var outs: [UnsafeMutableRawPointer?] = [base, base]
+                    ins.withUnsafeMutableBufferPointer { i in outs.withUnsafeMutableBufferPointer { o in
+                        bkp_process(p, i.baseAddress, 2, o.baseAddress, 2, UInt32(n), 0)
+                    } }
+                }
+                at += n
+                if at % 22050 < 512 { usleep(40_000) }
             }
-            at += n
-            if at % 22050 < 512 { usleep(40_000) }
+            bkp_set_host_tempo(p, 120)
+            DispatchQueue.main.async { fed = true }
         }
-        bkp_set_host_tempo(p, 120)
-        spin(30) { FaceState.read(token).bpm != nil }
-        let face = FaceHostView(token: token)
-        let w2 = offscreen(face)
-        face.model.start()
+        spin(60) { fed && face.model.state.bpm != nil && face.model.state.hostTempo == 120 }
+        check(face.model.state.bpm != nil, "the reading reached the following face while the audio thread played")
         spin(0.5)
         let s = face.model.state
         check(s.key == "C", "key read through the token: \(s.key ?? "nil")")
@@ -159,12 +181,13 @@ struct FaceTest {
         check(!s.top.isEmpty, "top keys present")
         render(face, shots + "/face-reading.png")
 
-        // ×2 and pin, through the token
         face.model.setFactor(.double)
+        check(settle { face.model.state.factor == .double }, "×2 reached the face")
         check(face.model.state.factor == .double && face.model.state.bpm.map { abs($0 - 2 * (s.bpm ?? 0)) < 0.01 } ?? false, "×2 applied")
         // the LCD shows the instance's BPM in use once: the factor is not applied twice (review F12)
         for f in [TempoFactor.double, .half, .one] {
             face.model.setFactor(f)
+            check(settle { face.model.state.factor == f }, "\(f) reached the face")
             let st = face.model.state
             let shown = PluginFace.result(st).flatMap { Tempo.text($0, factor: st.factor) }.flatMap(Double.init)
             check(shown != nil && st.bpm != nil && abs(shown! - st.bpm!) < 0.051,
@@ -172,20 +195,20 @@ struct FaceTest {
         }
         face.model.setFactor(.double)
         face.model.togglePin("Am")
+        check(settle { face.model.state.pin == "Am" && face.model.state.factor == .double }, "pin Am reached the face")
         check(face.model.state.pin == "Am" && face.model.state.key == "Am", "pin Am")
         spin(0.3)
         render(face, shots + "/face-pinned-x2.png")
         face.model.togglePin("Am")
         face.model.setFactor(.one)
-        check(face.model.state.pin == nil, "unpin")
+        check(settle { face.model.state.pin == nil && face.model.state.factor == .one }, "unpin")
 
         do {
             let before = face.model.state
             check(before.ranking != nil, "the reading carries the core's ranking of all 24 keys")
             if let top = before.top.first?.name {
                 face.model.ruleOut(top)
-                spin(5) { FaceState.read(token).ruledOut != 0 }
-                face.model.refresh()
+                check(settle { face.model.state.ruledOut != 0 }, "ruling \(top) out woke the face with no refresh")
                 let st = face.model.state
                 let shown = PluginFace.result(st)
                 check(st.ruledOut == KeyRanking.bit(KeyRanking.index(of: top) ?? -1), "the ruling reaches the face: \(st.ruledOut)")
@@ -193,8 +216,7 @@ struct FaceTest {
                 check(shown?.keys.count == 3 && shown?.keys.contains { $0.0 == top } == false, "the face's three choices still hold \(top)")
                 check(shown?.keyInUse?.name == st.key, "the face and the sends name different keys: \(shown?.keyInUse?.name ?? "nil") vs \(st.key ?? "nil")")
                 face.model.clearRuledOut()
-                spin(5) { FaceState.read(token).ruledOut == 0 }
-                face.model.refresh()
+                check(settle { face.model.state.ruledOut == 0 }, "bringing the keys back woke the face with no refresh")
                 check(face.model.state.key == top, "the keys came back: \(face.model.state.key ?? "nil")")
             }
         }
@@ -506,7 +528,7 @@ struct FaceTest {
         check(im.downloadsSeen.isEmpty && !face.model.reading, "IMPORT AUDIO cancelled: nothing sent")
         importAudio(im, audio)
         check(im.downloadsSeen.first?.kind == .importAudio && im.downloadsSeen.first?.path == audio.path, "the file went to the app: \(im.downloadsSeen)")
-        face.model.refresh()
+        check(settle { face.model.state.file == "beat.wav" }, "the imported reading reached the face without a refresh")
         check(face.model.state.key == "D#m" || face.model.state.key == "Ebm", "IMPORT AUDIO: key \(face.model.state.key ?? "nil")")
         check(face.model.state.bpm.map { abs($0 - 93.02) < 0.001 } ?? false, "IMPORT AUDIO: BPM \(face.model.state.bpm.map { "\($0)" } ?? "nil")")
         check(face.model.state.file == "beat.wav" && face.model.line?.kind == .ok, "IMPORT AUDIO: from \(face.model.state.file ?? "nil"), line \(face.model.line?.text ?? "nil")")
@@ -519,14 +541,14 @@ struct FaceTest {
         check(PluginFace.state(face.model, settings: settings).canAnalyzeSelection, "Pro Tools: the ANALYZE SELECTION button shows")
         check(FaceSurface.plugin.showsImportAudio && !FaceSurface.app.showsImportAudio, "IMPORT AUDIO shows in a plug-in only")
         face.model.newSong()
-        check(face.model.state.file == nil && face.model.state.key != "Ebm", "NEW SONG goes back to listening")
+        check(settle { face.model.state.file == nil } && face.model.state.key != "Ebm", "NEW SONG goes back to listening")
 
         let sel = FakeApp(); sel.hostName = "Pro Tools"; sel.hostID = "com.avid.ProTools"
         sel.downloadAnswer = { reply($0, reading: given) }
         face.model.appEnv = sel.env
         PluginFace.actions(face.model, settings: settings).analyzeSelection()
         spin(4) { !face.model.reading }
-        face.model.refresh()
+        check(settle { face.model.state.file == "beat.wav" }, "the selection's reading reached the face")
         check(sel.downloadsSeen.first?.kind == .analyzeSelection && face.model.state.file == "beat.wav", "ANALYZE SELECTION: \(sel.downloadsSeen)")
         sel.downloadAnswer = { reply($0, ok: false, message: "Select a clip in the Pro Tools Edit window first.") }
         face.model.analyzeSelection()
@@ -577,7 +599,7 @@ struct FaceTest {
                 face.model.pickAudio = { $0(URL(fileURLWithPath: parts[0])) }
                 face.model.importAudio()
                 spin(90) { !face.model.reading }
-                face.model.refresh()
+                spin(1) { face.model.state.file == URL(fileURLWithPath: parts[0]).lastPathComponent }
                 let got = face.model.state
                 print("IMPORT PROOF \(got.file ?? "nil"): key \(got.key ?? "nil"), BPM \(got.bpmText ?? "nil"), line \(face.model.line?.text ?? "nil")")
                 let bpm = Double(parts[1].split(separator: ",")[0]) ?? -1, key = String(parts[1].split(separator: ",")[1])
@@ -623,19 +645,20 @@ struct FaceTest {
         }
         let mface = FaceHostView(token: mtoken)
         let w4 = offscreen(mface)
-        mface.model.refresh()
+        mface.model.start()
         check(mface.model.state.midi && mface.model.state.midiRoute == 0 && MidiOut.line(mface.model.state) == nil, "MIDI face before audio")
         check(MidiOut.write(token: mtoken, state: mface.model.state, in: tmp) == nil && logText(logDir).contains("MIDI DRAG REFUSED: no key or BPM yet"),
               "drag refused with nothing to write")
         _ = midiBlock(0)
-        mface.model.refresh()
+        check(settle { mface.model.state.midiRoute == 2 }, "the route from the audio thread reached the face")
         check(mface.model.state.midiRoute == 2 && MidiOut.line(mface.model.state)?.text == "No MIDI out in this host. Drag .MID.", "no-MIDI host line")
         check(logText(logDir).contains("MIDI out: the host gives Beat Key no MIDI output"), "no-MIDI route logged")
         mface.model.togglePin("Am")
+        check(settle { mface.model.state.pin == "Am" }, "the MIDI face's pin")
         let on = midiBlock(1)
         check(on.count == 3 && on.map { Int($0.note) } == KeyNotes.triad("Am") && on.allSatisfy { $0.status == 0x90 && $0.velocity == 96 },
               "Am chord on: \(on.map { $0.note })")
-        mface.model.refresh()
+        check(settle { mface.model.state.midiSounding == "Am" }, "the chord from the audio thread reached the face")
         check(mface.model.state.midiSounding == "Am" && MidiOut.line(mface.model.state)?.text == "MIDI out: Am chord", "MIDI line: \(MidiOut.line(mface.model.state)?.text ?? "nil")")
         check(MidiOut.noteNames("Am") == "A C E" && MidiOut.noteNames("Ebm") == "E♭ G♭ B♭", "note names")
         bkp_set_host_tempo(pm, 120)
@@ -692,9 +715,49 @@ struct FaceTest {
         check(fl.count == 1 && fl[0].contains("] midi-drag: MIDI drag failed"), "MIDI drag failure: one beatkey.log line \(fl)")
         try? FileManager.default.removeItem(at: blocker)
 
+        var quietBefore = false, wentQuiet = false
+        for _ in 0..<20 {
+            let before = bkp_changes(p), woken = face.model.woken, shown = face.model.shown
+            let w = mainWakes(during: 1.0)
+            let quiet = bkp_changes(p) == before
+            if quiet && quietBefore {
+                wentQuiet = true
+                print("idle face, nothing changing for 1 s: face woken \(face.model.woken - woken) times, \(w) main-thread wakes in all (AppKit's own included)")
+                check(face.model.woken == woken && face.model.shown == shown,
+                      "an idle face was woken \(face.model.woken - woken) times and showed \(face.model.shown - shown) changes in 1 s")
+                break
+            }
+            quietBefore = quiet
+        }
+        check(wentQuiet, "the instance never went quiet for 2 s")
+        bkp_set_bypass(p, 1)
+        check(settle { face.model.state.bypass }, "bypass reached the face without a refresh")
+        bkp_set_bypass(p, 0)
+        check(settle { !face.model.state.bypass }, "bypass off reached the face")
+        bkp_set_host_tempo(p, 133)
+        check(settle { face.model.state.hostTempo == 133 }, "the host tempo reached the face")
+        bkp_set_host_tempo(p, 120)
+        check(settle { face.model.state.hostTempo == 120 }, "the host tempo back")
+        let lateMark = logText(logDir).count
+        bkp_set_bypass(p, 1)
+        usleep(700_000)
+        spin(0.3)
+        check(face.model.state.bypass && String(logText(logDir).dropFirst(lateMark)).contains("ERROR face: a change reached the face"),
+              "a change held up on the main thread is logged as late")
+        bkp_set_bypass(p, 0)
+        check(settle { !face.model.state.bypass }, "bypass off after the late one")
+        do {
+            let gone = FaceHostView(token: token)
+            let wg = offscreen(gone)
+            gone.model.start()
+            check(gone.model.following, "a second face follows too")
+            wg.contentView = nil
+            check(!gone.model.following && logText(logDir).contains("face: stopped following the instance"), "a face taken out of its window stops following")
+        }
+
         // ---- closed instance: the face says so and never touches it
         bkp_view_unregister(token)
-        face.model.refresh()
+        check(settle { !face.model.state.alive }, "closing the instance reached the face")
         check(!face.model.state.alive && face.model.statusText.0 == "This instance is closed.", "closed after unregister")
         face.model.stop()
         bkp_destroy(p)
