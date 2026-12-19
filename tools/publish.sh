@@ -90,3 +90,20 @@ ECODE=$(curl -sIL -o /dev/null -w '%{http_code}' "$ENCL") || fail "could not rea
 [ "$ECODE" = 200 ] || fail "$ENCL answered $ECODE, expected 200"
 ok "Sparkle feed names $V and its pkg answers 200"
 echo "PUBLISHED $V"
+
+ARCHIVE=${BEATKEY_ARCHIVE:-"/Volumes/MBP 2026/archive/beatkey-old-builds-2026-12-17"}
+archive_old() {
+  local f dest
+  for f in app/build/Beat-Key-*.pkg; do
+    [ -e "$f" ] || continue
+    [ "$f" = "$P" ] && continue
+    dest="$ARCHIVE/$(basename "$f")"
+    if ditto "$f" "$dest" && cmp -s "$f" "$dest" && /usr/bin/trash "$f"; then
+      echo "archive: moved $(basename "$f") to $ARCHIVE"
+    else
+      echo "ERROR archive: could not move $(basename "$f") to $ARCHIVE; it stays in app/build"
+    fi
+  done
+}
+if [ -d "$ARCHIVE" ]; then archive_old
+else echo "archive: $ARCHIVE not mounted; older installers stay in app/build until the next publish with it mounted"; fi
