@@ -2,19 +2,10 @@ import AppKit
 import Combine
 import SwiftUI
 
-// The app's side of the shared face (app/Sources/BeatKey/Face/): what the face's plain values and
-// closures are wired to here: the one Manual Key Selection state (SpellingSettings), the reading
-// on show (engine + Listen), Advanced mode's saved choices (DisplaySettings), COLOR and REPORT.
 
-/// Manual Key Selection's one state (ManualKeySelection.swift sets and clears it). Key names
-/// themselves have one rule and no setting: Auto-Tune's Key menu (KeyChoice.keyName; J's
-/// rock-solid rule, 2026-11-09 16:15: "We go off of what Auto-Tune shows. That's it.").
 final class SpellingSettings: ObservableObject {
     static let shared = SpellingSettings()
 
-    /// Manual Key Selection: the key the user forced for the reading on show (a key wheel click,
-    /// a top-3 click, the MANUAL menu, play-to-find on the keyboard). The one state every path
-    /// sets and clears (ManualKeySelection.swift); nil = Beat Key's own detection.
     @Published var manualKey: KeyChoice?
 
     @Published var ruling: KeyRuling?
@@ -25,9 +16,6 @@ final class SpellingSettings: ObservableObject {
 }
 
 extension SpellingSettings {
-    /// Manual Key Selection: `key` (any spelling) becomes THE key of `result`. The one override
-    /// path. A key name that does not resolve leaves the state as it was and is logged as an
-    /// error (no alert: the click simply does nothing). False = not set.
     @discardableResult
     func setManualKey(_ key: String, of result: Result, from source: ManualKeySource) -> Bool {
         guard let k = KeyNames.parse(key) else {
@@ -35,9 +23,6 @@ extension SpellingSettings {
             return false
         }
         let was = manualKey.flatMap { $0.matches(result) ? KeyChoice.keyName($0.pitchClass, minor: $0.minor) : nil }
-        // The slot it keeps: the same key re-picked from another path keeps its slot; otherwise
-        // where the detector lists it right now (nil = not in the top 3: no slot, dial and wheel
-        // show it).
         let slot: Int?
         if let m = manualKey, m.matches(result), m.pitchClass == k.pitchClass, m.minor == k.minor {
             slot = m.slot
@@ -52,9 +37,6 @@ extension SpellingSettings {
         return true
     }
 
-    /// Clears Manual Key Selection: detection takes over again. `result` = the reading on show; a
-    /// selection that belongs to another reading is still cleared, but logged as an error (the view
-    /// and the state disagreed). False = there was nothing to clear (logged as an error).
     @discardableResult
     func clearManualKey(of result: Result?, from source: ManualKeySource) -> Bool {
         guard let m = manualKey else {
@@ -72,7 +54,6 @@ extension SpellingSettings {
 }
 
 extension Result {
-    /// The reading as shown, with the app's Manual Key Selection (SpellingSettings.shared) attached.
     func respelled() -> Result { respelled(choice: SpellingSettings.shared.manualKey, ruling: SpellingSettings.shared.ruling) }
 }
 
@@ -86,7 +67,6 @@ extension PocketActions {
         return a
     }
 
-    /// COLOR and REPORT, the app's way: the colour wheel panel and the house kit's Report sheet.
     func appHouse() -> PocketActions {
         var a = self
         a.color = { AccentPanel.shared.toggle() }
@@ -108,7 +88,6 @@ extension HarmonyPanel {
 }
 
 extension Dial {
-    /// The dial's reset against `settings` (tests; the face's own click goes through its actions).
     func resetManual(_ settings: SpellingSettings) {
         var d = self
         d.actions = actions.pinning(settings)
@@ -121,7 +100,6 @@ extension HarmonyPrefs {
         self.init(quality: d.chordQuality, voicing: d.chordVoicing, bars: d.chordBars, matchKey: d.matchKey)
     }
 
-    /// Writes the choices back.
     func apply(to d: DisplaySettings) {
         if d.chordQuality != quality { d.chordQuality = quality }
         if d.chordVoicing != voicing { d.chordVoicing = voicing }
@@ -146,8 +124,6 @@ extension PocketState {
 }
 
 extension PocketActions {
-    /// The harmony pieces' actions (chords heard and dragged, chord choices, MATCH TO, MINI), the
-    /// same for the window's column and the pocket's. `surface` names the log lines.
     mutating func wireHarmony(surface: String, engine e: Engine, model m: FaceplateModel, live l: LiveController,
                               display d: DisplaySettings) {
         let shown = { PocketState.shown(e.state, live: l.state, page: m.pager) }
