@@ -96,6 +96,9 @@ component() {
   codesign --verify --deep --strict "$stage/root/$base" 2>/dev/null || refuse "the copy of $base no longer verifies (the seal broke while staging)"
   sed -e "s|@FORMAT@|$name|g" -e "s|@BUNDLE@|$base|g" -e "s|@DEST@|$dest|g" "$HERE/plugin-postinstall" > "$stage/scripts/postinstall"
   chmod 755 "$stage/scripts/postinstall"
+  [ -f "$HERE/plugin-peruser.sh" ] || refuse "no $HERE/plugin-peruser.sh for the postinstall to source"
+  cp "$HERE/plugin-peruser.sh" "$stage/scripts/plugin-peruser.sh" || refuse "could not stage plugin-peruser.sh"
+  chmod 644 "$stage/scripts/plugin-peruser.sh"
   # the analysis names the bundle; then it is made non-relocatable. Without that, Installer "upgrades" a copy it finds
   # elsewhere (a user-folder test install, a build folder) instead of laying ours down where the host looks.
   pkgbuild --analyze --root "$stage/root" "$stage/component.plist" >/dev/null || refuse "pkgbuild --analyze failed on $base"

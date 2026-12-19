@@ -123,7 +123,7 @@ final class PluginInstallTests: XCTestCase {
             let c = try choice("com.jshriver.beatkey.plugin.\(fmt)")
             // an update ticks only what is already installed (distribution.xml JS; app/pkg/test.sh evaluates it)
             let start = try XCTUnwrap(c.attribute(forName: "start_selected")?.stringValue, fmt)
-            XCTAssertTrue(start.hasPrefix("plugInStartsTicked('/Library/"), "\(fmt): \(start)")
+            XCTAssertTrue(start.hasPrefix("plugInStartsTicked('") && !start.hasPrefix("plugInStartsTicked('/"), "\(fmt): a path relative to /Library, looked up there and in the user's ~/Library: \(start)")
             XCTAssertNotNil(c.attribute(forName: "title")?.stringValue)
             let ref = try XCTUnwrap(c.elements(forName: "pkg-ref").first?.attribute(forName: "id")?.stringValue)
             XCTAssertEqual(ref, "com.jshriver.beatkey.plugin.\(fmt).pkg")

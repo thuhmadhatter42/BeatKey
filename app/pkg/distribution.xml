@@ -44,23 +44,41 @@ function beatKeyClosedCheck() {
   return false;
 }
 
-// Which plug-in choices start ticked: ONE installer for a download and for a Sparkle update (Sparkle runs
-// `installer -pkg <this> -target /` as root, nobody sees the Customize pane).
-//   Beat Key is not installed (a fresh install): every plug-in starts ticked.
-//   Beat Key IS installed (an update): a plug-in starts ticked only when its bundle is already on disk, so a
-//   Mac that declined a format never gets it forced on, and a Mac that has one gets it updated in the same run.
-// system.files.fileExistsAtPath(path) -> Boolean. Paths are the ones the plug-in packages install to (plugin-pkgs.sh).
+var SYSTEM_LIBRARY = '/Library/';
+var USERS = '/Users/';
+var LOGINWINDOW = '/Library/Preferences/com.apple.loginwindow.plist';
 function beatKeyAlreadyInstalled() {
   try {
     return !!(system.files.fileExistsAtPath('/Applications/Beat Key.app') || system.files.fileExistsAtPath('/Applications/BeatKey.app') || system.files.fileExistsAtPath('/Applications/' + 'Or' + 'ion.app'));
   } catch (e) { system.log('Beat Key check: fileExistsAtPath failed: ' + e); return false; }
 }
-function plugInStartsTicked(bundlePath) {
-  var ticked = true;
+function userHomes() {
+  var homes = [];
   try {
-    if (beatKeyAlreadyInstalled()) { ticked = !!system.files.fileExistsAtPath(bundlePath); }
+    var h = String(system.env.HOME || '').replace(/\/+$/, '');
+    if (h.indexOf('/') == 0 && h != '' && h != '/var/root' && h != '/private/var/root') { homes.push(h); }
+  } catch (e) { system.log('Beat Key check: HOME unreadable: ' + e); }
+  try {
+    var lw = system.files.plistAtPath(LOGINWINDOW);
+    var u = lw ? String(lw.lastUserName || '') : '';
+    if (u != '' && u != 'root' && u.indexOf('/') < 0 && homes.indexOf(USERS + u) < 0) { homes.push(USERS + u); }
+  } catch (e2) { system.log('Beat Key check: loginwindow plist unreadable: ' + e2); }
+  return homes;
+}
+function plugInFoundIn(relPath) {
+  var roots = [SYSTEM_LIBRARY], homes = userHomes();
+  for (var i = 0; i < homes.length; i++) { roots.push(homes[i] + '/Library/'); }
+  for (var j = 0; j < roots.length; j++) {
+    if (system.files.fileExistsAtPath(roots[j] + relPath)) { return roots[j] + relPath; }
+  }
+  return '';
+}
+function plugInStartsTicked(relPath) {
+  var ticked = true, found = '';
+  try {
+    if (beatKeyAlreadyInstalled()) { found = plugInFoundIn(relPath); ticked = found != ''; }
   } catch (e) { system.log('Beat Key check: plug-in state failed: ' + e); ticked = true; }
-  system.log('Beat Key check: ' + bundlePath + (ticked ? ' starts ticked' : ' starts unticked'));
+  system.log('Beat Key check: ' + relPath + (ticked ? ' starts ticked' : ' starts unticked') + (found != '' ? ' (found ' + found + ')' : ''));
   return ticked;
 }
 ]]></script>
@@ -89,25 +107,25 @@ function plugInStartsTicked(bundlePath) {
     <pkg-ref id="com.jshriver.beatkey.pkg"/>
   </choice>
   <choice id="com.jshriver.beatkey.plugins" title="Plug-ins" description="Beat Key on a track: key and BPM, with SEND BPM and SEND AUTO-TUNE. Beat Key MIDI also plays the key as MIDI notes. Pick the formats your DAWs use."/>
-  <choice id="com.jshriver.beatkey.plugin.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key.component')" title="Audio Unit" description="For Audio Unit hosts such as Logic Pro. Installs to /Library/Audio/Plug-Ins/Components.">
+  <choice id="com.jshriver.beatkey.plugin.au" start_selected="plugInStartsTicked('Audio/Plug-Ins/Components/Beat Key.component')" title="Audio Unit" description="For Audio Unit hosts such as Logic Pro. Installs to /Library/Audio/Plug-Ins/Components.">
     <pkg-ref id="com.jshriver.beatkey.plugin.au.pkg"/>
   </choice>
-  <choice id="com.jshriver.beatkey.plugin.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key.vst3')" title="VST3" description="For VST3 hosts. Installs to /Library/Audio/Plug-Ins/VST3.">
+  <choice id="com.jshriver.beatkey.plugin.vst3" start_selected="plugInStartsTicked('Audio/Plug-Ins/VST3/Beat Key.vst3')" title="VST3" description="For VST3 hosts. Installs to /Library/Audio/Plug-Ins/VST3.">
     <pkg-ref id="com.jshriver.beatkey.plugin.vst3.pkg"/>
   </choice>
   <!-- BEGIN AAX -->
-  <choice id="com.jshriver.beatkey.plugin.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin')" title="AAX" description="For Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
+  <choice id="com.jshriver.beatkey.plugin.aax" start_selected="plugInStartsTicked('Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin')" title="AAX" description="For Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
     <pkg-ref id="com.jshriver.beatkey.plugin.aax.pkg"/>
   </choice>
   <!-- END AAX -->
-  <choice id="com.jshriver.beatkey.plugin.midi.au" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/Components/Beat Key MIDI.component')" title="Audio Unit: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/Components.">
+  <choice id="com.jshriver.beatkey.plugin.midi.au" start_selected="plugInStartsTicked('Audio/Plug-Ins/Components/Beat Key MIDI.component')" title="Audio Unit: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/Components.">
     <pkg-ref id="com.jshriver.beatkey.plugin.midi.au.pkg"/>
   </choice>
-  <choice id="com.jshriver.beatkey.plugin.midi.vst3" start_selected="plugInStartsTicked('/Library/Audio/Plug-Ins/VST3/Beat Key MIDI.vst3')" title="VST3: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/VST3.">
+  <choice id="com.jshriver.beatkey.plugin.midi.vst3" start_selected="plugInStartsTicked('Audio/Plug-Ins/VST3/Beat Key MIDI.vst3')" title="VST3: Beat Key MIDI" description="Beat Key MIDI: the key in use as MIDI notes, plus a drag-out MIDI file. Installs to /Library/Audio/Plug-Ins/VST3.">
     <pkg-ref id="com.jshriver.beatkey.plugin.midi.vst3.pkg"/>
   </choice>
   <!-- BEGIN AAX -->
-  <choice id="com.jshriver.beatkey.plugin.midi.aax" start_selected="plugInStartsTicked('/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin')" title="AAX: Beat Key MIDI" description="Beat Key MIDI for Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
+  <choice id="com.jshriver.beatkey.plugin.midi.aax" start_selected="plugInStartsTicked('Application Support/Avid/Audio/Plug-Ins/Beat Key MIDI.aaxplugin')" title="AAX: Beat Key MIDI" description="Beat Key MIDI for Pro Tools. Installs to /Library/Application Support/Avid/Audio/Plug-Ins.">
     <pkg-ref id="com.jshriver.beatkey.plugin.midi.aax.pkg"/>
   </choice>
   <!-- END AAX -->

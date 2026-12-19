@@ -76,10 +76,8 @@ check "main installer Distribution lists the AAX choice" grep -q 'plugin.aax' "$
 check "main installer carries all seven components" test "$(ls -d "$W/main-x/"*.pkg | wc -l | tr -d ' ')" = 7
 
 echo "== which plug-ins start ticked (installer -showChoicesXML evaluates distribution.xml's JavaScript; installs nothing)"
-# The installer's JS looks at /Applications and /Library. The distribution is copied with those paths pointed at a
-# fixture tree, so each case is a Mac we make up: fresh (no app), an update with some plug-ins, an update with none.
-selected() {  # $1 = pkg, $2 = choice id suffix -> 1 or 0 as Installer's own engine evaluates it
-  installer -pkg "$1" -showChoicesXML -target / 2>/dev/null | python3 -I -c '
+selected() {
+  HOME="${3:-${1%.pkg}-home}" installer -pkg "$1" -showChoicesXML -target / 2>/dev/null | python3 -I -c '
 import plistlib, sys
 want = "com.jshriver.beatkey." + sys.argv[1]
 def find(items):
@@ -89,20 +87,33 @@ def find(items):
         if r is not None: return r
 print(find(plistlib.loads(sys.stdin.buffer.read())))' "$2"
 }
-mac() {  # $1 = name, $2 = app folder name or "none", then the plug-in paths that exist on that Mac
+mac() {
   local n="$1" a="$2" p; shift 2
-  mkdir -p "$W/mac-$n/apps" "$W/mac-$n/Library"
+  mkdir -p "$W/mac-$n/apps" "$W/mac-$n/Library" "$W/mac-$n-home"
   [ "$a" = none ] || mkdir -p "$W/mac-$n/apps/$a"
-  for p in "$@"; do mkdir -p "$W/mac-$n$p"; done
-  sed -e "s#/Applications/#$W/mac-$n/apps/#g" -e "s#'/Library/#'$W/mac-$n/Library/#g" "$W/dist.xml" > "$W/dist-$n.xml"
+  for p in "$@"; do
+    case "$p" in "~"*) mkdir -p "$W/mac-$n-home${p#\~}" ;; *) mkdir -p "$W/mac-$n$p" ;; esac
+  done
+  sed -e '/<installation-check script="beatKeyClosedCheck()"\/>/d' \
+      -e "s#/Applications/#$W/mac-$n/apps/#g" \
+      -e "s#^var SYSTEM_LIBRARY = '/Library/'#var SYSTEM_LIBRARY = '$W/mac-$n/Library/'#" \
+      -e "s#^var USERS = '/Users/'#var USERS = '$W/mac-$n/Users/'#" \
+      -e "s#^var LOGINWINDOW = '[^']*'#var LOGINWINDOW = '$W/mac-$n/loginwindow.plist'#" "$W/dist.xml" > "$W/dist-$n.xml"
+  ! grep -q '<installation-check' "$W/dist-$n.xml" || bad "mac $n: the running-Beat-Key check is out of the fixture (it fails whenever this Mac has Beat Key open)"
+  for v in SYSTEM_LIBRARY USERS LOGINWINDOW; do grep -q "^var $v = '$W/mac-$n/" "$W/dist-$n.xml" || bad "mac $n: $v points at the fixture, not the real Mac"; done
   productbuild --distribution "$W/dist-$n.xml" --package-path "$W/main-pkgs" "$W/mac-$n.pkg" >/dev/null 2>&1 || bad "mac $n installer builds"
 }
 AU_P=/Library/Audio/Plug-Ins/Components/"Beat Key.component"; V3M_P=/Library/Audio/Plug-Ins/VST3/"Beat Key MIDI.vst3"
-AAX_P=/Library/Application\ Support/Avid/Audio/Plug-Ins/"Beat Key.aaxplugin"
 mac fresh none
 mac update Beat\ Key.app "$AU_P" "$V3M_P"
 mac nopi Beat\ Key.app
 mac beatkey BeatKey.app "/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
+mac peruser Beat\ Key.app "~/Library/Audio/Plug-Ins/Components/Beat Key.component" "~/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" "~/Library/Audio/Plug-Ins/Components/Beat Key MIDI.component"
+mac peruserlw Beat\ Key.app "/Users/fx/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" "/Users/other/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
+plutil -create xml1 "$W/mac-peruserlw/loginwindow.plist" && plutil -insert lastUserName -string fx "$W/mac-peruserlw/loginwindow.plist"
+mac perusermix Beat\ Key.app "/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" "~/Library/Audio/Plug-Ins/Components/Beat Key.component"
+mac perusernone Beat\ Key.app "~/Library/Preferences" "~/Library/Audio/Plug-Ins/Components/Some Other.component"
+mac peruserfresh none "~/Library/Audio/Plug-Ins/VST3/Beat Key.vst3"
 for c in au vst3 aax midi.au midi.vst3 midi.aax; do
   [ "$(selected "$W/mac-fresh.pkg" "plugin.$c")" = 1 ] && ok "fresh install: $c ticked" || bad "fresh install: $c ticked"
 done
@@ -112,6 +123,94 @@ for c in au vst3 aax midi.au midi.vst3 midi.aax; do [ "$(selected "$W/mac-nopi.p
 [ "$(selected "$W/mac-beatkey.pkg" "plugin.aax")" = 1 ] && [ "$(selected "$W/mac-beatkey.pkg" "plugin.au")" = 0 ] \
   && ok "an old BeatKey.app counts as installed (aax ticked, au not)" || bad "an old BeatKey.app counts as installed"
 [ "$(selected "$W/mac-update.pkg" "pkg")" = 1 ] && ok "the app itself is always installed" || bad "the app itself is always installed"
+for c in au vst3 midi.au; do [ "$(selected "$W/mac-peruser.pkg" "plugin.$c")" = 1 ] && ok "update, per-user copy only (HOME): $c ticked" || bad "update, per-user copy only (HOME): $c ticked"; done
+for c in aax midi.vst3 midi.aax; do [ "$(selected "$W/mac-peruser.pkg" "plugin.$c")" = 0 ] && ok "update, per-user copies only (HOME): $c with no copy anywhere stays unticked" || bad "update, per-user copies only (HOME): $c with no copy anywhere stays unticked"; done
+[ "$(selected "$W/mac-peruserlw.pkg" "plugin.vst3" /var/root)" = 1 ] && ok "update, HOME is root's: the last login user's per-user vst3 ticks" || bad "update, HOME is root's: the last login user's per-user vst3 ticks"
+[ "$(selected "$W/mac-peruserlw.pkg" "plugin.aax" /var/root)" = 0 ] && ok "update: a copy under a user who is not the last login user is not counted" || bad "update: a copy under a user who is not the last login user is not counted"
+[ "$(selected "$W/mac-peruserlw.pkg" "plugin.au" /var/root)" = 0 ] && ok "update, HOME is root's: au with no copy stays unticked" || bad "update, HOME is root's: au with no copy stays unticked"
+[ "$(selected "$W/mac-perusermix.pkg" "plugin.vst3")" = 1 ] && [ "$(selected "$W/mac-perusermix.pkg" "plugin.au")" = 1 ] && [ "$(selected "$W/mac-perusermix.pkg" "plugin.midi.au")" = 0 ] \
+  && ok "update, vst3 in /Library and au per-user: both tick, midi.au does not" || bad "update, vst3 in /Library and au per-user"
+for c in au vst3 aax midi.au midi.vst3 midi.aax; do [ "$(selected "$W/mac-perusernone.pkg" "plugin.$c")" = 0 ] && ok "update, only other files in ~/Library: $c not forced on" || bad "update, only other files in ~/Library: $c not forced on"; done
+for c in au vst3 aax midi.au midi.vst3 midi.aax; do [ "$(selected "$W/mac-peruserfresh.pkg" "plugin.$c")" = 1 ] && ok "fresh install with a per-user copy: $c ticked" || bad "fresh install with a per-user copy: $c ticked"; done
+
+echo "== per-user copies are moved to the Trash by the plug-in postinstall"
+say() { LOGGED="${LOGGED:-}$*"$'\n'; }
+. "$HERE/plugin-peruser.sh"
+fxhome() {
+  local h="$W/ph-$1"; rm -rf "$h"; mkdir -p "$h/Library/Audio/Plug-Ins/Components" "$h/Library/Audio/Plug-Ins/VST3" "$h/Library/Preferences"
+  ditto "$OUTB/Beat Key.component" "$h/Library/Audio/Plug-Ins/Components/Beat Key.component"
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.jshriver.orion.plugin.au' "$h/Library/Audio/Plug-Ins/Components/Beat Key.component/Contents/Info.plist"
+  ditto "$OUTB/Beat Key.vst3" "$h/Library/Audio/Plug-Ins/VST3/Beat Key.vst3"
+  ditto "$OUTB/Beat Key MIDI.vst3" "$h/Library/Audio/Plug-Ins/VST3/Some Other.vst3"
+  printf 'keep' > "$h/Library/Preferences/keep.plist"
+  echo "$h"
+}
+ME="$(id -un)"
+H1="$(fxhome one)"; LOGGED=""
+trash_peruser_copies "$ME" "$H1" /Library/Audio/Plug-Ins/Components "Beat Key.component"
+[ ! -e "$H1/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && [ -d "$H1/.Trash/Beat Key.component" ] && ok "per-user AU (old id) moved into ~/.Trash" || bad "per-user AU (old id) moved into ~/.Trash"
+grep -q "id com.jshriver.orion.plugin.au" <<<"$LOGGED" && grep -q "moved to the Trash as $H1/.Trash/Beat Key.component" <<<"$LOGGED" && ok "the move is logged with the old id and the Trash name" || bad "the move is logged (got: $LOGGED)"
+[ -d "$H1/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && [ -d "$H1/Library/Audio/Plug-Ins/VST3/Some Other.vst3" ] && [ -f "$H1/Library/Preferences/keep.plist" ] && ok "other formats and files in ~/Library are untouched" || bad "other formats and files in ~/Library are untouched"
+trash_peruser_copies "$ME" "$H1" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+[ ! -e "$H1/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && [ -d "$H1/.Trash/Beat Key.vst3" ] && [ -d "$H1/Library/Audio/Plug-Ins/VST3/Some Other.vst3" ] && ok "per-user VST3 moved, a neighbour in the same folder stays" || bad "per-user VST3 moved, a neighbour in the same folder stays"
+LOGGED=""; trash_peruser_copies "$ME" "$H1" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+grep -q "no per-user copy at" <<<"$LOGGED" && ! grep -q 'ERROR' <<<"$LOGGED" && ok "no per-user copy: logged, no error" || bad "no per-user copy: logged, no error (got: $LOGGED)"
+ditto "$OUTB/Beat Key.vst3" "$H1/Library/Audio/Plug-Ins/VST3/Beat Key.vst3"; LOGGED=""
+trash_peruser_copies "$ME" "$H1" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+[ -d "$H1/.Trash/Beat Key 2.vst3" ] && [ -d "$H1/.Trash/Beat Key.vst3" ] && ok "a name already in the Trash gets a number, nothing is overwritten" || bad "a name already in the Trash gets a number"
+H2="$(fxhome two)"; mv "$H2/Library/Audio/Plug-Ins/Components" "$W/elsewhere-components"; ln -s "$W/elsewhere-components" "$H2/Library/Audio/Plug-Ins/Components"; LOGGED=""
+trash_peruser_copies "$ME" "$H2" /Library/Audio/Plug-Ins/Components "Beat Key.component"
+[ -d "$W/elsewhere-components/Beat Key.component" ] && grep -q "ERROR install: .*symbolic link" <<<"$LOGGED" && ok "a symbolic link on the way is refused with ERROR install:, nothing moved" || bad "a symbolic link on the way is refused (got: $LOGGED)"
+H3="$(fxhome three)"; ln -s "$W/elsewhere-components" "$H3/.Trash"; LOGGED=""
+trash_peruser_copies "$ME" "$H3" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+[ -d "$H3/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && grep -q "ERROR install: $H3/.Trash: .*symbolic link" <<<"$LOGGED" && grep -q "ERROR install: $H3/Library/Audio/Plug-Ins/VST3/Beat Key.vst3: left in place" <<<"$LOGGED" && ok "a Trash that is a symbolic link is refused, the copy stays, both logged" || bad "a Trash that is a symbolic link is refused (got: $LOGGED)"
+LOGGED=""; trash_peruser_copies "$ME" "$W/no-such-home" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+grep -q "ERROR install: $W/no-such-home:" <<<"$LOGGED" && ok "a home that is not a folder: ERROR install:" || bad "a home that is not a folder (got: $LOGGED)"
+LOGGED=""; trash_peruser_copies "nobody-such-user" "$H3" /Library/Audio/Plug-Ins/VST3 "Beat Key.vst3"
+grep -q "ERROR install: $H3: .*not owned by nobody-such-user" <<<"$LOGGED" && ok "a home owned by someone else is refused" || bad "a home owned by someone else is refused (got: $LOGGED)"
+LOGGED=""; trash_peruser_copies "$ME" "$H3" /Applications "Beat Key.app"
+grep -q "ERROR install: /Applications:" <<<"$LOGGED" && ok "a destination outside /Library is refused" || bad "a destination outside /Library is refused"
+! grep -nE '(^|[^a-zA-Z_.-])rm( |$)' "$HERE/plugin-peruser.sh" "$HERE/plugin-postinstall" >/dev/null && ok "the per-user code never calls rm" || bad "the per-user code never calls rm"
+unset -f say
+
+echo "== the real postinstall, run on fixtures (console user, home and the installed bundle stand in; the script text is otherwise the package's)"
+for pair in "AU:au:Components:Beat Key.component" "VST3:vst3:VST3:Beat Key.vst3" "AAX:aax:AAX:Beat Key.aaxplugin"; do
+  IFS=: read -r F sfx FOLDER BUNDLE <<<"$pair"
+  X="$W/x-$F"
+  grep -q 'trash_peruser_copies "$CU" "$H" "$DEST" "$BUNDLE"' "$X/Scripts/postinstall" && ok "$F postinstall calls trash_peruser_copies" || bad "$F postinstall calls trash_peruser_copies"
+  test -r "$X/Scripts/plugin-peruser.sh" && ok "$F package carries plugin-peruser.sh beside the postinstall" || bad "$F package carries plugin-peruser.sh"
+done
+runpost() {
+  local F="$1" home="$2" bundle="$3" tag="$4" stagedir="$W/run-$4"
+  rm -rf "$stagedir"; mkdir -p "$stagedir"; cp "$W/x-$F/Scripts/"* "$stagedir/"
+  sed -e "s#^PATH_ON_DISK=.*#PATH_ON_DISK=\"$bundle\"#" \
+      -e 's#CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"#CU="$(/usr/bin/id -un)"#' \
+      -e "s#^\\[ -n \"\$CU\" \\] && H=.*#H=\"$home\"#" \
+      -e 's#/usr/bin/sudo -u "$CU" /bin/sh#/bin/sh#' "$stagedir/postinstall" > "$stagedir/postinstall.fx"
+  mv "$stagedir/postinstall.fx" "$stagedir/postinstall"; chmod 755 "$stagedir/postinstall"
+  grep -q "^PATH_ON_DISK=\"$bundle\"" "$stagedir/postinstall" && grep -q "^H=\"$home\"" "$stagedir/postinstall" && grep -q 'CU="$(/usr/bin/id -un)"' "$stagedir/postinstall" || bad "fixture postinstall rewrites applied ($tag)"
+  "$stagedir/postinstall" "$W/x.pkg" / / "$stagedir" > "$W/run-$tag.out" 2>&1
+}
+mkdir -p "$W/sys/Components" "$W/sys/VST3"
+ditto "$OUTB/Beat Key.component" "$W/sys/Components/Beat Key.component"; ditto "$OUTB/Beat Key.vst3" "$W/sys/VST3/Beat Key.vst3"
+H4="$(fxhome four)"
+runpost AU "$H4" "$W/sys/Components/Beat Key.component" au4
+[ ! -e "$H4/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && [ -d "$H4/.Trash/Beat Key.component" ] && grep -q 'moved to the Trash' "$W/run-au4.out" && ok "AU postinstall: the per-user copy goes to the Trash (stdout)" || bad "AU postinstall: the per-user copy goes to the Trash ($(cat "$W/run-au4.out"))"
+grep -q 'moved to the Trash' "$H4/Library/Logs/Beat Key/install.log" 2>/dev/null && ok "AU postinstall: the move is in ~/Library/Logs/Beat Key/install.log" || bad "AU postinstall: the move is in the user's install.log"
+[ -d "$H4/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && ok "AU postinstall leaves the per-user VST3 alone (that is the VST3 package's)" || bad "AU postinstall leaves the per-user VST3 alone"
+runpost VST3 "$H4" "$W/sys/VST3/Beat Key.vst3" vst4
+[ ! -e "$H4/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && [ -d "$H4/.Trash/Beat Key.vst3" ] && ok "VST3 postinstall: the per-user copy goes to the Trash" || bad "VST3 postinstall: the per-user copy goes to the Trash ($(cat "$W/run-vst4.out"))"
+H5="$(fxhome five)"; ditto "$OUTB/Beat Key.component" "$W/sys/broken.component"; printf 'tamper' >> "$W/sys/broken.component/Contents/Resources/deeptemp-k16-3.bkw"
+runpost AU "$H5" "$W/sys/broken.component" au5
+[ -d "$H5/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && grep -q 'ERROR install: .*does not verify' "$W/run-au5.out" && ok "a new bundle whose seal is broken: the per-user copy is kept, ERROR install: logged" || bad "a broken new bundle keeps the per-user copy ($(cat "$W/run-au5.out"))"
+H6="$(fxhome six)"; rm -rf "$H6/Library/Audio/Plug-Ins/Components/Beat Key.component"
+runpost AU "$H6" "$W/sys/Components/Beat Key.component" au6
+grep -q 'no per-user copy at' "$W/run-au6.out" && ok "AU postinstall with no per-user copy: says so" || bad "AU postinstall with no per-user copy"
+H7="$(fxhome seven)"; cp "$W/x-AU/Scripts/postinstall" "$W/run-nolib-postinstall"
+mkdir -p "$W/run-nolib"; cp "$W/x-AU/Scripts/postinstall" "$W/run-nolib/postinstall"
+sed -e "s#^PATH_ON_DISK=.*#PATH_ON_DISK=\"$W/sys/Components/Beat Key.component\"#" -e 's#CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"#CU="$(/usr/bin/id -un)"#' -e "s#^\\[ -n \"\$CU\" \\] && H=.*#H=\"$H7\"#" -e 's#/usr/bin/sudo -u "$CU" /bin/sh#/bin/sh#' "$W/run-nolib-postinstall" > "$W/run-nolib/postinstall"; chmod 755 "$W/run-nolib/postinstall"
+"$W/run-nolib/postinstall" x / / > "$W/run-nolib.out" 2>&1
+[ -d "$H7/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && grep -q 'ERROR install: .*plugin-peruser.sh is missing' "$W/run-nolib.out" && ok "the helper missing from the scripts: ERROR install:, nothing moved, install not failed" || bad "the helper missing from the scripts ($(cat "$W/run-nolib.out"))"
 
 echo "== refusals"
 : > "$W/AAX-NOT-PACE-SIGNED"
