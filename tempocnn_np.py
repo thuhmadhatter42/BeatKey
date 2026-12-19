@@ -116,15 +116,15 @@ def aggregate(pred):
     return float(majority(local.astype(int))), local, probs
 
 
-def majority(votes):
+def majority(votes, keep=None):
     count, first = {}, {}
     for i, c in enumerate(votes):
-        c = int(c)
         count[c] = count.get(c, 0) + 1
         first.setdefault(c, i)
     if not count:
-        raise ValueError("no tempo votes to count")
-    return min(count, key=lambda c: (-count[c], first[c]))
+        raise ValueError("no votes to count")
+    best = min(count, key=lambda c: (-count[c], first[c]))
+    return keep if keep is not None and count.get(keep) == count[best] else best
 
 
 def tempo(audio_11k):

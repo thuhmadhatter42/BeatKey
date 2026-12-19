@@ -164,7 +164,8 @@ def analyze_item(path, bpm, tempocnn_np, es, np):
     tuning_raw = bpm.estimate_tuning(peaks) if peaks else None
     retuned = bool(tuning_raw is not None and abs(tuning_raw) >= bpm.TUNING_RETUNE_CENTS and len(peaks) == len(H))
     H_used = bpm.hpcp_from_peaks(peaks, 440.0 * 2 ** (tuning_raw / 1200)) if retuned else H
-    keys, pcp = bpm._keys_and_pcp(H_used)
+    rank, pcp = bpm._keys_and_pcp(H_used)
+    keys = rank[:3]
     if [list(k) for k in keys] != [list(k) for k in reading["keys"]]:
         raise SystemExit(f"REFUSED: {path}: layered key {keys} is not key_reading's {reading['keys']}")
     has_key = bool(len(H_used) and H_used.max() != 0)

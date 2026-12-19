@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +84,37 @@ class TestLiveAnalyzer(unittest.TestCase):
         self.assertEqual(at(70.0), 90.0)
         self.assertEqual(sum(a != b for (_, a), (_, b) in zip(bpms, bpms[1:])), 1)
         self.assertLessEqual(len(live.votes), 15)
+
+    def test_key_in_use_is_the_vote_of_the_last_12_s_of_readings(self):
+        names = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+        names += [n + "m" for n in names]
+        tops = iter(["Am", "Am", "Am", "C", "Am", "C", "C", "C", "C", "Am"])
+        real = bpm.key_reading
+
+        def scripted(H, peaks=None):
+            k = real(H, peaks)
+            top = next(tops)
+            other = "C" if top == "Am" else "Am"
+            rank = [(top, 40.0), (other, 30.0)] + [(n, 30.0 / 22) for n in names if n not in (top, other)]
+            return dict(k, keys=rank[:3], rank=rank)
+
+        live = bpm.LiveAnalyzer(hop=2.0)
+        with mock.patch.object(bpm, "key_reading", scripted):
+            evs = self.feed(live, click_drone(22))
+        readings = [e for e in evs if e["event"] == "reading"]
+        self.assertEqual([r["keys"][0][0] for r in readings], ["Am"] * 7 + ["C"] * 3)
+        self.assertEqual(readings[3]["keys"][:2], [["Am", 30], ["C", 40]])
+        self.assertEqual(readings[6]["keys"][0], ["Am", 30])
+        self.assertEqual(len(live.key_votes), 6)
+        live.new_song()
+        self.assertEqual((live.key_votes, live.key_in_use), ([], None))
+
+    def test_majority_tie_keeps_the_current_answer(self):
+        import tempocnn_np
+        self.assertEqual(tempocnn_np.majority(["Am", "C", "C", "Am"]), "Am")
+        self.assertEqual(tempocnn_np.majority(["Am", "C", "C", "Am"], keep="C"), "C")
+        self.assertEqual(tempocnn_np.majority(["Am", "C", "C", "G"], keep="Am"), "C")
+        self.assertEqual(tempocnn_np.majority([60, 120, 60, 120], keep=120), 120)
 
     def test_a_reading_every_hop(self):
         live = bpm.LiveAnalyzer(hop=2.0)

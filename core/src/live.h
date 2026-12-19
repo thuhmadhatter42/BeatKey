@@ -13,6 +13,7 @@
 #define BK_LIVE_H
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -65,10 +66,16 @@ public:
     static double level_db(const float *x, size_t n);
     double last_level_db() const { return last_db_; }
 
+    void set_ruled_out(uint32_t mask);
+    uint32_t ruled_out() const { return ruled_; }
+    bool key_in_use(KeyRank &rank, KeyGuess keys[3]) const;
+
 private:
     void clear();
     void feed(const float *x, size_t n, std::vector<LiveEvent> &events);
     bool reading(LiveEvent *out);
+    void use_voted_key(LiveReading &r);
+    void vote();
 
     double rate_;
     double gap_;                           // seconds of silence that mean a new song
@@ -78,6 +85,10 @@ private:
     std::vector<HpcpFrame> frames_;        // last 30 s of HPCP frames
     std::vector<Peaks> peaks_;             // their spectral peaks
     std::vector<int> votes_;
+    std::vector<KeyRank> key_votes_;
+    int key_in_use_ = -1;
+    bool last_ranked_ = false;
+    uint32_t ruled_ = 0;
     double heard_ = 0.0, since_reading_ = 0.0, silent_run_ = 0.0, last_db_ = -120.0;
     bool silenced_ = false;                // a Silence event went out and its Sound has not yet
 };
