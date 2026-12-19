@@ -91,6 +91,11 @@ final class PocketTests: XCTestCase {
         XCTAssertEqual(PocketState.shown(.analyzed([a, b]), live: .off, page: p), a)
         XCTAssertEqual(PocketState.shown(.done(a), live: .reading(b), page: p), b)
         XCTAssertNil(PocketState.shown(.idle, live: .listening, page: p))
+        XCTAssertNil(PocketState.shown(.done(a), live: .listening, page: p))
+        XCTAssertNil(PocketState.shown(.analyzed([a, b]), live: .listening, page: p))
+        guard case .listening = Faceplate.readout(.done(a), live: .listening, liveSource: "Mic", page: p, factor: .one,
+                                                  lastAction: .download, note: nil, reference: 440,
+                                                  onCycleTempo: nil) else { return XCTFail() }
     }
 
     /// ONE pick of the file reading (ViewState.fileReading) for the popover, the LCD, the menu bar and Rename:

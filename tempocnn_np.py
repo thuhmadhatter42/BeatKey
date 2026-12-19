@@ -108,24 +108,23 @@ def predict(P):
 
 
 def aggregate(pred):
-    """essentia TempoCNN 'majority': per-patch argmax (first max) + 30; the most-voted BPM wins,
-    ties go to the candidate seen first. No patches (clip under ~12 s) -> 0.0, which is what
-    essentia-tensorflow returns there too (measured on a 5 s mp3)."""
     if len(pred) == 0:
         return 0.0, np.zeros(0, np.float32), np.zeros(0, np.float32)
     idx = pred.argmax(axis=1)
     local = (idx + BPM_OFFSET).astype(np.float32)
     probs = pred[np.arange(len(pred)), idx]
-    best, best_votes = int(local[0]), 0
-    seen = []
-    for c in local.astype(int):
-        if c in seen:
-            continue
-        votes = int((local.astype(int) == c).sum())
-        if votes > best_votes:
-            best, best_votes = c, votes
-        seen.append(c)
-    return float(best), local, probs
+    return float(majority(local.astype(int))), local, probs
+
+
+def majority(votes):
+    count, first = {}, {}
+    for i, c in enumerate(votes):
+        c = int(c)
+        count[c] = count.get(c, 0) + 1
+        first.setdefault(c, i)
+    if not count:
+        raise ValueError("no tempo votes to count")
+    return min(count, key=lambda c: (-count[c], first[c]))
 
 
 def tempo(audio_11k):

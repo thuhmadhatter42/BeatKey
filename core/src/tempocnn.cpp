@@ -1,6 +1,7 @@
 #include "tempocnn.h"
 
 #include <Accelerate/Accelerate.h>
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdint>
@@ -309,20 +310,33 @@ Tempo tempo_from_bands(const std::vector<float> &bands, size_t n_frames) {
             if (row[o] > row[best]) best = o;
         out.classes[p] = best;
     }
-    // 'majority': the most-voted class; ties go to the class seen first
-    int best = out.classes[0], best_votes = 0;
-    std::vector<int> seen;
-    for (int c : out.classes) {
-        bool was = false;
-        for (int s : seen) was = was || s == c;
-        if (was) continue;
-        int votes = 0;
-        for (int d : out.classes) votes += d == c;
-        if (votes > best_votes) { best = c; best_votes = votes; }
-        seen.push_back(c);
-    }
-    out.global_bpm = (double)(best + kBpmOffset);
+    TempoVotes votes;
+    for (int c : out.classes) votes.add(c);
+    out.global_bpm = (double)(votes.winner() + kBpmOffset);
     return out;
+}
+
+void TempoVotes::clear() {
+    std::fill(count_, count_ + kTempoClasses, 0L);
+    std::fill(first_, first_ + kTempoClasses, 0L);
+    n_ = 0;
+}
+
+void TempoVotes::add(int cls) {
+    if (cls < 0 || cls >= kTempoClasses) throw Error("a tempo class outside 0..255 was voted for");
+    if (count_[cls] == 0) first_[cls] = n_;
+    count_[cls]++;
+    n_++;
+}
+
+int TempoVotes::winner() const {
+    int best = -1;
+    for (int c = 0; c < kTempoClasses; c++) {
+        if (count_[c] == 0) continue;
+        if (best < 0 || count_[c] > count_[best] || (count_[c] == count_[best] && first_[c] < first_[best])) best = c;
+    }
+    if (best < 0) throw Error("no tempo votes to count");
+    return best;
 }
 
 Tempo tempo(const float *audio_11k, size_t n) {

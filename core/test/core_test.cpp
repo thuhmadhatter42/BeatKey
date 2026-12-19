@@ -39,6 +39,7 @@ extern char **environ;
 #include "../src/live.h"
 #include "../src/log.h"
 #include "../src/ring.h"
+#include "../src/tempocnn.h"
 #include "../src/worker.h"
 
 extern "C" {
@@ -527,6 +528,46 @@ void test_live() {
         }
     }
     CHECK(want_readings.size() >= 10, "the direct run made %zu readings", want_readings.size());
+
+    {
+        bk::TempoVotes v;
+        for (int c : {60, 120, 60, 120, 90}) v.add(c);
+        CHECK(v.winner() == 60 && v.size() == 5, "a tie goes to the class voted first: got %d", v.winner());
+        v.add(120);
+        CHECK(v.winner() == 120, "the most-voted class wins: got %d", v.winner());
+        v.clear();
+        v.add(7);
+        CHECK(v.winner() == 7 && v.size() == 1, "clear() forgets every vote: got %d", v.winner());
+    }
+
+    {
+        const size_t step = bk::LiveAnalyzer::chunk_samples(44100);
+        std::vector<float> song = clip(44100, 30.0, 120);
+        const std::vector<float> slower = clip(44100, 60.0, 90);
+        song.insert(song.end(), slower.begin(), slower.end());
+        bk::LiveAnalyzer one(44100);
+        std::vector<bk::LiveEvent> ev;
+        std::vector<std::pair<double, double>> bpms;
+        int splits = 0;
+        for (size_t at = 0; at + step <= song.size(); at += step) {
+            ev.clear();
+            one.push(song.data() + at, step, ev);
+            for (const bk::LiveEvent &e : ev) {
+                if (e.type == bk::LiveEvent::Boundary || e.type == bk::LiveEvent::Reset) splits++;
+                if (e.type == bk::LiveEvent::Reading && e.reading.has_bpm) bpms.push_back({e.reading.secs, e.reading.bpm});
+            }
+        }
+        CHECK(splits == 0, "one song with a tempo change was split %d times", splits);
+        auto at = [&](double secs) {
+            for (const auto &b : bpms) if (b.first >= secs) return b.second;
+            return -1.0;
+        };
+        CHECK(at(44.0) == 120.0, "10 s into a slower stretch the BPM is %.1f; the last 30 s still vote 120", at(44.0));
+        CHECK(at(70.0) == 90.0, "40 s into the slower stretch the BPM is %.1f, want 90 (the vote follows the last 30 s)", at(70.0));
+        double changes = 0;
+        for (size_t i = 1; i < bpms.size(); i++) changes += bpms[i].second != bpms[i - 1].second;
+        CHECK(changes == 1, "the BPM changed %.0f times, want once (120 -> 90)", changes);
+    }
 
     {
         // the silence gap changed during a silence: every Silence still has its Sound, and back

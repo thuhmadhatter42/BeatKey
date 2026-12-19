@@ -19,7 +19,7 @@ Posted when any of those values changes, and only then (identical consecutive pa
 - a song change (a new `songID`, even with the same key and BPM);
 - a pin set or cleared (the key changes);
 - the BPM x2 / x0.5 click;
-- the reading going away (Listen stopped, nothing on show): `source: "none"`, no key, no bpm.
+- the reading going away (Listen stopped, nothing on show; or Listen on between songs, before the new song's first reading): `source: "none"`, no key, no bpm. While Listen is on, a file on the page is never posted.
 
 One is also posted when Beat Key starts (`source: "none"`).
 

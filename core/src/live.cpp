@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "log.h"
 #include "mel.h"
 #include "np.h"
 #include "refine.h"
@@ -18,6 +19,7 @@ constexpr double kTempoSecs = 12.0;      // STREAM_TEMPO_SECS (also the tempo wi
 constexpr double kHopSecs = 2.0, kGapSecs = 3.0, kKeyWindowSecs = 30.0, kSilenceDb = -50.0, kKeepAfterSecs = 2.0;
 const size_t kTempoSamples = (size_t)(kTempoSecs * kKeyRate);                 // 529200
 const size_t kFrameLimit = (size_t)(kKeyWindowSecs * kKeyRate / kKeyFrame);   // 322
+const size_t kVoteLimit = (size_t)(kKeyWindowSecs / kHopSecs);
 
 }  // namespace
 
@@ -28,6 +30,7 @@ void LiveAnalyzer::clear() {
     carry_.clear();
     frames_.clear();
     peaks_.clear();
+    votes_.clear();
     heard_ = 0.0;
     since_reading_ = 0.0;
     detector_.reset();
@@ -154,10 +157,20 @@ bool LiveAnalyzer::reading(LiveEvent *out) {
     for (int i = 0; i < 12; i++) r.chroma[i] = k.chroma[i];
     if (audio_.size() >= kTempoSamples) {
         const std::vector<float> a11 = resample(audio_.data(), audio_.size(), (double)kKeyRate, kTempoRate);
-        r.bpm = np::py_round(tempo(a11.data(), a11.size()).global_bpm, 1);
-        r.has_bpm = true;
-        r.bpm_exact = refine_bpm(a11.data(), a11.size(), r.bpm);
-        r.has_bpm_exact = true;
+        const Tempo t = tempo(a11.data(), a11.size());
+        votes_.insert(votes_.end(), t.classes.begin(), t.classes.end());
+        if (votes_.size() > kVoteLimit) votes_.erase(votes_.begin(), votes_.end() - (long)kVoteLimit);
+        if (t.classes.empty()) {
+            logf("live", "ERROR live: %.1f s buffered but TempoCNN made no patch of it; this reading has no BPM",
+                 (double)audio_.size() / kKeyRate);
+        } else {
+            TempoVotes count;
+            for (int c : votes_) count.add(c);
+            r.bpm = np::py_round((double)(count.winner() + kBpmOffset), 1);
+            r.has_bpm = true;
+            r.bpm_exact = refine_bpm(a11.data(), a11.size(), r.bpm);
+            r.has_bpm_exact = true;
+        }
     }
     return true;
 }

@@ -30,6 +30,18 @@ struct Tempo {
     std::vector<float> pred;           // n_patches x 256 softmax rows
 };
 
+class TempoVotes {
+public:
+    void clear();
+    void add(int cls);
+    long size() const { return n_; }
+    int winner() const;
+private:
+    long count_[kTempoClasses] = {0};
+    long first_[kTempoClasses] = {0};
+    long n_ = 0;
+};
+
 // tempocnn_np.tempo(audio_11k).  Throws bk::Error when the weights are not loaded.
 Tempo tempo(const float *audio_11k, size_t n);
 
