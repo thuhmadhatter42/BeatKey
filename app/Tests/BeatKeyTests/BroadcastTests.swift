@@ -279,6 +279,23 @@ final class BroadcastTests: XCTestCase {
         XCTAssertEqual(wire.posts.count, 6)                                  // none, Ebm, F#, Ebm, 70.99, reply
     }
 
+    func testLaunchAnnouncesItselfOnceAndWithoutBeingAsked() {
+        let engine = Engine()
+        let model = FaceplateModel()
+        let live = LiveController(settings: LiveSettings(defaults: UserDefaults(suiteName: TestPrefs.name("bc-"))!),
+                                  launch: { _, _, _ in nil }, makeCapture: { _ in nil })
+        bc.install(engine: engine, model: model, live: live)
+        XCTAssertNotNil(wire.onRequest, "the request listener is on before the announcement goes out")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(wire.posts.count, 1)
+        XCTAssertEqual(wire.posts.first?.name, Broadcast.readingName)
+        XCTAssertEqual(wire.infos.first?["source"] as? String, "none")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("[Broadcast] request answered") }.count, 0)
+        wire.onRequest?()
+        XCTAssertEqual(wire.posts.count, 2, "one request, one answer")
+        XCTAssertEqual(lines.filter { $0.hasPrefix("[Broadcast] request answered") }.count, 1)
+    }
+
     // MARK: the real center
 
     func testRealDistributedCenterRoundTrip() {

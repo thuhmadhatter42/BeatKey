@@ -304,15 +304,30 @@ struct FaceTest {
             var onSend: ((PluginSend.Request) -> Void)?
             var handlers: [Notification.Name: [([AnyHashable: Any]?) -> Void]] = [:]
             var launched = false
+            var requests = 0
+            var announceAfter: Double?
+            func announce() { handlers[Notification.Name("com.jshriver.beatkey.reading")]?.forEach { $0(["source": "none", "songID": ""]) } }
             var env: AppHandoff.Env {
                 var e = AppHandoff.Env.live
                 e.appURL = { self.installed ? URL(fileURLWithPath: "/Applications/Beat Key.app") : nil }
                 e.appRunning = { self.running }
-                e.launch = { _, done in self.launched = true; self.running = true; DispatchQueue.main.async { done(nil) } }
+                e.launch = { _, done in
+                    self.launched = true
+                    self.running = true
+                    DispatchQueue.main.async {
+                        if self.answersPing { self.announce() }
+                        done(nil)
+                    }
+                }
                 e.post = { name, info in
                     DispatchQueue.main.async {
-                        if name.rawValue == "com.jshriver.beatkey.request", self.running, self.answersPing {
-                            self.handlers[Notification.Name("com.jshriver.beatkey.reading")]?.forEach { $0(["source": "none", "songID": ""]) }
+                        if name.rawValue == "com.jshriver.beatkey.request" {
+                            self.requests += 1
+                            if let after = self.announceAfter {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + after) { self.announce() }
+                            } else if self.running, self.answersPing {
+                                self.announce()
+                            }
                         }
                         if name == PluginDownload.requestName, let r = PluginDownload.Request.decode(info).request {
                             self.downloadsSeen.append(r)
@@ -363,6 +378,7 @@ struct FaceTest {
         l = runSend(b)
         check(abs(sentBPM - (s.bpm ?? -1)) < 1e-9 && sentHost == "com.ableton.live", "the BPM in use went out with the host's id")
         check(l?.kind == .ok && l?.text == "Session tempo \(PluginSend.bpmText(sentBPM))", "read-back line: \(l?.text ?? "nil")")
+        check(b.requests == 1, "a running app is asked once: \(b.requests) requests")
         check(logText(logDir).contains("SEND BPM \(PluginSend.bpmText(sentBPM)): the app:"), "BPM send logged ok")
         check(appLog().count == appBefore + 1, "a SEND BPM that worked wrote to beatkey.log")
         // c. answers ok but the host tempo does not move
@@ -391,6 +407,23 @@ struct FaceTest {
         g.answer = { r in PluginSend.Reply(requestID: r.requestID, ok: true, message: "ok") }
         l = runSend(g)
         check(g.launched && l?.kind == .ok, "launched then sent: \(l?.text ?? "nil")")
+        check(g.requests == 0, "an app that was opened is not asked, it announces itself: \(g.requests) requests")
+        let ready = FakeApp(); ready.answersPing = false; ready.announceAfter = 0.2
+        ready.onSend = { r in bkp_set_host_tempo(p, r.bpm) }
+        ready.answer = { r in PluginSend.Reply(requestID: r.requestID, ok: true, message: "ok") }
+        let anywayBefore = logText(logDir).components(separatedBy: "sending anyway").count
+        l = runSend(ready)
+        check(l?.kind == .ok && ready.requests == 1, "a running app that announces itself late is sent to once it does: \(l?.text ?? "nil"), \(ready.requests) requests")
+        check(logText(logDir).components(separatedBy: "sending anyway").count == anywayBefore, "the announcement ended the wait, not the timeout")
+        let deafApp = FakeApp(); deafApp.answersPing = false
+        deafApp.answer = { r in PluginSend.Reply(requestID: r.requestID, ok: true, message: "ok") }
+        deafApp.onSend = { r in bkp_set_host_tempo(p, r.bpm) }
+        var qenv = deafApp.env
+        qenv.pingWait = 1.6
+        face.model.appEnv = qenv
+        face.model.sendBPM()
+        spin(6) { !face.model.sendingBPM }
+        check(deafApp.requests == 1 && face.model.line?.kind == .ok, "a quiet app is not asked again while the wait runs: \(deafApp.requests) requests, \(face.model.line?.text ?? "nil")")
         // a failed line, drawn
         _ = runSend(e)
         spin(0.2)

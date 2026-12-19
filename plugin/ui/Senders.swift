@@ -53,10 +53,10 @@ enum AutoTuneButton {
 }
 
 /// The one hand-off to the Beat Key app behind SEND BPM and DOWNLOAD (plugin F5: these were two copies).
-/// It owns: the sandbox and install checks, the app's `reading` answer as the sign it is listening, ping a
-/// running app (or open it without bringing it forward, then ping), "send anyway" when a running app stays
-/// quiet, the press kept alive until it is done (even if the face closes), and the clean-up. The owner gives
-/// the payload (`post`, called once), handles its own reply notification, arms its own timeouts through
+/// It owns: the sandbox and install checks, the app's `reading` as the sign it is listening, one `request` to
+/// a running app (or open it without bringing it forward and wait for the `reading` it posts at launch),
+/// "send anyway" when a running app stays quiet, the press kept alive until it is done (even if the face
+/// closes), and the clean-up. The owner gives the payload (`post`, called once), handles its own reply notification, arms its own timeouts through
 /// `timer`, and ends the hand-off with `end()` from its finish.
 final class AppHandoff {
     /// The outside world, swappable for tests (plugin/test/face_test.swift).
@@ -152,43 +152,34 @@ final class AppHandoff {
             return
         }
         guard let app = env.appURL() else { fail(notInstalled); return }
-        // the app answers `request` with a `reading`: that is how we know it is listening
         observers.append(env.observe(AppHandoff.readingName) { [weak self] _ in self?.send() })
         observers.append(env.observe(replyName) { [weak self] info in
             guard let self, !self.finished else { return }
             onReply(info)
         })
         if env.appRunning() {
-            ping(for: env.pingWait, launched: false)
+            ask(for: env.pingWait, launched: false)
         } else {
             progress("Opening Beat Key…")
             FaceLog.line(token, "\(what): the Beat Key app is not running; opening \(app.path)")
             env.launch(app) { [weak self] err in
                 guard let self, !self.finished else { return }
                 if let err { self.fail(Failure(line: "Couldn't open Beat Key.", detail: "opening \(app.path) failed: \(err)")) }
-                else { self.ping(for: self.env.launchWait, launched: true) }
+                else { self.ask(for: self.env.launchWait, launched: true) }
             }
         }
     }
 
-    /// Posts `request` every half second until the app answers or `wait` passes.
-    private func ping(for wait: TimeInterval, launched: Bool) {
-        let started = Date()
-        env.post(AppHandoff.requestName, nil)
-        timer(0.5, repeats: true) { [weak self] t in
-            guard let self, !self.finished, !self.posted else { t.invalidate(); return }
-            if Date().timeIntervalSince(started) >= wait {
-                t.invalidate()
-                if launched {
-                    self.fail(Failure(line: "Beat Key didn't start listening.", detail: "the app was opened but did not answer within \(Int(wait)) s"))
-                } else {
-                    // a running app that does not answer `request` may still take the payload; the owner's timeout judges
-                    FaceLog.line(self.token, "\(self.what): the app did not answer the ping in \(Int(wait)) s; sending anyway")
-                    self.send()
-                }
-                return
+    private func ask(for wait: TimeInterval, launched: Bool) {
+        if !launched { env.post(AppHandoff.requestName, nil) }
+        timer(wait, repeats: false) { [weak self] _ in
+            guard let self, !self.finished, !self.posted else { return }
+            if launched {
+                self.fail(Failure(line: "Beat Key didn't start listening.", detail: "the app was opened but did not announce itself within \(Int(wait)) s"))
+            } else {
+                FaceLog.line(self.token, "\(self.what): the app did not answer the ping in \(Int(wait)) s; sending anyway")
+                self.send()
             }
-            self.env.post(AppHandoff.requestName, nil)
         }
     }
 
