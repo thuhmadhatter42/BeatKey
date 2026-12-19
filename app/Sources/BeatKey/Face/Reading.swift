@@ -55,18 +55,20 @@ struct Reading: Codable, Equatable {
     /// Absent in readings saved before 0.1.37 (decodes as nil).
     let chroma: [Double]?
     let keys: [Key]
+    let ranking: KeyRanking?
     let date: Date
 
     init(_ r: Result, date: Date = Date()) {
         path = r.file.path; name = r.name; bpm = r.bpm
         bpmExact = r.bpmExact; tuningCents = r.tuningCents; chroma = r.chroma
         keys = r.keys.map { Key(name: $0.0, percent: $0.1) }
+        ranking = r.ranking
         self.date = date
     }
 
     var result: Result {
         Result(file: URL(fileURLWithPath: path), name: name, bpm: bpm, keys: keys.map { ($0.name, $0.percent) },
-               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma)
+               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma, ranking: ranking)
     }
 
     /// The menu title: name, then what was read.

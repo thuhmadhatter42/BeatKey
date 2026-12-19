@@ -29,10 +29,12 @@ enum PluginFace {
         let raw = s.bpm.map { $0 / s.factor.multiplier }
         let file = songFile(s.song)
         var r = Result(file: file, name: s.file ?? "Track input", bpm: raw.map { String(format: "%.1f", $0) }, keys: keys,
-                       bpmExact: s.bpmExact ? raw : nil, tuningCents: s.tuningCents, chroma: s.chroma)
+                       bpmExact: s.bpmExact ? raw : nil, tuningCents: s.tuningCents, chroma: s.chroma, ranking: s.ranking)
+        r = KeyRuling(file: file, name: r.name, mask: s.ruledOut).applied(to: r)
         if let pin = s.pin, let k = KeyNames.parse(pin) {
-            let slot = keys.prefix(3).firstIndex { KeyNames.parse($0.0).map { $0.pitchClass == k.pitchClass && $0.minor == k.minor } ?? false }
-            r.pin = ManualKey(pitchClass: k.pitchClass, minor: k.minor, detected: slot.map { keys[$0].1 }, slot: slot)
+            let shown = r.keys
+            let slot = shown.prefix(3).firstIndex { KeyNames.parse($0.0).map { $0.pitchClass == k.pitchClass && $0.minor == k.minor } ?? false }
+            r.pin = ManualKey(pitchClass: k.pitchClass, minor: k.minor, detected: slot.map { shown[$0].1 }, slot: slot)
         }
         return r
     }
@@ -122,6 +124,8 @@ enum PluginFace {
         }
         a.pinKey = { key, _, _ in m.pin(key) }
         a.clearPin = { _, _ in m.unpin() }
+        a.ruleOut = { key, _, _ in m.ruleOut(key) }
+        a.clearRuledOut = { _, _ in m.clearRuledOut() }
         a.sendDAW = { m.sendBPM() }
         a.sendAutoTune = { m.sendAutoTune(); return m.line?.kind != .error }
         a.exportMidi = {

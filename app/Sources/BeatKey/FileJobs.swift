@@ -188,7 +188,7 @@ final class CoreFileJobs: FileJobs {
             let done = r.bpm == nil
                 ? Result(file: final, name: final.lastPathComponent, bpm: nil, keys: [])
                 : Result(file: final, name: final.lastPathComponent, bpm: r.bpm, keys: r.keys,
-                         bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma)
+                         bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma, ranking: r.ranking)
             onEvent(.done(done)); onExit(0)
         }
     }

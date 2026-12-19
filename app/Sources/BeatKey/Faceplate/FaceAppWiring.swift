@@ -16,6 +16,12 @@ final class SpellingSettings: ObservableObject {
     /// a top-3 click, the MANUAL menu, play-to-find on the keyboard). The one state every path
     /// sets and clears (ManualKeySelection.swift); nil = Beat Key's own detection.
     @Published var manualKey: KeyChoice?
+
+    @Published var ruling: KeyRuling?
+
+    var keyState: AnyPublisher<(choice: KeyChoice?, ruling: KeyRuling?), Never> {
+        $manualKey.combineLatest($ruling).map { (choice: $0, ruling: $1) }.eraseToAnyPublisher()
+    }
 }
 
 extension SpellingSettings {
@@ -67,15 +73,16 @@ extension SpellingSettings {
 
 extension Result {
     /// The reading as shown, with the app's Manual Key Selection (SpellingSettings.shared) attached.
-    func respelled() -> Result { respelled(choice: SpellingSettings.shared.manualKey) }
+    func respelled() -> Result { respelled(choice: SpellingSettings.shared.manualKey, ruling: SpellingSettings.shared.ruling) }
 }
 
 extension PocketActions {
-    /// The face's pin / unpin, wired to `settings` (the app's one Manual Key Selection state).
     func pinning(_ settings: SpellingSettings = .shared) -> PocketActions {
         var a = self
         a.pinKey = { key, result, source in _ = settings.setManualKey(key, of: result, from: source) }
         a.clearPin = { result, source in _ = settings.clearManualKey(of: result, from: source) }
+        a.ruleOut = { key, result, source in _ = settings.ruleOut(key, of: result, from: source) }
+        a.clearRuledOut = { _, source in _ = settings.clearRuling(from: source) }
         return a
     }
 
@@ -125,10 +132,11 @@ extension HarmonyPrefs {
 
 extension PocketState {
     static func shownReading(_ state: ViewState, live: LiveState, page: Pager,
-                             choice: KeyChoice? = SpellingSettings.shared.manualKey) -> (result: Result, source: ShownSource)? {
-        if let r = live.result { return (r.respelled(choice: choice), .listen) }
+                             choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                             ruling: KeyRuling? = SpellingSettings.shared.ruling) -> (result: Result, source: ShownSource)? {
+        if let r = live.result { return (r.respelled(choice: choice, ruling: ruling), .listen) }
         if live.isActive { return Result.keyOnly(choice).map { ($0, .listen) } }
-        if let f = state.fileReading(page: page.index) { return (f.result.respelled(choice: choice), .file) }
+        if let f = state.fileReading(page: page.index) { return (f.result.respelled(choice: choice, ruling: ruling), .file) }
         return Result.keyOnly(choice).map { ($0, .listen) }
     }
 

@@ -36,6 +36,14 @@ void put_key(const bk::KeyGuess &k, bk_key &out) {
     out.percent = k.percent;
 }
 
+void put_rank(const bk::KeyRank &k, bk_reading &out) {
+    out.has_ranking = k.has ? 1 : 0;
+    for (int i = 0; i < 24; i++) {
+        out.rank[i] = (int8_t)k.order[i];
+        out.share[i] = k.share[i];
+    }
+}
+
 }  // namespace
 
 extern "C" {
@@ -63,7 +71,12 @@ const char *bk_key_name(int index) { return bk::key_name_c(index); }
 
 int bk_reading_key(const bk_reading *r) {
     if (!r || r->keys[0].percent <= 0.0 || r->keys[0].name[3] != 0) return -1;
-    return bk_key_index(r->keys[0].name);
+    if (!r->has_ranking || !r->ruled_out) return bk_key_index(r->keys[0].name);
+    for (int i = 0; i < 24; i++) {
+        const int k = r->rank[i];
+        if (k >= 0 && k < 24 && !((r->ruled_out >> k) & 1u)) return k;
+    }
+    return -1;
 }
 
 int bk_ready(void) { return bk::weights_ready() ? 1 : 0; }
@@ -112,6 +125,7 @@ int bk_analyze_buffer(const float *mono, size_t n, double sample_rate, bk_readin
         out->has_tuning = a.key.has_tuning;
         out->tuning_cents = a.key.tuning_cents;
         for (int i = 0; i < 12; i++) out->chroma[i] = a.key.chroma[i];
+        put_rank(a.key.rank, *out);
         out->has_bpm = 1;
         out->bpm = a.bpm;
         out->has_bpm_exact = 1;
@@ -137,6 +151,7 @@ int bk_analyze_midi(const uint8_t *data, size_t n, bk_reading *out, char *err, s
         const bk::MidiAnalysis m = bk::analyze_midi(data, n);
         *out = bk_reading{};
         for (int i = 0; i < 3; i++) put_key(m.keys[i], out->keys[i]);
+        put_rank(m.rank, *out);
         out->has_bpm = 1;
         out->bpm = m.bpm;
         out->has_bpm_exact = 1;
@@ -242,6 +257,19 @@ void bk_analyzer_snapshot(const bk_analyzer *a, bk_snapshot *out) {
 }
 
 int bk_analyzer_key(const bk_analyzer *a) { return a ? a->key.load(std::memory_order_acquire) : -2; }
+
+int bk_ruled_out_valid(uint32_t mask) { return (mask >> 24) == 0 && __builtin_popcount(mask) <= 21; }
+
+int bk_analyzer_set_ruled_out(bk_analyzer *a, uint32_t mask) {
+    if (!a) return BK_ERR_BAD_ARG;
+    if (!bk_ruled_out_valid(mask)) {
+        bk::logf(a->id.c_str(), "REFUSED: ruled-out mask %08x (bits above 23, or fewer than 3 keys left)", mask);
+        return BK_ERR_BAD_ARG;
+    }
+    a->ruled_request.store((int64_t)mask);
+    bk::worker_wake();
+    return BK_OK;
+}
 
 int bk_analyzer_set_silence_gap(bk_analyzer *a, double seconds) {
     if (!a || !std::isfinite(seconds) || seconds < 1.0 || seconds > 30.0) {

@@ -57,6 +57,15 @@ enum Core {
     }
 }
 
+extension KeyRanking {
+    init?(_ r: bk_reading) {
+        guard r.has_ranking != 0 else { return nil }
+        let ranks = withUnsafeBytes(of: r.rank) { Array($0.bindMemory(to: Int8.self)) }
+        let shares = withUnsafeBytes(of: r.share) { Array($0.bindMemory(to: Double.self)) }
+        self.init(ranks: ranks, shares: shares)
+    }
+}
+
 // MARK: one file
 
 /// What reading one file came to.
@@ -131,7 +140,7 @@ struct FileReader {
         return Result(file: file.resolvingSymlinksInPath(), name: file.lastPathComponent, bpm: "\(r.bpm)", keys: keys,
                       bpmExact: r.has_bpm_exact != 0 ? r.bpm_exact : nil,
                       tuningCents: r.has_tuning != 0 ? r.tuning_cents : nil,
-                      chroma: chroma, tagged: FileTag.isTagged(file.lastPathComponent))
+                      chroma: chroma, tagged: FileTag.isTagged(file.lastPathComponent), ranking: KeyRanking(r))
     }
 
     struct Failure: Error, CustomStringConvertible {

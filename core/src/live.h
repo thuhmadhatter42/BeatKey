@@ -25,6 +25,7 @@ namespace bk {
 
 struct LiveReading {
     KeyGuess keys[3];              // percent: whole numbers (int(round(p)))
+    KeyRank rank;
     bool has_tuning = false;
     double tuning_cents = 0.0;
     double chroma[12] = {0};

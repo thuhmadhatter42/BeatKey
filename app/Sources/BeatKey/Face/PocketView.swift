@@ -36,6 +36,8 @@ struct PocketActions {
     var report: () -> Void = {}
     var pinKey: (_ key: String, _ result: Result, _ source: ManualKeySource) -> Void = { _, _, _ in }
     var clearPin: (_ result: Result?, _ source: ManualKeySource) -> Void = { _, _ in }
+    var ruleOut: (_ key: String, _ result: Result, _ source: RuleOutSource) -> Void = { _, _, _ in }
+    var clearRuledOut: (_ result: Result, _ source: RuleOutSource) -> Void = { _, _ in }
     var pickFormat: () -> Void = {}
     var pickPlacement: (DownloadPlacement?) -> Void = { _ in }
     var closeDownloadMenu: () -> Void = {}
@@ -331,6 +333,10 @@ struct KeyStrip: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.S.m) {
                 Rectangle().fill(palette.a4).frame(height: 1)
+                if let r = state.result, r.ruledOut != 0 {
+                    RuledOutChip(count: r.ruledOutNames.count) { actions.clearRuledOut(r, .reset) }
+                        .helpTip(HelpText.ruledOut)
+                }
                 if let manual = onManual {
                     ManualKeyMenu(enabled: true, action: manual).helpTip(HelpText.manual)
                 }
@@ -350,7 +356,8 @@ struct KeyStrip: View {
     static func topKeys(_ state: PocketState, actions: PocketActions) -> TopKeys {
         TopKeys(keys: state.result?.keys ?? [], manual: state.manualKey,
                 onChoose: state.result.map { r in { k in actions.pinKey(k, r, .topKeys) } },
-                onClear: state.result.map { r in { actions.clearPin(r, .topKeysReset) } })
+                onClear: state.result.map { r in { actions.clearPin(r, .topKeysReset) } },
+                onRuleOut: state.result.flatMap { r in r.ranking == nil ? nil : { k in actions.ruleOut(k, r, .topKeys) } })
     }
 
     private var scaleLine: some View {
@@ -435,9 +442,22 @@ struct ManualKeyMenu: View {
     }
 }
 
+struct RuledOutChip: View {
+    let count: Int
+    let action: () -> Void
+
+    var body: some View {
+        ChipMenuButton(title: "\(count) RULED OUT", glyph: ManualLook.resetSymbol, action: action)
+            .nativeHelp("Bring back the \(count == 1 ? "key" : "\(count) keys") you ruled out")
+            .accessibility(label: Text("\(count) \(count == 1 ? "key" : "keys") ruled out"))
+            .accessibility(hint: Text("Brings them back"))
+    }
+}
+
 struct ChipMenuButton: View {
     @Environment(\.palette) private var palette
     let title: String
+    var glyph = "chevron.down"
     var enabled = true
     var tracked = true
     let action: () -> Void
@@ -450,7 +470,7 @@ struct ChipMenuButton: View {
         }) {
             HStack(spacing: Theme.S.xs) {
                 Text(title).font(Theme.T.caption).tracking(tracked ? Theme.T.captionTracking : 0)
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
+                Image(systemName: glyph).font(.system(size: 8, weight: .bold))
             }
             .foregroundColor(enabled ? palette.a2 : palette.a3)
             .padding(.horizontal, Theme.S.s)
@@ -755,6 +775,7 @@ struct TopKeys: View {
     var manual: ManualKey? = nil
     var onChoose: ((String) -> Void)? = nil
     var onClear: (() -> Void)? = nil
+    var onRuleOut: ((String) -> Void)? = nil
 
     static func arranged(keys: [(String, Int)], manual: ManualKey?) -> [(name: String, percent: Int, pinned: Bool)] {
         let detector = keys.prefix(3).map { (name: $0.0, percent: $0.1, pinned: false) }
@@ -787,6 +808,12 @@ struct TopKeys: View {
             .joined(separator: ", ")
     }
 
+    func click(_ name: String, pinned: Bool, option: Bool) {
+        if option, let rule = onRuleOut { rule(name) }
+        else if pinned, let clear = onClear { clear() }
+        else { onChoose?(name) }
+    }
+
     static let groupGap: CGFloat = Theme.S.xl
     static let rankGap: CGFloat = Theme.S.xs
     static let percentGap: CGFloat = Theme.S.s
@@ -795,15 +822,15 @@ struct TopKeys: View {
         let slots = TopKeys.arranged(keys: keys, manual: manual)
         HStack(alignment: .top, spacing: TopKeys.groupGap) {
             ForEach(0..<3, id: \.self) { i in
-                if i < slots.count, let choose = onChoose {
+                if i < slots.count, onChoose != nil {
                     let slot = slots[i]
-                    let unpin = slot.pinned ? onClear : nil
-                    Button(action: { if let unpin { unpin() } else { choose(slot.name) } }) {
+                    Button(action: { click(slot.name, pinned: slot.pinned, option: NSEvent.modifierFlags.contains(.option)) }) {
                         cell(i, slot).contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                     .pointingHand()
-                    .nativeHelp(slot.pinned ? "Unpin \(slot.name): the detector decides again" : "Pin \(slot.name) as the key")
+                    .nativeHelp((slot.pinned ? "Unpin \(slot.name): the detector decides again" : "Pin \(slot.name) as the key")
+                                + (onRuleOut == nil ? "" : ". Option-click rules it out"))
                 } else {
                     cell(i, i < slots.count ? slots[i] : nil)
                 }

@@ -200,7 +200,7 @@ struct BeatKeyApp: App {
                 if let f = e.state.fileReading(page: m.pager.index), f.index != nil, f.result.file == r.file {
                     factor = m.tempoFactor
                 }
-                return RenameItem.make(r, choice: SpellingSettings.shared.manualKey, factor: factor)
+                return RenameItem.make(r, choice: SpellingSettings.shared.manualKey, ruling: SpellingSettings.shared.ruling, factor: factor)
             },
             perform: { [weak e] in e?.rename($0) })
         engine.afterAnalysis = { coordinator.offer($0) }

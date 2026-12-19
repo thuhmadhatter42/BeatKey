@@ -151,6 +151,7 @@ bool LiveAnalyzer::reading(LiveEvent *out) {
         r.keys[i].name = k.keys[i].name;
         r.keys[i].percent = (double)np::py_round_int(k.keys[i].percent);
     }
+    r.rank = k.rank;
     r.secs = np::py_round(heard_, 1);
     r.has_tuning = k.has_tuning;
     r.tuning_cents = k.tuning_cents;

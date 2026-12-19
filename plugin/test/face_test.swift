@@ -179,6 +179,26 @@ struct FaceTest {
         face.model.setFactor(.one)
         check(face.model.state.pin == nil, "unpin")
 
+        do {
+            let before = face.model.state
+            check(before.ranking != nil, "the reading carries the core's ranking of all 24 keys")
+            if let top = before.top.first?.name {
+                face.model.ruleOut(top)
+                spin(5) { FaceState.read(token).ruledOut != 0 }
+                face.model.refresh()
+                let st = face.model.state
+                let shown = PluginFace.result(st)
+                check(st.ruledOut == KeyRanking.bit(KeyRanking.index(of: top) ?? -1), "the ruling reaches the face: \(st.ruledOut)")
+                check(st.key != nil && st.key != top, "key in use after ruling \(top) out: \(st.key ?? "nil")")
+                check(shown?.keys.count == 3 && shown?.keys.contains { $0.0 == top } == false, "the face's three choices still hold \(top)")
+                check(shown?.keyInUse?.name == st.key, "the face and the sends name different keys: \(shown?.keyInUse?.name ?? "nil") vs \(st.key ?? "nil")")
+                face.model.clearRuledOut()
+                spin(5) { FaceState.read(token).ruledOut == 0 }
+                face.model.refresh()
+                check(face.model.state.key == top, "the keys came back: \(face.model.state.key ?? "nil")")
+            }
+        }
+
         // the face is the app window's: its size, the plug-in's hidden controls
         let full = FaceplateFace.pluginSize(advanced: false)
         let def = FaceHostView.size

@@ -116,10 +116,11 @@ struct LiveSession {
     private var lock = KeyLock()
 
     var state: LiveState { frozen.map { current.isActive ? .reading($0) : .held($0) } ?? current }
-    var heldNote: String? {
+    func heldNote(ruling: KeyRuling? = nil) -> String? {
         guard let f = frozen else { return nil }
         if case .failed(let m) = current { return m }
-        guard let now = current.result?.keys.first?.0, let was = f.keys.first?.0, now != was else { return nil }
+        func inUse(_ r: Result) -> String? { (ruling?.applied(to: r) ?? r).keyInUse?.name }
+        guard let c = current.result, let now = inUse(c), let was = inUse(f), now != was else { return nil }
         return "HELD · NOW HEARING \(now)"
     }
     var isHeld: Bool { frozen != nil }
@@ -151,7 +152,7 @@ struct LiveSession {
     @discardableResult
     mutating func toggleHold() -> Bool { setHold(!isHeld) }
 
-    mutating func feed(_ e: LiveEvent) {
+    mutating func feed(_ e: LiveEvent, ruling: KeyRuling? = nil) {
         guard current.isActive else { return }
         switch e {
         case .ready, .silence, .sound:   // the notice is the controller's, the reading stands
@@ -164,7 +165,7 @@ struct LiveSession {
             fail(m)
         case .reading(var r):
             r.bpmSteady = steady.feed(r.bpmExact)
-            r.keyLocked = lock.feed(r.keys.first?.0)
+            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0)
             current = .reading(r)
         }
     }
@@ -607,7 +608,7 @@ final class LiveController: ObservableObject {
         if session.isHeld { AppLog.log("listen: hold released (the LCD went to \(what))"); setHold(false) }
     }
 
-    var heldNote: String? { session.heldNote }
+    var heldNote: String? { session.heldNote(ruling: SpellingSettings.shared.ruling) }
 
     /// Logs each change of what Listen shows (key, %, BPM, lamp), never a repeat.
     private func publish() {
@@ -694,7 +695,7 @@ final class LiveController: ObservableObject {
             if case .sound(let db, let after) = e { soundBack(db: db, after: after) }
         }
         if songs.observe(e) { return }
-        session.feed(e)
+        session.feed(e, ruling: SpellingSettings.shared.ruling)
         publish()
     }
 }

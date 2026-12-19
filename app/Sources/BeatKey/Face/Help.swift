@@ -44,7 +44,8 @@ enum HelpText {
     static let tempoFactor = HelpTip(title: "×0.5 · ×1 · ×2", body: "Halve or double the BPM.")
     static let keyDial = HelpTip(title: "KEY", body: "The song's key. Ring and % show how sure Beat Key is.")
     static let confidence = HelpTip(title: "LOCKED · UNSURE", body: "LOCKED: same top key for 10 seconds. UNSURE: still changing.")
-    static let topKeys = HelpTip(title: "TOP KEYS", body: "Three likeliest keys. Click to pin, again to unpin.")
+    static let topKeys = HelpTip(title: "TOP KEYS", body: "Click to pin, again to unpin. Option-click rules out.")
+    static let ruledOut = HelpTip(title: "RULED OUT", body: "Click to bring the ruled-out keys back.")
     static let manual = HelpTip(title: "MANUAL", body: "Click to pin any of the 24 keys.")
     /// Pinned key: the dial's hover card while a key is pinned (shown help mode or not, like the
     /// wheel's cards; J 2026-11-09 15:19, pin model 2026-11-18).

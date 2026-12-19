@@ -22,9 +22,10 @@ struct MenuBarReadout: Equatable {
     /// `choice` = the Manual Key Selection; when it belongs to `r0` its key shows, in the manual look.
     static func of(_ r0: Result, factor: TempoFactor = .one, lamp: Lamp? = nil, status: String? = nil,
                    held: Bool = false,
-                   choice: KeyChoice? = SpellingSettings.shared.manualKey) -> MenuBarReadout {
+                   choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                   ruling: KeyRuling? = SpellingSettings.shared.ruling) -> MenuBarReadout {
         let manual = choice?.matches(r0) ?? false
-        let r = r0.respelled(choice: choice)
+        let r = r0.respelled(choice: choice, ruling: ruling)
         let bpm = Tempo.text(r, factor: factor).flatMap(Double.init).map { String(format: "%.1f", $0) }
         let key = r.keyInUse?.name
         let parts = [key, bpm].compactMap { $0 }
@@ -40,30 +41,32 @@ struct MenuBarReadout: Equatable {
 
     /// The engine's reading: the finished download, or the file paged to on the LCD.
     static func of(_ state: ViewState, page: Int, factor: TempoFactor,
-                   choice: KeyChoice? = SpellingSettings.shared.manualKey) -> MenuBarReadout {
-        if let f = state.fileReading(page: page) { return of(f.result, factor: factor, choice: choice) }
+                   choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                   ruling: KeyRuling? = SpellingSettings.shared.ruling) -> MenuBarReadout {
+        if let f = state.fileReading(page: page) { return of(f.result, factor: factor, choice: choice, ruling: ruling) }
         switch state {
         case .working(let s):
             return MenuBarReadout(text: nil, lamp: .listening, detail: Faceplate.stageText(s).capitalized)
         default:
-            return Result.keyOnly(choice).map { of($0, factor: factor, choice: choice) } ?? .idle
+            return Result.keyOnly(choice).map { of($0, factor: factor, choice: choice, ruling: ruling) } ?? .idle
         }
     }
 
     /// Listen's reading; nil when Listen is off (the engine's reading shows).
     static func of(live: LiveState, source: String, factor: TempoFactor, held: Bool = false,
-                   choice: KeyChoice? = SpellingSettings.shared.manualKey) -> MenuBarReadout? {
+                   choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                   ruling: KeyRuling? = SpellingSettings.shared.ruling) -> MenuBarReadout? {
         switch live {
         case .off:
             return nil
         case .failed:
             return MenuBarReadout(text: nil, lamp: nil, detail: "Listening stopped")
         case .listening:
-            if let r = Result.keyOnly(choice) { return of(r, factor: factor, choice: choice) }
+            if let r = Result.keyOnly(choice) { return of(r, factor: factor, choice: choice, ruling: ruling) }
             return MenuBarReadout(text: nil, lamp: .listening, detail: "Listening · \(source)")
         case .reading(let r), .held(let r):
             let m = of(r, factor: factor, lamp: live.lamp, status: live.status(source: source), held: held,
-                       choice: choice)
+                       choice: choice, ruling: ruling)
             // No key in the menu bar until Beat Key is sure (green): an unsure guess is not a key.
             // The coloured key says how far along it is; the popover still shows the top 3.
             // A Manual Key Selection is not a guess: its key shows at once.
@@ -134,13 +137,13 @@ final class StatusItemController: NSObject, NSMenuDelegate, NSPopoverDelegate {
         Publishers.CombineLatest(
             Publishers.CombineLatest4(engine.$state, model.$pager, model.$tempoFactor,
                                       live.$state.combineLatest(live.$sourceName)),
-            recents.$readings.combineLatest(live.$isHeld, SpellingSettings.shared.$manualKey, palette))
+            recents.$readings.combineLatest(live.$isHeld, SpellingSettings.shared.keyState, palette))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] a, b in
                 let (state, pager, factor, l) = a
-                let (readings, held, choice, palette) = b
-                let r = MenuBarReadout.of(live: l.0, source: l.1, factor: factor, held: held, choice: choice)
-                    ?? MenuBarReadout.of(state, page: pager.index, factor: factor, choice: choice)
+                let (readings, held, key, palette) = b
+                let r = MenuBarReadout.of(live: l.0, source: l.1, factor: factor, held: held, choice: key.choice, ruling: key.ruling)
+                    ?? MenuBarReadout.of(state, page: pager.index, factor: factor, choice: key.choice, ruling: key.ruling)
                 _ = readings; self?.show(r, palette: palette)
             }
             .store(in: &bag)
