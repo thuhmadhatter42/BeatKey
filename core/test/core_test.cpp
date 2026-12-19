@@ -14,11 +14,14 @@
  */
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -452,14 +455,53 @@ void test_file() {
 }
 
 // ------------------------------------------------------------------ live
-bool wait_for(const bk_analyzer *a, uint64_t readings, int timeout_ms) {
-    bk_snapshot s;
-    for (int waited = 0; waited < timeout_ms; waited += 10) {
-        bk_analyzer_snapshot(a, &s);
-        if (s.readings >= readings) return true;
-        sleep_ms(10);
+struct Waker {
+    std::mutex mu;
+    std::condition_variable cv;
+    uint64_t n = 0;
+};
+
+void wake(void *ctx) {
+    Waker *w = static_cast<Waker *>(ctx);
+    {
+        std::lock_guard<std::mutex> lock(w->mu);
+        w->n++;
     }
-    return false;
+    w->cv.notify_all();
+}
+
+uint64_t wakes(Waker &w) {
+    std::lock_guard<std::mutex> lock(w.mu);
+    return w.n;
+}
+
+const auto kStall = std::chrono::seconds(120);
+
+template <class Done>
+bool await(Waker &w, Done done) {
+    for (;;) {
+        const uint64_t seen = wakes(w);
+        if (done()) return true;
+        std::unique_lock<std::mutex> lock(w.mu);
+        if (!w.cv.wait_for(lock, kStall, [&] { return w.n != seen; })) return false;
+    }
+}
+
+bool await_seq(const bk_analyzer *a, Waker &w, uint64_t seq, bk_snapshot &s) {
+    return await(w, [&] {
+        bk_analyzer_snapshot(a, &s);
+        return s.seq >= seq;
+    });
+}
+
+bool push_chunk(bk_analyzer *a, Waker &w, const float *x, size_t n, bk_snapshot &s) {
+    bk_analyzer_snapshot(a, &s);
+    const uint64_t seq = s.seq;
+    const size_t took = bk_analyzer_push(a, x, n);
+    CHECK(took == n, "push_chunk: expected %zu frames taken, got %zu", n, took);
+    const bool ok = await_seq(a, w, seq + 1, s);
+    CHECK(ok, "push_chunk: expected a snapshot after seq %llu, the worker gave none for %lld s", (unsigned long long)seq, (long long)kStall.count());
+    return ok;
 }
 
 void test_live() {
@@ -524,13 +566,15 @@ void test_live() {
     CHECK(a != nullptr, "create: %s", err);
     if (!a) return;
     CHECK(log_has_since(mark, "instance created: host test.host, format TEST, version"), "no log line for the instance");
+    Waker waker;
+    bk_analyzer_set_listener(a, wake, &waker);
     bk_snapshot s;
     bk_analyzer_snapshot(a, &s);
     CHECK(s.has_reading == 0 && s.readings == 0 && s.error == 0, "a fresh analyzer already has a reading");
     CHECK(bk_analyzer_key(a) == -2, "a fresh analyzer's key is %d, want -2 (no reading)", bk_analyzer_key(a));
 
     // the audio thread: stereo blocks of 512, armed under the tripwire.  Half a second goes in, then
-    // the test waits for the worker to have taken it (and made the reading it causes), so the run
+    // the test waits for the worker's next snapshot (one per chunk it has finished), so the run
     // does not depend on how fast this Mac is and nothing may be dropped.
     std::vector<float> left(x), right(x);
     const float *chans[2] = {left.data(), right.data()};
@@ -538,6 +582,8 @@ void test_live() {
     bool kept_up = true;
     for (size_t i = 0; i < readings_after.size(); i++) {
         const size_t pushed = i * chunk;
+        bk_analyzer_snapshot(a, &s);
+        const uint64_t seq = s.seq;
         tw_arm();
         for (size_t off = 0; off < chunk; off += 512) {
             const float *p[2] = {chans[0] + pushed + off, chans[1] + pushed + off};
@@ -546,13 +592,15 @@ void test_live() {
         tw_disarm();
         mallocs += tw_mallocs();
         locks += tw_locks();
-        for (int waited = 0; a->ring.available() != 0 && waited < 20000; waited += 2) sleep_ms(2);
-        kept_up = kept_up && wait_for(a, readings_after[i], 20000);
+        const bool got = await_seq(a, waker, seq + 1, s);
+        CHECK(got, "chunk %zu: expected a snapshot after seq %llu, the worker gave none for %lld s", i, (unsigned long long)seq, (long long)kStall.count());
+        CHECK(!got || s.readings == readings_after[i], "chunk %zu: expected %zu readings, got %llu", i, readings_after[i], (unsigned long long)s.readings);
+        kept_up = kept_up && got && s.readings == readings_after[i];
+        if (!got) break;
     }
     CHECK(mallocs == 0, "the audio-thread path allocated %ld times", mallocs);
     CHECK(locks == 0, "the audio-thread path locked %ld times", locks);
     CHECK(kept_up, "the worker did not make the readings the chunks call for");
-    sleep_ms(100);
     bk_analyzer_snapshot(a, &s);
     {
         // the audio thread's key: one lock-free load, the newest reading's top key
@@ -589,11 +637,7 @@ void test_live() {
     const uint64_t seq_before = s.seq;
     mark = log_mark();
     bk_analyzer_new_song(a);
-    for (int waited = 0; waited < 2000; waited += 10) {
-        bk_analyzer_snapshot(a, &s);
-        if (s.song == 1) break;
-        sleep_ms(10);
-    }
+    CHECK(await_seq(a, waker, seq_before + 1, s), "new_song: expected a snapshot after seq %llu, the worker gave none for %lld s", (unsigned long long)seq_before, (long long)kStall.count());
     CHECK(s.song == 1 && s.reading_song == 0 && s.seq > seq_before, "song %llu reading_song %llu", (unsigned long long)s.song, (unsigned long long)s.reading_song);
     CHECK(log_has_since(mark, "new song: announced"), "no log line for the new song");
     CHECK(s.song_why == BK_SONG_ANNOUNCED, "song_why %d after bk_analyzer_new_song", s.song_why);
@@ -601,15 +645,7 @@ void test_live() {
     // silence: 3 s of it flips `silent`
     std::vector<float> zeros((size_t)rate * 4, 0.0f);
     mark = log_mark();
-    for (size_t off = 0; off < zeros.size(); off += chunk) {
-        bk_analyzer_push(a, zeros.data() + off, chunk);
-        for (int waited = 0; a->ring.available() != 0 && waited < 20000; waited += 2) sleep_ms(2);
-    }
-    for (int waited = 0; waited < 2000; waited += 10) {
-        bk_analyzer_snapshot(a, &s);
-        if (s.silent) break;
-        sleep_ms(10);
-    }
+    for (size_t off = 0; off < zeros.size(); off += chunk) push_chunk(a, waker, zeros.data() + off, chunk, s);
     CHECK(s.silent == 1, "4 s of zeros did not read as silence");
     CHECK(s.silence_db <= -50.0, "silence_db %.1f", s.silence_db);
     CHECK(log_has_since(mark, "silence: 3 s under -50 dB"), "no log line for the silence");
@@ -617,14 +653,8 @@ void test_live() {
     // garbage from the host: refused, said, heard as silence; the analyzer keeps going
     std::vector<float> garbage(chunk, NAN);
     mark = log_mark();
-    bk_analyzer_push(a, garbage.data(), garbage.size());
-    for (int waited = 0; waited < 20000 && !log_has_since(mark, "not audio"); waited += 20) sleep_ms(20);
+    push_chunk(a, waker, garbage.data(), garbage.size(), s);
     CHECK(log_has_since(mark, "REFUSED: the host sent samples that are not audio"), "no log line for the garbage chunk");
-    for (int waited = 0; waited < 5000; waited += 10) {      // the snapshot follows the log line
-        bk_analyzer_snapshot(a, &s);
-        if (s.refused_chunks) break;
-        sleep_ms(10);
-    }
     CHECK(s.error == 0, "a garbage chunk stopped the analyzer");
     CHECK(s.refused_chunks == 1, "refused chunks %llu, want 1", (unsigned long long)s.refused_chunks);
 
@@ -633,7 +663,7 @@ void test_live() {
     size_t took = 0;
     for (int i = 0; i < 6; i++) took += bk_analyzer_push(a, x.data(), (size_t)rate * 4);
     CHECK(took < (size_t)rate * 24, "24 s pushed at once all fitted in the ring (it holds about 11 s)");
-    for (int waited = 0; waited < 20000 && !log_has_since(mark, "ring full"); waited += 20) sleep_ms(20);
+    CHECK(await(waker, [&] { return log_has_since(mark, "ring full"); }), "overflow: expected a 'ring full' line, the worker gave no snapshot for %lld s", (long long)kStall.count());
     bk_analyzer_snapshot(a, &s);
     CHECK(s.dropped_frames == (size_t)rate * 24 - took, "dropped %llu, expected %zu", (unsigned long long)s.dropped_frames, (size_t)rate * 24 - took);
     CHECK(log_has_since(mark, "ring full"), "no log line for the dropped audio");
@@ -647,6 +677,7 @@ void test_live() {
         a = bk_analyzer_create(&cfg, err, sizeof err);
         CHECK(a != nullptr, "create: %s", err);
         if (!a) return;
+        bk_analyzer_set_listener(a, wake, &waker);
         mark = log_mark();
         CHECK(bk_analyzer_set_silence_gap(a, 0.5) == BK_ERR_BAD_ARG, "a 0.5 s gap was taken");
         CHECK(bk_analyzer_set_silence_gap(a, NAN) == BK_ERR_BAD_ARG, "a NaN gap was taken");
@@ -654,12 +685,7 @@ void test_live() {
         const std::vector<float> music = clip(rate, 2.0, 120);
         const std::vector<float> quiet((size_t)rate * 4, 0.0f);
         auto feed = [&](const std::vector<float> &v) {
-            for (size_t off = 0; off + chunk <= v.size(); off += chunk) {
-                bk_analyzer_push(a, v.data() + off, chunk);
-                for (int waited = 0; a->ring.available() != 0 && waited < 20000; waited += 2) sleep_ms(2);
-            }
-            sleep_ms(100);
-            bk_analyzer_snapshot(a, &s);
+            for (size_t off = 0; off + chunk <= v.size(); off += chunk) push_chunk(a, waker, v.data() + off, chunk, s);
         };
         feed(music);
         feed(quiet);
@@ -675,25 +701,25 @@ void test_live() {
         a = bk_analyzer_create(&cfg, err, sizeof err);
         CHECK(a != nullptr, "create: %s", err);
         if (!a) return;
-        static std::atomic<int> calls{0};
-        calls = 0;
-        bk_analyzer_set_listener(a, [](void *ctx) { static_cast<std::atomic<int> *>(ctx)->fetch_add(1); }, &calls);
+        Waker lw;
+        auto calls = [&] { return (int)wakes(lw); };
+        bk_analyzer_set_listener(a, wake, &lw);
         sleep_ms(300);
-        CHECK(calls.load() == 0, "the listener was called %d times with no audio", calls.load());
+        CHECK(calls() == 0, "the listener was called %d times with no audio", calls());
         const std::vector<float> one = clip(rate, 1.0, 120);
         bk_analyzer_push(a, one.data(), chunk - 1);
         sleep_ms(300);
-        CHECK(calls.load() == 0, "less than a chunk woke the worker (%d calls)", calls.load());
+        CHECK(calls() == 0, "less than a chunk woke the worker (%d calls)", calls());
         bk_analyzer_push(a, one.data() + chunk - 1, 1);
-        for (int waited = 0; calls.load() == 0 && waited < 5000; waited += 2) sleep_ms(2);
-        CHECK(calls.load() == 1, "one whole chunk gave %d listener calls, not 1", calls.load());
+        CHECK(await(lw, [&] { return calls() >= 1; }), "one whole chunk: expected 1 listener call, got none for %lld s", (long long)kStall.count());
+        CHECK(calls() == 1, "one whole chunk: expected 1 listener call, got %d", calls());
         bk_analyzer_new_song(a);
-        for (int waited = 0; calls.load() < 2 && waited < 5000; waited += 2) sleep_ms(2);
-        CHECK(calls.load() == 2, "new_song did not wake the worker at once (%d calls)", calls.load());
+        CHECK(await(lw, [&] { return calls() >= 2; }), "new_song: expected 2 listener calls in all, got %d after %lld s", calls(), (long long)kStall.count());
+        CHECK(calls() == 2, "new_song: expected 2 listener calls in all, got %d", calls());
         bk_analyzer_destroy(a);
-        const int after = calls.load();
+        const int after = calls();
         sleep_ms(100);
-        CHECK(calls.load() == after, "the listener was called after destroy");
+        CHECK(calls() == after, "after destroy: expected %d listener calls, got %d", after, calls());
     }
 
     // any order, many times: nothing hangs, nothing crashes, the worker starts again each time
