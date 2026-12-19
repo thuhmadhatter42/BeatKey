@@ -53,10 +53,10 @@ enum AutoTuneButton {
 }
 
 /// The one hand-off to the Beat Key app behind SEND BPM and DOWNLOAD (plugin F5: these were two copies).
-/// It owns: the sandbox and install checks, the app's `reading` answer as the sign it is listening, ping a
-/// running app (or open it without bringing it forward, then ping), "send anyway" when a running app stays
-/// quiet, the press kept alive until it is done (even if the face closes), and the clean-up. The owner gives
-/// the payload (`post`, called once), handles its own reply notification, arms its own timeouts through
+/// It owns: the sandbox and install checks, the app's `reading` as the sign it is listening, one `request` to
+/// a running app (or open it without bringing it forward and wait for the `reading` it posts at launch),
+/// "send anyway" when a running app stays quiet, the press kept alive until it is done (even if the face
+/// closes), and the clean-up. The owner gives the payload (`post`, called once), handles its own reply notification, arms its own timeouts through
 /// `timer`, and ends the hand-off with `end()` from its finish.
 final class AppHandoff {
     /// The outside world, swappable for tests (plugin/test/face_test.swift).
@@ -152,43 +152,34 @@ final class AppHandoff {
             return
         }
         guard let app = env.appURL() else { fail(notInstalled); return }
-        // the app answers `request` with a `reading`: that is how we know it is listening
         observers.append(env.observe(AppHandoff.readingName) { [weak self] _ in self?.send() })
         observers.append(env.observe(replyName) { [weak self] info in
             guard let self, !self.finished else { return }
             onReply(info)
         })
         if env.appRunning() {
-            ping(for: env.pingWait, launched: false)
+            ask(for: env.pingWait, launched: false)
         } else {
             progress("Opening Beat Key…")
             FaceLog.line(token, "\(what): the Beat Key app is not running; opening \(app.path)")
             env.launch(app) { [weak self] err in
                 guard let self, !self.finished else { return }
                 if let err { self.fail(Failure(line: "Couldn't open Beat Key.", detail: "opening \(app.path) failed: \(err)")) }
-                else { self.ping(for: self.env.launchWait, launched: true) }
+                else { self.ask(for: self.env.launchWait, launched: true) }
             }
         }
     }
 
-    /// Posts `request` every half second until the app answers or `wait` passes.
-    private func ping(for wait: TimeInterval, launched: Bool) {
-        let started = Date()
-        env.post(AppHandoff.requestName, nil)
-        timer(0.5, repeats: true) { [weak self] t in
-            guard let self, !self.finished, !self.posted else { t.invalidate(); return }
-            if Date().timeIntervalSince(started) >= wait {
-                t.invalidate()
-                if launched {
-                    self.fail(Failure(line: "Beat Key didn't start listening.", detail: "the app was opened but did not answer within \(Int(wait)) s"))
-                } else {
-                    // a running app that does not answer `request` may still take the payload; the owner's timeout judges
-                    FaceLog.line(self.token, "\(self.what): the app did not answer the ping in \(Int(wait)) s; sending anyway")
-                    self.send()
-                }
-                return
+    private func ask(for wait: TimeInterval, launched: Bool) {
+        if !launched { env.post(AppHandoff.requestName, nil) }
+        timer(wait, repeats: false) { [weak self] _ in
+            guard let self, !self.finished, !self.posted else { return }
+            if launched {
+                self.fail(Failure(line: "Beat Key didn't start listening.", detail: "the app was opened but did not announce itself within \(Int(wait)) s"))
+            } else {
+                FaceLog.line(self.token, "\(self.what): the app did not answer the ping in \(Int(wait)) s; sending anyway")
+                self.send()
             }
-            self.env.post(AppHandoff.requestName, nil)
         }
     }
 
@@ -221,7 +212,6 @@ final class AppHandoff {
     }
 }
 
-/// One SEND BPM press, from the press to the read-back, through AppHandoff.
 final class BPMSend {
     let token: UInt64
     let bpm: Double
@@ -231,6 +221,7 @@ final class BPMSend {
     private let hostTempoBefore: Double?
     private let progress: (String) -> Void
     private let done: (SendResult) -> Void
+    private var appMessage: String?
 
     init(token: UInt64, bpm: Double, hostTempo: @escaping () -> Double?, env: AppHandoff.Env = .live,
          progress: @escaping (String) -> Void, done: @escaping (SendResult) -> Void) {
@@ -246,7 +237,6 @@ final class BPMSend {
     var bpmText: String { PluginSend.bpmText(bpm) }
     private var env: AppHandoff.Env { handoff.env }
 
-    /// Main thread.
     func start() {
         FaceLog.line(token, "send BPM \(bpmText): pressed (request \(requestID.prefix(8)))")
         handoff.start(owner: self, feature: "SEND BPM", payload: "the BPM",
@@ -279,28 +269,26 @@ final class BPMSend {
                               detail: "the app answered: \(r.message)"))
             return
         }
-        readBack(appMessage: r.message, started: Date())
+        appMessage = r.message
+        heard()
+        guard !handoff.finished else { return }
+        handoff.timer(env.readBackWait, repeats: false) { [weak self] _ in self?.gaveUp() }
     }
 
-    /// The proof: the session tempo, read from the host, moves to the BPM sent.
-    private func readBack(appMessage: String, started: Date) {
-        handoff.timer(0.1, repeats: true) { [weak self] t in
-            guard let self, !self.handoff.finished else { t.invalidate(); return }
-            let now = self.readHostTempo()
-            if let now, abs(now - self.bpm) < 0.005 {
-                t.invalidate()
-                self.finish(SendResult(ok: true, line: "Session tempo \(PluginSend.bpmText(now))",
-                                       detail: "the app: \(appMessage); the host now reports \(PluginSend.bpmText(now))"))
-            } else if Date().timeIntervalSince(started) >= self.env.readBackWait {
-                t.invalidate()
-                if let now {
-                    self.finish(SendResult(ok: false, line: "Session still \(PluginSend.bpmText(now))",
-                                           detail: "the app said: \(appMessage); but the host still reports \(PluginSend.bpmText(now)) after \(self.env.readBackWait) s"))
-                } else {
-                    self.finish(SendResult(ok: true, line: "Sent \(self.bpmText). Host won't say its tempo.",
-                                           detail: "the app: \(appMessage); this host does not report its tempo to plug-ins, so it cannot be read back"))
-                }
-            }
+    func heard() {
+        guard let msg = appMessage, !handoff.finished, let now = readHostTempo(), abs(now - bpm) < 0.005 else { return }
+        finish(SendResult(ok: true, line: "Session tempo \(PluginSend.bpmText(now))",
+                          detail: "the app: \(msg); the host now reports \(PluginSend.bpmText(now))"))
+    }
+
+    private func gaveUp() {
+        guard let msg = appMessage, !handoff.finished else { return }
+        if let now = readHostTempo() {
+            finish(SendResult(ok: false, line: "Session still \(PluginSend.bpmText(now))",
+                              detail: "the app said: \(msg); but the host still reports \(PluginSend.bpmText(now)) after \(env.readBackWait) s"))
+        } else {
+            finish(SendResult(ok: true, line: "Sent \(bpmText). Host won't say its tempo.",
+                              detail: "the app: \(msg); this host does not report its tempo to plug-ins, so it cannot be read back"))
         }
     }
 
@@ -309,7 +297,7 @@ final class BPMSend {
         handoff.end()
         let before = hostTempoBefore.map { " (session was \(PluginSend.bpmText($0)))" } ?? ""
         FaceLog.send(token, what: "BPM", value: bpmText, ok: r.ok, outcome: r.detail + before)
-        if !r.ok {   // a failed hand-off to the app: its one beatkey.log line, what the app's REPORT sends
+        if !r.ok {
             PluginErrorLog.write(.appListener, "SEND BPM \(bpmText) failed: \(r.detail)\(before)", host: env.host().name)
         }
         done(r)

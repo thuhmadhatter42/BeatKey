@@ -1,28 +1,26 @@
 import AppKit
 import SwiftUI
 
-/// One face's state: what the instance says (polled 4 times a second while on screen), the line under
-/// the reading, and the two buttons' work. Main thread only.
 final class FaceModel: ObservableObject {
     let token: UInt64
     @Published private(set) var state = FaceState()
-    /// The face's message line (a send's outcome, a refusal); nil = the instance's own status.
     @Published private(set) var line: FaceLine?
     @Published private(set) var sendingBPM = false
-    /// The link field (DOWNLOAD), its focus, and the Open Audio field's (hidden in a plug-in).
     @Published var url = ""
     @Published var fieldFocused = false
     @Published var pickFocused = false
-    /// A DOWNLOAD is under way (the caps go dark).
     @Published private(set) var downloading = false
     @Published private(set) var reading = false
-    /// The DOWNLOAD menu is open (Pro Tools: where the beat goes).
     @Published var downloadMenuOpen = false
     @Published var colorOpen = false
 
-    private var timer: Timer?
+    private(set) var following = false
+    private(set) var shown = 0
+    private(set) var woken = 0
+    private var seen: UInt64 = 0
+    private weak var bpmSend: BPMSend?
     private var lineExpiry: Timer?
-    /// Tests swap these (plugin/test/face_test.swift).
+    private static let followers = NSHashTable<FaceModel>.weakObjects()
     var appEnv: AppHandoff.Env = .live
     var autoTuneURL: URL = AutoTuneSend.handoffURL
     var pickAudio: (@escaping (URL?) -> Void) -> Void = { done in
@@ -37,26 +35,54 @@ final class FaceModel: ObservableObject {
     }
 
     deinit {
-        timer?.invalidate()
+        if following { _ = bkp_view_watch(token, 0) }
         lineExpiry?.invalidate()
     }
 
     func start() {
-        guard timer == nil else { return }
-        refresh()
-        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.refresh() }
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        guard !following else { return }
+        guard bkp_view_watch(token, 1) == 0 else {
+            FaceLog.line(token, "ERROR face: the instance will not say when it changes; the face shows what it reads now and nothing later")
+            refresh()
+            return
+        }
+        following = true
+        FaceModel.followers.add(self)
+        FaceLog.line(token, "face: following the instance")
+        heard()
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        guard following else { return }
+        following = false
+        FaceModel.followers.remove(self)
+        _ = bkp_view_watch(token, 0)
+        FaceLog.line(token, "face: stopped following the instance (\(woken) wakes, \(shown) changes shown)")
+    }
+
+    static func changed() {
+        for m in followers.allObjects { m.heard() }
+    }
+
+    private func heard() {
+        woken += 1
+        var n: UInt64 = 0
+        guard bkp_view_changes(token, &n) == 0 else {
+            if state.alive { refresh() }
+            return
+        }
+        guard n != seen else { return }
+        seen = n
+        refresh()
+        bpmSend?.heard()
     }
 
     func refresh() {
         let s = FaceState.read(token)
-        if s != state { state = s }
+        if s != state {
+            state = s
+            shown += 1
+        }
     }
 
     static func clipboardLink() -> String? {
@@ -64,16 +90,11 @@ final class FaceModel: ObservableObject {
         return PluginDownload.isLink(text) ? text.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 
-    // MARK: DOWNLOAD (overnight plan §4-§5)
-
-    /// The host: Pro Tools imports (the menu); any other host saves and shows the file in Finder.
     var hostIsProTools: Bool {
         let h = appEnv.host()
         return PluginDownload.isProTools(bundleID: h.bundleID, name: h.name)
     }
 
-    /// DOWNLOAD pressed with a link in the field: in Pro Tools the menu opens (nothing is pre-selected,
-    /// nothing runs until a pick); elsewhere the file is saved and shown in Finder.
     func downloadPressed() {
         guard !downloading else { NSSound.beep(); return }
         let link = url.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -85,7 +106,6 @@ final class FaceModel: ObservableObject {
         if hostIsProTools { downloadMenuOpen.toggle() } else { startDownload(nil) }
     }
 
-    /// A pick from the menu (nil = Save Only): the download starts.
     func startDownload(_ placement: DownloadPlacement?, settings: FaceSettings = .shared) {
         downloadMenuOpen = false
         guard !downloading else { return }
@@ -104,8 +124,6 @@ final class FaceModel: ObservableObject {
                          self.show(r.message, kind: r.ok ? .ok : .error, detail: r.path.isEmpty ? nil : r.path, hold: r.ok ? 10 : 20)
                      }).start()
     }
-
-    // MARK: IMPORT AUDIO, ANALYZE SELECTION
 
     var canAnalyzeSelection: Bool {
         let h = appEnv.host()
@@ -150,7 +168,6 @@ final class FaceModel: ObservableObject {
                          let failure = r.ok ? FaceModel.give(r, kind, to: token, host: host) : r.message
                          guard let self else { return }
                          self.reading = false
-                         self.refresh()
                          self.show(failure ?? r.message, kind: failure == nil ? .ok : .error, hold: failure == nil ? 6 : 20)
                      }).start()
     }
@@ -174,8 +191,6 @@ final class FaceModel: ObservableObject {
         PluginErrorLog.write(kind.source, why, host: appEnv.host().name)
     }
 
-    // MARK: the line
-
     func show(_ text: String, kind: FaceLine.Kind, detail: String? = nil, link: URL? = nil, hold: TimeInterval? = nil) {
         lineExpiry?.invalidate()
         line = FaceLine(text: text, kind: kind, detail: detail, link: link)
@@ -185,7 +200,6 @@ final class FaceModel: ObservableObject {
         lineExpiry = t
     }
 
-    /// What the line says when no message is up: the instance's status, else the reading's state.
     var statusText: (String, FaceLine.Kind) {
         if !state.alive { return ("This instance is closed.", .error) }
         if !state.status.isEmpty { return (state.status, .error) }
@@ -202,8 +216,6 @@ final class FaceModel: ObservableObject {
         if !state.hasReading { return ("Play the track. Key + BPM in seconds.", .info) }
         return ("", .info)
     }
-
-    // MARK: the buttons
 
     func sendAutoTune() {
         let r = AutoTuneButton.send(token: token, key: state.key, to: autoTuneURL)
@@ -226,18 +238,15 @@ final class FaceModel: ObservableObject {
                                self?.sendingBPM = false
                                self?.show(r.line, kind: r.ok ? .ok : .error, detail: r.detail, link: r.link)
                            })
+        bpmSend = send
         send.start()
     }
 
-    // MARK: one click away
-
-    /// Pins `name`, or unpins when it is the pin already (Board Talk: "Click to pin, again to unpin").
     func togglePin(_ name: String) {
         let unpin = state.pin == name
         let rc = unpin ? bkp_view_set_pin(token, nil) : name.withCString { bkp_view_set_pin(token, $0) }
         if rc != 0 { show("Couldn't pin \(name).", kind: .error) }
         FaceLog.line(token, unpin ? "face: unpinned \(name)" : "face: pinned \(name)\(rc != 0 ? " REFUSED" : "")")
-        refresh()
     }
 
     func ruleOut(_ key: String) {
@@ -254,32 +263,27 @@ final class FaceModel: ObservableObject {
         if state.pin == key { _ = bkp_view_set_pin(token, nil) }
         if bkp_view_set_ruled_out(token, next) != 0 { show("Couldn't rule out \(key).", kind: .error) }
         FaceLog.line(token, "face: ruleout \(key) · \(next.nonzeroBitCount) out")
-        refresh()
     }
 
     func clearRuledOut() {
         if bkp_view_set_ruled_out(token, 0) != 0 { show("Couldn't bring the keys back.", kind: .error) }
         FaceLog.line(token, "face: ruleout cleared")
-        refresh()
     }
 
     func unpin() {
         _ = bkp_view_set_pin(token, nil)
         FaceLog.line(token, "face: unpinned")
-        refresh()
     }
 
     func setFactor(_ f: TempoFactor) {
         if bkp_view_set_tempo_mult(token, f.mult) != 0 { show("Couldn't set \(f.label ?? "×1").", kind: .error) }
         FaceLog.line(token, "face: tempo \(f.label ?? "×1")")
-        refresh()
     }
 
     func newSong() {
         _ = bkp_view_new_song(token)
         FaceLog.line(token, "face: new song")
         show(state.clips ? "Cleared. Analyze a clip." : "New song. Listening…", kind: .info)
-        refresh()
     }
 
     var version: String { String(cString: bkp_view_version()) }

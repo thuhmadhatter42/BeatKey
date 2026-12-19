@@ -15,8 +15,8 @@
  * Plain C API so the shims (C++ / Objective-C) and the SwiftUI face (step 9) call the same thing.
  *
  * Threads:
- *   bkp_process, bkp_set_host_tempo,                the AUDIO thread: no allocation, no lock, no log,
- *   bkp_midi_process                                no system call (the tripwire test proves it).
+ *   bkp_process, bkp_set_host_tempo,                the AUDIO thread: no allocation, no lock, no log
+ *   bkp_midi_process                                (the tripwire test proves it).
  *   bkp_host_tempo, bkp_bypass, bkp_midi,           any thread, lock-free.
  *   bkp_midi_route, bkp_midi_sounding
  *   everything else                                 any NON-audio thread (host main thread, UI); they
@@ -82,6 +82,13 @@ int bkp_set_reading(bkp_instance *p, const bk_reading *r, const char *name, cons
 const char *bkp_reading_name(bkp_instance *p, char *buf, size_t cap);
 /* One plain sentence: "" when analyzing, else why not (weights missing, no rate yet, ...). */
 const char *bkp_status(bkp_instance *p, char *buf, size_t cap);
+
+typedef void (*bkp_change_hook)(void);
+void bkp_set_change_hook(bkp_change_hook hook);
+int bkp_watch(bkp_instance *p, int on);
+uint64_t bkp_changes(const bkp_instance *p);
+double bkp_changes_taken(void);
+void bkp_changed(bkp_instance *p);
 
 /* ---- session choices ---- */
 /* Pin a key (one of the 24 names the core reads out: bk_key_index), or
@@ -169,7 +176,6 @@ int bkp_midi_process(bkp_instance *p, int host_takes, bkp_midi_event *ev);
 int bkp_midi_route(const bkp_instance *p);
 /* For the face: the key index whose chord is held now, -1 = none. */
 int bkp_midi_sounding(const bkp_instance *p);
-/* The face's poll: one log line when the route changed since the last call (non-audio thread). */
 void bkp_midi_log_route(bkp_instance *p);
 
 /* ---- session state (the host's chunk) ---- */

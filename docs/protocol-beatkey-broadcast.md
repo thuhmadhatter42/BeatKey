@@ -85,7 +85,7 @@ Plan `docs/plans/plugin-2026-11-19.md` §S1. No plug-in format can set the host'
 
 1. Sandboxed host (`APP_SANDBOX_CONTAINER_ID` set): says so, sends nothing.
 2. App not installed: "SEND BPM needs the Beat Key app." with a GET IT link to the download page.
-3. App not running: opens it in the background, then posts `request` every 0.5 s until a `reading` answers (15 s at most). A running app gets 3 s to answer before the send goes anyway.
+3. App not running: opens it in the background and waits for the `reading` Beat Key posts when it finishes launching (it posts one at launch, with its request listener already on); no `request` is posted, none is repeated (15 s at most, then "Beat Key didn't start listening."). App running: posts one `request`; the `reading` answer, or a `reading` it posts later when it becomes ready, sends the payload. A running app that stays quiet for 3 s gets the send anyway.
 4. Posts `send`, waits 8 s (`PluginSend.pluginTimeout`) for the `sent` with its requestID. None: "Beat Key app didn't answer. Update it?"
 5. On `ok`: reads the host's tempo back for up to 2 s. Moved: "Session tempo 141.98". Not moved: "Session still 120.00". The host gives plug-ins no tempo: "Sent 141.98. Host won't say its tempo."
 
