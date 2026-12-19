@@ -13,7 +13,7 @@ T=$(mktemp -d "$ROOT/plugin/build.noindex/proof.XXXXXX")
 mkdir -p "$T/logs" "$T/shots"
 echo "import-proof: logs in $T"
 (cd "$ROOT/app" && BKP_IMPORT_BIN="$BIN" BKP_IMPORT_WIRE="$WIRE" BKP_IMPORT_COUNT="$COUNT" \
-  swift test --skip-build --filter testServeARealFileToThePlugin) > "$T/app.txt" 2>&1 &
+  "$ROOT/app/swiftpm.sh" test --skip-build --filter testServeARealFileToThePlugin) > "$T/app.txt" 2>&1 &
 APP=$!
 sleep 8
 rc=0
