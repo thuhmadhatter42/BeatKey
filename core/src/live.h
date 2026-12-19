@@ -19,6 +19,7 @@
 #include "boundary.h"
 #include "hpcp.h"
 #include "key.h"
+#include "tempocnn.h"
 
 namespace bk {
 
@@ -75,6 +76,7 @@ private:
     std::vector<float> carry_;             // samples not yet framed for HPCP
     std::vector<HpcpFrame> frames_;        // last 30 s of HPCP frames
     std::vector<Peaks> peaks_;             // their spectral peaks
+    std::vector<int> votes_;
     double heard_ = 0.0, since_reading_ = 0.0, silent_run_ = 0.0, last_db_ = -120.0;
     bool silenced_ = false;                // a Silence event went out and its Sound has not yet
 };

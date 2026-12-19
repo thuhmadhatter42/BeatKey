@@ -124,14 +124,10 @@ extension HarmonyPrefs {
 }
 
 extension PocketState {
-    /// The reading the popover acts on (send, export, Auto-Tune, Broadcast): Listen's while it is
-    /// on, else the finished download or the file paged to (what the readout shows), with where it
-    /// came from. THE one place the app's current reading is chosen. `choice` = the picked key,
-    /// passed in by a caller that holds the new value before the property has changed.
     static func shownReading(_ state: ViewState, live: LiveState, page: Pager,
                              choice: KeyChoice? = SpellingSettings.shared.manualKey) -> (result: Result, source: ShownSource)? {
         if let r = live.result { return (r.respelled(choice: choice), .listen) }
-        if live.isActive, let r = Result.keyOnly(choice) { return (r, .listen) }
+        if live.isActive { return Result.keyOnly(choice).map { ($0, .listen) } }
         if let f = state.fileReading(page: page.index) { return (f.result.respelled(choice: choice), .file) }
         return Result.keyOnly(choice).map { ($0, .listen) }
     }

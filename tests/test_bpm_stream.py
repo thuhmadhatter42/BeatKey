@@ -73,6 +73,17 @@ class TestLiveAnalyzer(unittest.TestCase):
         self.assertAlmostEqual(last["bpm_exact"], 120.0, delta=0.5)
         self.assertIn("Am", [k for k, _ in last["keys"]])
 
+    def test_bpm_is_the_vote_of_the_last_30_s_of_readings(self):
+        live = bpm.LiveAnalyzer(hop=2.0)
+        evs = self.feed(live, np.concatenate([click_drone(30, bpm_=120.0), click_drone(60, bpm_=90.0)]))
+        self.assertFalse([e for e in evs if e["event"] in ("reset", "boundary")])
+        bpms = [(e["secs"], float(e["bpm"])) for e in evs if e["event"] == "reading" and e["bpm"]]
+        at = lambda secs: next(b for s, b in bpms if s >= secs)
+        self.assertEqual(at(44.0), 120.0)
+        self.assertEqual(at(70.0), 90.0)
+        self.assertEqual(sum(a != b for (_, a), (_, b) in zip(bpms, bpms[1:])), 1)
+        self.assertLessEqual(len(live.votes), 15)
+
     def test_a_reading_every_hop(self):
         live = bpm.LiveAnalyzer(hop=2.0)
         evs = self.feed(live, click_drone(10))

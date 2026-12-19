@@ -198,18 +198,18 @@ def load_audio_essentia(filepath):
     return a_key, a_bpm
 
 
-def detect_bpm_essentia(audio_11k):
-    """
-    Essentia TempoCNN (deeptemp-k16-3) on the whole track. Benchmarked at 87.5% Acc1
-    vs 30% for the old beat_track method (docs/research/bpm-detection-research.md).
-    """
+def tempocnn(audio_11k):
     import essentia.standard as es
     if hasattr(es, 'TempoCNN'):
-        global_bpm, _local_bpm, _local_prob = es.TempoCNN(graphFilename=str(TEMPOCNN_MODEL))(audio_11k)
-    else:                                   # legacy essentia: same network in numpy
+        global_bpm, local_bpm, _local_prob = es.TempoCNN(graphFilename=str(TEMPOCNN_MODEL))(audio_11k)
+    else:
         import tempocnn_np
-        global_bpm, _local_bpm, _local_prob = tempocnn_np.tempo(audio_11k)
-    return round(float(global_bpm), 1)
+        global_bpm, local_bpm, _local_prob = tempocnn_np.tempo(audio_11k)
+    return float(global_bpm), [int(round(float(v))) for v in local_bpm]
+
+
+def detect_bpm_essentia(audio_11k):
+    return round(tempocnn(audio_11k)[0], 1)
 
 
 def _hpcp(reference=440.0):
@@ -609,6 +609,7 @@ class LiveAnalyzer:
         self.carry = np.zeros(0, np.float32)     # samples not yet framed for HPCP
         self.frames = []                         # HPCP frames, last `key_window` s
         self.peaks = []                          # their spectral peaks (tuning, retuned key)
+        self.votes = []
         self.heard = 0.0                         # s of non-silent audio since the last reset
         self.since_reading = 0.0
         if self.detector is not None:
@@ -700,11 +701,19 @@ class LiveAnalyzer:
         if len(self.audio) >= int(STREAM_TEMPO_SECS * KEY_SR):
             import essentia.standard as es
             a11 = es.Resample(inputSampleRate=KEY_SR, outputSampleRate=TEMPOCNN_SR)(self.audio)
-            bpm = detect_bpm_essentia(a11)
+            _, local = tempocnn(a11)
+            if not local:
+                _warn(f"ERROR live: {len(self.audio) / KEY_SR:.1f} s buffered but TempoCNN made no patch of it; "
+                      "this reading has no BPM")
+                return out
+            self.votes.append(local)
+            del self.votes[:-max(1, int(self.key_window / self.hop))]
+            import tempocnn_np
+            bpm = round(float(tempocnn_np.majority([c for v in self.votes for c in v])), 1)
             out["bpm"] = str(bpm)
             try:
                 out["bpm_exact"] = refine_bpm(a11, bpm)
-            except Exception as exc:               # the whole number stands
+            except Exception as exc:
                 _warn(f"decimal BPM skipped: {exc}")
         return out
 

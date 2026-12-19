@@ -1102,14 +1102,14 @@
   }
  ],
  "reference": {
-  "bpm.py": "df941e6eef6deba696832847617de0f4e2838d2203ffee1f61c6f442e29527ae",
+  "bpm.py": "4b7550fbc02b3870a9c3e41a3acc53d014bbfc9ce38922a663734bea46f306e6",
   "essentia": "2.1-beta6-dev",
   "ffmpeg": "ffmpeg version 9.0.2-https://www.martin-riedl.de Copyright (c) 2000-2026 the FFmpeg developers",
   "machine": "arm64",
   "models/deeptemp-k16-3.npz": "6aaa71eea30cab1dc63f908229678409f70e0618d1617973d3910e162861130f",
   "numpy": "1.26.4",
   "python": "3.11.17",
-  "tempocnn_np.py": "5c4e9eb71e24d83cd6e40f86e0c6bc169bb39a6eb32ad064192308929d0dcb37"
+  "tempocnn_np.py": "2b8aaa810932e4a7ec4550ecdf46f80ca6492a2c81a557bfc4f70df00658145a"
  },
  "what": "Frozen outputs of the Python analyzer (tools/parity/make_goldens.py). The core must reproduce them (plan A5)."
 }

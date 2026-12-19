@@ -63,6 +63,15 @@ final class BroadcastTests: XCTestCase {
         XCTAssertEqual(wire.infos.last?["source"] as? String, "listen")
     }
 
+    func testListenBetweenSongsNeverSaysTheFileOnThePage() {
+        let song = reading(file: LiveSession.songFile(3), name: "Listen")
+        bc.feed(state: .done(reading()), live: .reading(song), page: Pager(), factor: .one, choice: nil)
+        bc.feed(state: .done(reading()), live: .listening, page: Pager(), factor: .one, choice: nil)
+        XCTAssertEqual(wire.infos.map { $0["source"] as? String }, ["listen", "none"])
+        bc.feed(state: .done(reading()), live: .off, page: Pager(), factor: .one, choice: nil)
+        XCTAssertEqual(wire.infos.last?["source"] as? String, "file")
+    }
+
     func testBpmWithoutExactUsesTheAnalyzersNumber() {
         feedFile(reading(bpm: "142.0", exact: nil))
         XCTAssertEqual(wire.infos[0]["bpm"] as? Double, 142.0)
