@@ -413,6 +413,43 @@ void test_live() {
     bkp_destroy(p);
 }
 
+void test_ruled_across_rate() {
+    printf("== the ruled-out keys survive a sample-rate change\n");
+    bkp_instance *p = make("TEST");
+    CHECK(bkp_prepare(p, 44100) == 0, "prepare failed");
+    feed(p, clip(44100, 16.0, 120), 44100);
+    CHECK(wait_readings(p, 5) && wait_bpm(p), "no reading before the ruling");
+    bk_snapshot s;
+    bkp_snapshot(p, &s);
+    CHECK(s.reading.has_ranking == 1, "no ranking in the live reading");
+    const int top = bk_reading_key(&s.reading), next = s.reading.rank[1];
+    const uint32_t mask = 1u << top;
+    CHECK(bkp_set_ruled_out(p, mask) == 0, "ruling refused");
+    char key[8];
+    bool moved = false;
+    for (int waited = 0; waited < 3000 && !moved; waited += 10) {
+        bkp_snapshot(p, &s);
+        moved = s.reading.ruled_out == mask;
+        if (!moved) sleep_ms(10);
+    }
+    CHECK(moved, "the analyzer never took the ruling");
+    size_t mark = log_mark();
+    CHECK(bkp_prepare(p, 48000) == 0, "prepare at 48000 failed");
+    CHECK(log_has_since(mark, "sample rate 44100 -> 48000 Hz"), "no log line for the rate change");
+    CHECK(log_has_since(mark, "ruleout: 1 key(s) carried to the new analyzer"), "no log line for the carried ruling");
+    CHECK(!log_has_since(mark, "ERROR ruleout"), "the carry failed");
+    bkp_snapshot(p, &s);
+    CHECK(s.reading.ruled_out == mask, "held reading lost the mask on the rate change: %06x", s.reading.ruled_out);
+    feed(p, clip(48000, 16.0, 120), 48000);
+    CHECK(wait_readings(p, 5) && wait_bpm(p), "no reading from the new analyzer");
+    bkp_snapshot(p, &s);
+    CHECK(s.reading.ruled_out == mask, "the new analyzer's reading carries mask %06x, want %06x", s.reading.ruled_out, mask);
+    CHECK(bkp_key_in_use(p, key, sizeof key) == 0 && strcmp(key, bk_key_name(next)) == 0 && strcmp(key, bk_key_name(top)) != 0,
+          "key in use '%s' after the rate change, want %s", key, bk_key_name(next));
+    CHECK(bkp_set_ruled_out(p, 0) == 0, "bringing the keys back was refused");
+    bkp_destroy(p);
+}
+
 // ------------------------------------------------------------------ state
 std::vector<uint8_t> save(bkp_instance *p) {
     std::vector<uint8_t> b(BKP_STATE_CAP);
@@ -1013,7 +1050,7 @@ int main(int argc, char **argv) {
     if (want("fail")) test_fail();
     if (want("passthru")) test_passthru();
     if (want("tripwire")) test_tripwire();
-    if (want("live")) test_live();
+    if (want("live")) { test_live(); test_ruled_across_rate(); }
     if (want("state")) { test_state(); test_aax_chunk(); }
     if (want("marker")) test_marker();
     if (want("clip")) test_clip();

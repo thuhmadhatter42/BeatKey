@@ -179,6 +179,76 @@ final class RuleOutTests: XCTestCase {
         XCTAssertEqual(live.respelled(choice: nil, ruling: s.ruling).keyInUse?.name, "Ebm")
     }
 
+    func testNowHearingComparesTheKeyInUseNotTheDetectorsNumberOne() {
+        let song = LiveSession.songFile(1)
+        let ruled = RuleOutFixture.ranking([F.ebm: 60, F.fSharp: 30, F.bbm: 6])
+        let flipped = RuleOutFixture.ranking([F.fSharp: 60, F.ebm: 30, F.bbm: 6])
+        let s = F.settings()
+        let held = F.result(file: song, name: "LIVE", ranking: ruled)
+        s.ruleOut("Ebm", of: held, from: .topKeys)
+        var session = LiveSession()
+        session.begin(why: "test")
+        session.feed(.reading(held))
+        session.setHold(true)
+        session.feed(.reading(F.result(file: song, name: "LIVE", ranking: flipped)))
+        XCTAssertEqual(session.heldNote(), "HELD · NOW HEARING F#", "no ruling: the detector's number one changed")
+        XCTAssertNil(session.heldNote(ruling: s.ruling), "F# is the key in use before and after, Ebm is ruled out")
+        session.feed(.reading(F.result(file: song, name: "LIVE", ranking: RuleOutFixture.ranking([F.bbm: 60, F.fSharp: 30, F.ebm: 6]))))
+        XCTAssertEqual(session.heldNote(ruling: s.ruling), "HELD · NOW HEARING Bbm")
+    }
+
+    func recentsDefaults() -> UserDefaults {
+        let name = TestPrefs.name("beatkey-ruleout-")
+        let d = UserDefaults(suiteName: name)!
+        addTeardownBlock { d.removePersistentDomain(forName: name) }
+        return d
+    }
+
+    func testARecentReadingReopensWithItsRankingSoAKeyCanBeRuledOut() throws {
+        let d = recentsDefaults()
+        RecentStore(defaults: d).record(F.result())
+        let reopened = try XCTUnwrap(RecentStore(defaults: d).readings.first?.result)
+        XCTAssertEqual(reopened.ranking, F.beatRanking)
+        let s = F.settings()
+        XCTAssertTrue(s.ruleOut("Ebm", of: reopened, from: .topKeys))
+        XCTAssertEqual(reopened.respelled(choice: nil, ruling: s.ruling).keyInUse?.name, "F#")
+    }
+
+    func testARecentReadingSavedBeforeRankingsStillLoadsAndOptionClickLogsTheError() throws {
+        var lines: [String] = []
+        AppLog.sink = { lines.append($0) }
+        defer { AppLog.sink = nil }
+        let d = recentsDefaults()
+        let old = Data(#"[{"path":"/x/Beats/Beat A.wav","name":"Beat A.wav","bpm":"128.0","keys":[{"name":"Ebm","percent":86}],"date":0}]"#.utf8)
+        d.set(old, forKey: RecentStore.key)
+        let store = RecentStore(defaults: d)
+        let reopened = try XCTUnwrap(store.readings.first?.result)
+        XCTAssertNil(reopened.ranking)
+        XCTAssertEqual(reopened.keys.first?.0, "Ebm")
+        XCTAssertFalse(F.settings().ruleOut("Ebm", of: reopened, from: .topKeys))
+        XCTAssertTrue(lines.contains { $0.contains("ERROR ruleout:") && $0.contains("carries no ranking") }, lines.joined(separator: "\n"))
+        XCTAssertNil(d.data(forKey: RecentStore.unreadableKey))
+    }
+
+    func testARankingThatIsNotARankingFailsTheRecentsLoudAndIsKeptAside() {
+        var lines: [String] = []
+        AppLog.sink = { lines.append($0) }
+        defer { AppLog.sink = nil }
+        let d = recentsDefaults()
+        let bad = Data(#"[{"path":"/x/a.wav","name":"a.wav","keys":[],"ranking":[{"key":0,"share":1}],"date":0}]"#.utf8)
+        d.set(bad, forKey: RecentStore.key)
+        XCTAssertTrue(RecentStore(defaults: d).readings.isEmpty)
+        XCTAssertTrue(lines.contains { $0.contains("recent readings") && $0.contains("could not be read") })
+        XCTAssertEqual(d.data(forKey: RecentStore.unreadableKey), bad)
+    }
+
+    func testALiveSongsRecentEntryKeepsItsRanking() {
+        let song = Date(timeIntervalSince1970: 1_000)
+        var log = SongLog(started: song)
+        log.feed(F.result(file: LiveSession.songFile(1), name: "LIVE"), secs: 60)
+        XCTAssertEqual(log.entry()?.ranking, F.beatRanking)
+    }
+
     func testAFileRulingSurvivesALiveSongChange() {
         let s = F.settings(), m = FaceplateModel()
         s.ruleOut("Ebm", of: F.result(), from: .topKeys)

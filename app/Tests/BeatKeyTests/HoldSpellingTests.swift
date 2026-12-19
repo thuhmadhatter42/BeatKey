@@ -50,11 +50,11 @@ final class HoldSpellingTests: XCTestCase {
         XCTAssertTrue(s.isHeld)
         XCTAssertEqual(s.state, .reading(reading(locked: false)))
         XCTAssertEqual(s.current, .listening)
-        XCTAssertNil(s.heldNote)
+        XCTAssertNil(s.heldNote())
 
         s.feed(.reading(reading("Am", 90)))
         XCTAssertEqual(s.state, .reading(reading(locked: false)))
-        XCTAssertEqual(s.heldNote, "HELD · NOW HEARING Am")
+        XCTAssertEqual(s.heldNote(), "HELD · NOW HEARING Am")
 
         s.end(why: "test")
         XCTAssertEqual(s.state, .held(reading(locked: false)))
@@ -65,7 +65,7 @@ final class HoldSpellingTests: XCTestCase {
         XCTAssertEqual(s.state, .reading(reading(locked: false)))
         s.fail("x")
         XCTAssertEqual(s.state, .held(reading(locked: false)))
-        XCTAssertEqual(s.heldNote, "x")
+        XCTAssertEqual(s.heldNote(), "x")
 
         s.setHold(false)
         XCTAssertEqual(s.state, .failed("x"))

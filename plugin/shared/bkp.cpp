@@ -297,12 +297,12 @@ void set_given(bkp_instance *p, const bk_reading *r, const char *name) {
     p->given_idx.store(r ? key_choice(-1, true, *r) : -2, std::memory_order_relaxed);
 }
 
-// Keep the newest reading the analyzer has (caller holds mu).
-void hold_from(bkp_instance *p, const bk_analyzer *a) {
-    if (!a) return;
+uint32_t hold_from(bkp_instance *p, const bk_analyzer *a) {
+    if (!a) return 0;
     bk_snapshot s;
     bk_analyzer_snapshot(a, &s);
     if (s.has_reading) set_held(p, true, s.reading);
+    return s.reading.ruled_out;
 }
 
 int key_now_audio(bkp_instance *p) {
@@ -463,8 +463,9 @@ int bkp_prepare(bkp_instance *p, double sample_rate) {
     bk_analyzer *cur = p->live.load();
     if (cur && sample_rate == p->rate) return 0;
     if (!bk_ready()) return -1;   // why_not already says so (create)
+    uint32_t ruled = 0;
     if (cur) {
-        hold_from(p, cur);
+        ruled = hold_from(p, cur);
         bkp_log(p, "sample rate %.0f -> %.0f Hz: a new analyzer starts; the reading so far is kept", p->rate, sample_rate);
     }
     char err[256] = {0};
@@ -482,6 +483,10 @@ int bkp_prepare(bkp_instance *p, double sample_rate) {
     }
     p->rate = sample_rate;
     p->why_not.clear();
+    if (ruled) {
+        bkp_log(p, "ruleout: %d key(s) carried to the new analyzer, a rate change is not a new song", __builtin_popcount(ruled));
+        if (bk_analyzer_set_ruled_out(a, ruled) != BK_OK) bkp_fail(p, BKP_FAIL_ANALYSIS, "ERROR ruleout: mask %06x was not carried across the rate change", ruled);
+    }
     return 0;
 }
 

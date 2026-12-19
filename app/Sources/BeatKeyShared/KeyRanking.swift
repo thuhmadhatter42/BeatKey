@@ -1,7 +1,7 @@
 import Foundation
 
 public struct KeyRanking: Equatable {
-    public struct Entry: Equatable {
+    public struct Entry: Equatable, Codable {
         public let key: Int
         public let share: Double
         public init(key: Int, share: Double) { self.key = key; self.share = share }
@@ -65,5 +65,20 @@ public struct KeyRanking: Equatable {
         return live.prefix(KeyRanking.shown).map { e in
             (KeyRanking.name(e.key), total > 0 ? Int((100 * e.share / total).rounded(.toNearestOrEven)) : 0)
         }
+    }
+}
+
+extension KeyRanking: Codable {
+    public init(from decoder: Decoder) throws {
+        let entries = try decoder.singleValueContainer().decode([Entry].self)
+        guard let ranking = KeyRanking(entries: entries) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "not a ranking of the 24 keys"))
+        }
+        self = ranking
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(entries)
     }
 }

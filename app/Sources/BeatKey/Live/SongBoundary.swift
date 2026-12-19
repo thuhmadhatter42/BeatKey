@@ -53,7 +53,7 @@ struct SongLog {
         guard let r = best, wasGreen || lastSecs >= SongLog.minSecs,
               r.bpm != nil || !r.keys.isEmpty else { return nil }
         return Result(file: SongLog.file(started), name: displayName, bpm: r.bpm, keys: r.keys,
-                      bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma)
+                      bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma, ranking: r.ranking)
     }
 
     var displayName: String {
