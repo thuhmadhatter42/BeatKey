@@ -62,7 +62,7 @@ final class HelpWindow: NSObject, NSWindowDelegate {
         w.tabbingMode = .disallowed
         w.minSize = NSSize(width: 420, height: 360)
         w.delegate = self
-        w.contentView = NSHostingView(rootView: HelpWindowView())
+        w.contentView = NSHostingView(rootView: HelpWindowView().paletteRoot(display: .shared))
         w.center()
         return w
     }
@@ -74,7 +74,7 @@ final class HelpWindow: NSObject, NSWindowDelegate {
 
 struct HelpWindowView: View {
     var sections: [HelpSection] = HelpText.sections
-    private var palette: Palette { Palette(accent: AccentSettings.shared.effective) }
+    @Environment(\.palette) private var palette
 
     var body: some View {
         ScrollView {
@@ -102,6 +102,5 @@ struct HelpWindowView: View {
             .padding(Theme.S.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .environment(\.palette, palette)
     }
 }
