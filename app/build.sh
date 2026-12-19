@@ -51,9 +51,24 @@ stage "analysis core (core/build.sh: libbeatkey.a, what the app links)"
 sh "$ROOT/core/build.sh"
 [ -f "$ROOT/models/deeptemp-k16-3.bkw" ] || { echo "no core weights at models/deeptemp-k16-3.bkw"; exit 1; }
 
-stage "swift build (universal)"
-(cd "$APP" && swift build -c release --arch arm64 --arch x86_64)
-PROD="$(cd "$APP" && swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+stage "swift build (arm64 + x86_64, native engine, lipo)"
+spm() { (cd "$APP" && "$APP/swiftpm.sh" "$@"); }
+for arch in arm64 x86_64; do
+  spm build -c release --triple "$arch-apple-macosx" \
+    || { echo "ERROR build: swift build for $arch failed"; exit 1; }
+done
+BIN_ARM64="$(spm build -c release --triple arm64-apple-macosx --show-bin-path)"
+BIN_X86_64="$(spm build -c release --triple x86_64-apple-macosx --show-bin-path)"
+PROD="$B/products"
+rm -rf "$PROD"
+mkdir -p "$PROD"
+for item in BeatKey_BeatKey.bundle Sparkle.framework; do
+  [ -d "$BIN_ARM64/$item" ] || { echo "ERROR build: no $item in $BIN_ARM64"; exit 1; }
+  ditto "$BIN_ARM64/$item" "$PROD/$item"
+done
+[ -f "$BIN_ARM64/BeatKey" ] && [ -f "$BIN_X86_64/BeatKey" ] || { echo "ERROR build: no BeatKey binary in $BIN_ARM64 and $BIN_X86_64"; exit 1; }
+lipo -create "$BIN_ARM64/BeatKey" "$BIN_X86_64/BeatKey" -output "$PROD/BeatKey" \
+  || { echo "ERROR build: lipo of the two BeatKey slices failed"; exit 1; }
 [ -x "$PROD/BeatKey" ] || { echo "no binary at $PROD/BeatKey"; exit 1; }
 ARCHS="$(lipo -archs "$PROD/BeatKey")"
 case "$ARCHS" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "binary is not universal: $ARCHS"; exit 1 ;; esac
