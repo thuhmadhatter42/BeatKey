@@ -76,10 +76,19 @@ Every launch, Beat Key also asks Sparkle for one background check (no timer).
 relocatable, one receipt each (`com.jshriver.beatkey.plugin.{au,vst3,aax}.pkg`). The MIDI variants are packed the same way (`Beat-Key-{AU,VST3,AAX}-MIDI.pkg`, receipts `com.jshriver.beatkey.plugin.midi.{au,vst3,aax}.pkg`), so the installer holds seven components (`app/pkg/test.sh`). `distribution.xml` makes them
 choices under Customize. `start_selected` is Installer JS (`plugInStartsTicked`): with no `/Applications/Beat Key.app` or
 `BeatKey.app` (a fresh install) every plug-in starts ticked; with the app installed (an update) a plug-in starts ticked only
-when its bundle is already on disk (the six paths in `uninstall.manifest`), so a format a user declined is never forced on
-and a format they have is updated in the same run. `app/pkg/test.sh` evaluates this with `installer -showChoicesXML` on fixture
-Macs. Each plug-in package has a postinstall that only reads and logs
-(`app/pkg/plugin-postinstall`), like the app's: `/var/log/install.log` and `~/Library/Logs/Beat Key/install.log`.
+when its bundle is already on disk, in `/Library` or in the console user's `~/Library` (the same relative path, e.g.
+`Audio/Plug-Ins/VST3/Beat Key.vst3`), so a format a user declined is never forced on, a format they have is updated in the
+same run, and a per-user copy (Sparkle runs the pkg as root, so no one sees Customize) no longer leaves that format behind.
+Installer JS has no `~`, no `system.run` (returns null) and no user API; it sees the home two ways, both read in
+`userHomes()`: `system.env.HOME` (the environment `installer` was started with; ignored when it is root's) and
+`/Users/<lastUserName>` from `/Library/Preferences/com.apple.loginwindow.plist` via `system.files.plistAtPath`.
+`app/pkg/test.sh` evaluates this with `installer -showChoicesXML` on fixture Macs (HOME, the loginwindow plist and `/Users`
+are pointed at the fixture). Each plug-in package has a postinstall (`app/pkg/plugin-postinstall`, with
+`app/pkg/plugin-peruser.sh` beside it in the package scripts): `/var/log/install.log` and `~/Library/Logs/Beat Key/install.log`.
+After the new `/Library` bundle is there and its seal verifies, the postinstall moves that format's per-user copy (same
+bundle name, any bundle id) from the console user's `~/Library` to their `~/.Trash`, as root, never `rm`, owner given back
+to the user, a symbolic link on the way or as the Trash refused. Every refusal or failure logs `ERROR install: <path>: <reason>`
+and the install still exits 0. Nothing else in `~/Library` is touched. `uninstall.manifest` still lists the per-user paths.
 - Refuses to package when the AAX is missing, its seal is broken, `plugin/build.noindex/AAX-NOT-PACE-SIGNED`
   exists (the file plugin/build.sh leaves when the AAX signing step did not run), or the verify script
   `~/.config/beat-key/aax-verify.sh` (outside the repo, if present) says no. `BEATKEY_SKIP_AAX=1` builds an
