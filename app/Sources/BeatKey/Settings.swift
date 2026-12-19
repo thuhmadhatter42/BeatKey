@@ -187,6 +187,7 @@ struct SettingsView: View {
 /// View.paletteRoot), Advanced Mode (View › Advanced Mode ⌥⌘A and Settings) and Advanced mode's own choices (chord quality, voicing, length, the MATCH TO
 /// key). Views that observe this object redraw when any of them changes.
 final class DisplaySettings: ObservableObject {
+    static let shared = DisplaySettings()
     static let key = "highContrast"
     /// The window's Advanced mode (the menu-bar pocket has none since option C, J 2026-11-22).
     static let advancedKey = "advancedMode"

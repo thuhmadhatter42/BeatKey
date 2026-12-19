@@ -37,6 +37,7 @@ final class TapPermission {
         guard state != (granted ? .granted : .denied) else { return }
         defaults.set(granted, forKey: TapPermission.key)
         AppLog.log("permissions: system audio recording is \(granted ? "allowed" : "not allowed")")
+        PermissionEvents.announce()
     }
 
     func recheck() {

@@ -11,10 +11,11 @@ final class PermissionGuideTests: XCTestCase {
         var rechecks: [PermissionKind] = []
         var opened: [PermissionKind] = []
         var openWorks = true
+        var grantsOnPrompt = false
         var relaunchWorks = true
         var relaunched = 0
         func state(_ k: PermissionKind) -> PermissionState { states[k] ?? .denied }
-        func prompt(_ k: PermissionKind) { prompts.append(k) }
+        func prompt(_ k: PermissionKind) { prompts.append(k); if grantsOnPrompt { states[k] = .granted } }
         func recheck(_ k: PermissionKind) { rechecks.append(k) }
         func openSettings(_ k: PermissionKind) -> Bool { opened.append(k); return openWorks }
         func relaunch() -> Bool { relaunched += 1; return relaunchWorks }
@@ -65,7 +66,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertNil(m.focus)
         XCTAssertNil(m.current)
         XCTAssertEqual(m.unanswered, [.audioCapture, .microphone, .accessibility, .songNames])
-        for _ in 0..<3 { m.tick() }
+        for _ in 0..<3 { m.reread("test") }
         XCTAssertTrue(f.prompts.isEmpty, "nothing pops up before ALLOW")
         XCTAssertTrue(logged().contains { $0.contains("permissions: list opened (launch, unanswered: audioCapture microphone accessibility songNames)") })
         m.allow(.audioCapture)
@@ -73,9 +74,8 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(m.current, .audioCapture)
         XCTAssertTrue(m.awaitingPrompt)
         f.states[.audioCapture] = .granted
-        m.tick()
+        m.reread("test")
         XCTAssertEqual(m.confirming, .audioCapture)
-        m.tick()
         XCTAssertNil(m.current)
         m.skip(.microphone)
         m.allow(.songNames)
@@ -202,7 +202,7 @@ final class PermissionGuideTests: XCTestCase {
         for k in PermissionKind.allCases { f.states[k] = .granted }
         for k in PermissionKind.allCases {
             XCTAssertFalse(m.ask(k, why: "feature"), k.rawValue)
-            m.tick()
+            m.reread("test")
         }
         XCTAssertTrue(f.prompts.isEmpty)
         XCTAssertNil(m.current)
@@ -213,11 +213,11 @@ final class PermissionGuideTests: XCTestCase {
         let (m, f, _) = make()
         m.ask(.accessibility, why: "Send to DAW")
         f.states[.accessibility] = .granted
-        m.tick()
+        m.reread("test")
         XCTAssertEqual(m.confirming, .accessibility)
         XCTAssertEqual(m.status[.accessibility], .granted)
-        m.tick()
-        XCTAssertNil(m.confirming)
+        m.reread("test")
+        XCTAssertEqual(m.confirming, .accessibility, "the confirmation stays until J acts, however many events come")
         XCTAssertNil(m.current, "never moves on to another permission")
         XCTAssertEqual(m.focus, .accessibility)
         XCTAssertFalse(m.ask(.accessibility, why: "Send to DAW again"))
@@ -228,7 +228,7 @@ final class PermissionGuideTests: XCTestCase {
     func testSystemPromptIsShownOncePerLaunch() {
         let (m, f, _) = make()
         m.ask(.screen, why: "Listen")
-        m.tick()
+        m.reread("test")
         m.ask(.screen, why: "Listen again")
         XCTAssertEqual(f.prompts, [.screen])
         XCTAssertTrue(logged().contains { $0.contains("no system prompt for screen (already shown this launch)") })
@@ -240,7 +240,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(f.prompts, [.microphone])
         XCTAssertTrue(m.awaitingPrompt)
         f.states[.microphone] = .denied
-        m.tick()
+        m.reread("test")
         XCTAssertFalse(m.awaitingPrompt)
         XCTAssertEqual(m.current, .microphone, "denied stays open: Settings is the way")
         m.openSettings()
@@ -259,7 +259,7 @@ final class PermissionGuideTests: XCTestCase {
     func testOverviewAsksForNothingUntilAClick() {
         let (m, f, _) = make()
         m.overview(why: "menu")
-        for _ in 0..<3 { m.tick() }
+        for _ in 0..<3 { m.reread("test") }
         XCTAssertTrue(f.prompts.isEmpty)
         XCTAssertNil(m.current)
         XCTAssertNil(m.focus)
@@ -288,7 +288,7 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertEqual(f.relaunched, 1)
         XCTAssertEqual(m.resumeAt, .screen)
         f.states[.screen] = .granted
-        m.tick()
+        m.reread("test")
         XCTAssertNil(m.resumeAt, "a grant clears the pending resume")
     }
 
@@ -425,10 +425,10 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertTrue(m.ask(.audioCapture, why: "permissions window"))
         XCTAssertEqual(f.prompts, [.audioCapture])
         XCTAssertTrue(m.awaitingPrompt)
-        m.tick()
+        m.reread("test")
         XCTAssertTrue(f.rechecks.isEmpty, "the pop-up is up: nothing else opens a tap")
         f.states[.audioCapture] = .denied
-        m.tick()
+        m.reread("test")
         XCTAssertFalse(m.awaitingPrompt)
         XCTAssertEqual(m.current, .audioCapture)
         XCTAssertTrue(logged().contains { $0.contains("audioCapture dialog answered, not granted: Settings is the way") })
@@ -437,10 +437,10 @@ final class PermissionGuideTests: XCTestCase {
         m.openSettings()
         XCTAssertEqual(f.opened, [.audioCapture])
         XCTAssertTrue(m.offersRelaunch)
-        m.tick()
+        m.reread("test")
         XCTAssertEqual(f.rechecks, [.audioCapture])
         f.states[.audioCapture] = .granted
-        m.tick()
+        m.reread("test")
         XCTAssertEqual(m.confirming, .audioCapture)
         XCTAssertTrue(logged().contains { $0.contains("audioCapture granted (checked)") })
     }
@@ -472,7 +472,7 @@ final class PermissionGuideTests: XCTestCase {
         defer { Pocket.snapshot = false }
         let out = try SnapshotOutput.folder(for: self)
         func save(_ m: PermissionGuideModel, _ name: String) throws {
-            let r = ImageRenderer(content: PermissionGuideView(model: m, close: {})
+            let r = ImageRenderer(content: PermissionGuide.rootView(model: m, close: {})
                 .background(Plate.backdrop.color)
                 .environment(\.colorScheme, .dark))
             r.scale = 2
@@ -486,7 +486,7 @@ final class PermissionGuideTests: XCTestCase {
         m.openSettings()
         try save(m, "b-screen-after-settings")
         f.states[.screen] = .granted
-        m.tick()
+        m.reread("test")
         try save(m, "c-screen-granted")
         (m, f, _) = make()
         m.ask(.microphone, why: "Listen on an input")
@@ -502,7 +502,7 @@ final class PermissionGuideTests: XCTestCase {
         m.ask(.audioCapture, why: "Listen")
         try save(m, "g-audio-popup")
         f.states[.audioCapture] = .denied
-        m.tick()
+        m.reread("test")
         m.openSettings()
         try save(m, "h-audio-after-settings")
         (m, f, _) = make(order: Self.tapMac)
@@ -515,17 +515,189 @@ final class PermissionGuideTests: XCTestCase {
         m.allow(.audioCapture)
         try save(m, "a2-audio-popup")
         f.states[.audioCapture] = .denied
-        m.tick()
+        m.reread("test")
         m.openSettings()
         try save(m, "a3-audio-settings-in-list")
         f.states[.audioCapture] = .granted
-        m.tick(); m.tick()
+        m.reread("test")
         m.allow(.accessibility)
         f.states[.accessibility] = .granted
-        m.tick(); m.tick()
+        m.reread("test")
         m.skip(.songNames)
         try save(m, "b-two-allowed-one-skipped")
         m.skip(.microphone)
         try save(m, "c-all-done")
+    }
+
+    private func settle(_ done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(5)
+        while !done() && Date() < deadline { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
+    }
+
+    private func watched(_ m: PermissionGuideModel) -> (PermissionEvents, NotificationCenter, NotificationCenter, NSWindow) {
+        let c = NotificationCenter(), dist = NotificationCenter()
+        let e = PermissionEvents(center: c, distributed: dist)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10), styleMask: [.titled], backing: .buffered, defer: false)
+        e.start(window: w) { m.reread($0) }
+        addTeardownBlock { e.stop() }
+        return (e, c, dist, w)
+    }
+
+    func testEveryEventThatCanChangeAPermissionRereadsIt() {
+        let (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        let (_, center, dist, win) = watched(m)
+        let events: [(String, () -> Void)] = [
+            ("app became active", { center.post(name: NSApplication.didBecomeActiveNotification, object: NSApp) }),
+            ("window became key", { center.post(name: NSWindow.didBecomeKeyNotification, object: win) }),
+            ("system answered or a permission changed", { center.post(name: PermissionEvents.changed, object: nil) }),
+            ("accessibility trust changed", { dist.post(name: PermissionEvents.accessibilityTrust, object: nil) }),
+        ]
+        for (name, post) in events {
+            f.states[.accessibility] = .denied
+            m.ask(.accessibility, why: "again")
+            f.states[.accessibility] = .granted
+            post()
+            settle { m.confirming == .accessibility }
+            XCTAssertEqual(m.confirming, .accessibility, name)
+            XCTAssertTrue(logged().contains { $0.contains("re-read on \(name)") }, name)
+        }
+    }
+
+    func testAnotherWindowBecomingKeyDoesNotReread() {
+        let (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        let (_, center, _, _) = watched(m)
+        let other = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
+        f.states[.accessibility] = .granted
+        center.post(name: NSWindow.didBecomeKeyNotification, object: other)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNil(m.confirming)
+    }
+
+    func testClosedWindowStopsListening() {
+        let (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        let (e, center, _, _) = watched(m)
+        XCTAssertTrue(e.isListening)
+        e.stop()
+        XCTAssertFalse(e.isListening)
+        f.states[.accessibility] = .granted
+        center.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNil(m.confirming)
+    }
+
+    func testAllowClickRereadsWhenThePromptReturnsAnAnswer() {
+        let f = Fake()
+        f.grantsOnPrompt = true
+        let (m, _, _) = make(f)
+        m.allow(.accessibility)
+        XCTAssertEqual(m.confirming, .accessibility, "no timer: the click itself re-reads")
+        XCTAssertNil(m.current)
+        XCTAssertTrue(logged().contains { $0.contains("re-read on ALLOW click") })
+    }
+
+    func testAskRereadsRightAfterThePromptReturns() {
+        let f = Fake()
+        f.grantsOnPrompt = true
+        let (m, _, _) = make(f)
+        XCTAssertTrue(m.ask(.accessibility, why: "Send to DAW"))
+        XCTAssertEqual(m.confirming, .accessibility)
+        XCTAssertTrue(logged().contains { $0.contains("re-read on system prompt returned") })
+    }
+
+    func testBackToBackEventsKeepTheConfirmationUp() {
+        let (m, f, _) = make()
+        m.ask(.accessibility, why: "Send to DAW")
+        f.states[.accessibility] = .granted
+        m.reread("app became active")
+        m.reread("window became key")
+        XCTAssertEqual(m.confirming, .accessibility)
+        XCTAssertEqual(logged().filter { $0.contains("accessibility granted (checked)") }.count, 1)
+    }
+
+    func testSettingsReturnRechecksTheTapOnEveryEventNotOnAClock() {
+        let (m, f, _) = make(order: Self.tapMac)
+        m.ask(.audioCapture, why: "Listen")
+        f.states[.audioCapture] = .denied
+        m.reread("system answered or a permission changed")
+        m.openSettings()
+        XCTAssertTrue(f.rechecks.isEmpty)
+        m.reread("app became active")
+        XCTAssertEqual(f.rechecks, [.audioCapture])
+    }
+
+    func testTheTapsAnswerAnnouncesItself() {
+        let d = defaults()
+        let p = TapPermission(hardware: nil, defaults: d)
+        let heard = expectation(forNotification: PermissionEvents.changed, object: nil)
+        p.record(granted: true)
+        wait(for: [heard], timeout: 5)
+        let none = expectation(forNotification: PermissionEvents.changed, object: nil)
+        none.isInverted = true
+        p.record(granted: true)
+        wait(for: [none], timeout: 0.3)
+    }
+
+    func testNothingInThePermissionsWindowPollsOrCarriesItsOwnPalette() throws {
+        let window = try source("Permissions/PermissionGuideWindow.swift")
+        let model = try source("Permissions/PermissionGuide.swift")
+        for text in [window, model] {
+            XCTAssertFalse(text.contains("Timer"), "a timer polls")
+            XCTAssertFalse(text.contains("startPolling"))
+            XCTAssertFalse(text.contains("func tick"))
+        }
+        XCTAssertFalse(window.contains("Palette(accent"), "the window gets its palette from paletteRoot, not its own")
+        XCTAssertFalse(window.contains(".environment(\\.palette"))
+        XCTAssertTrue(window.contains(".paletteRoot(display: .shared)"))
+        XCTAssertTrue(model.contains("requestMicrophone { _ in PermissionEvents.announce() }"))
+    }
+
+    @MainActor
+    func testHelpCardInThePermissionWindowFollowsTheColourPick() throws {
+        guard #available(macOS 13.0, *) else { throw XCTSkip("ImageRenderer is macOS 13+") }
+        Pocket.snapshot = true
+        let helpWas = HelpSettings.shared.isOn
+        HelpSettings.shared.isOn = true
+        let green = Accent(40, 220, 90)
+        AccentSettings.shared.set(green)
+        addTeardownBlock {
+            Pocket.snapshot = false
+            HelpSettings.shared.isOn = helpWas
+            AccentSettings.shared.reset()
+        }
+        let out = try SnapshotOutput.folder(for: self)
+        let (m, _, _) = make(order: Self.screenMac)
+        m.overview(why: "test")
+        let tip = HelpText.permission(.screen)
+
+        func render(_ name: String, forced: Bool) throws -> NSBitmapImageRep {
+            var view: AnyView = AnyView(PermissionGuide.rootView(model: m, close: {}).background(Plate.backdrop.color).environment(\.colorScheme, .dark))
+            if forced { view = AnyView(view.environment(\.helpTipForced, tip.id)) }
+            let r = ImageRenderer(content: view)
+            r.scale = 2
+            let rep = NSBitmapImageRep(cgImage: try XCTUnwrap(r.cgImage))
+            try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: out.appendingPathComponent("\(name).png"))
+            return rep
+        }
+        func count(_ rep: NSBitmapImageRep, _ hit: (CGFloat, CGFloat, CGFloat) -> Bool) -> Int {
+            var n = 0
+            for y in 0..<rep.pixelsHigh { for x in 0..<rep.pixelsWide {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                if hit(c.redComponent, c.greenComponent, c.blueComponent) { n += 1 }
+            } }
+            return n
+        }
+        let amber: (CGFloat, CGFloat, CGFloat) -> Bool = { r, g, b in r > 0.6 && g > 0.35 && g < r * 0.9 && b < g * 0.5 }
+        let greenish: (CGFloat, CGFloat, CGFloat) -> Bool = { r, g, b in g > 0.6 && r < g * 0.5 }
+
+        let bare = try render("perms-tip-green-without-card", forced: false)
+        let card = try render("perms-tip-green", forced: true)
+        let bareAmber = count(bare, amber), cardAmber = count(card, amber)
+        let bareGreen = count(bare, greenish), cardGreen = count(card, greenish)
+        print("PERMS-TIP amber without card \(bareAmber), with card \(cardAmber); green without card \(bareGreen), with card \(cardGreen)")
+        XCTAssertGreaterThan(cardGreen, bareGreen, "the card is on screen and drawn in the picked green")
+        XCTAssertEqual(cardAmber, bareAmber, "the card adds no amber")
     }
 }

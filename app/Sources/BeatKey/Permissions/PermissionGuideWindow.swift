@@ -7,8 +7,8 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
 
     let model: PermissionGuideModel
     private var window: NSWindow?
-    private var timer: Timer?
     private var resizing: AnyCancellable?
+    private let events = PermissionEvents()
 
     private static let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         || NSClassFromString("XCTestCase") != nil
@@ -21,7 +21,6 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         guard !PermissionGuide.testing else { return }
         guard model.launch() else { return }
         show()
-        startPolling()
     }
 
     func need(_ kind: PermissionKind, why: String) {
@@ -29,7 +28,6 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         DispatchQueue.main.async {
             guard self.model.ask(kind, why: why) else { return }
             self.show()
-            self.startPolling()
         }
     }
 
@@ -37,12 +35,15 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         guard !PermissionGuide.testing else { return }
         model.overview(why: why)
         show()
-        startPolling()
+    }
+
+    static func rootView(model: PermissionGuideModel, close: @escaping () -> Void) -> some View {
+        PermissionGuideView(model: model, close: close).paletteRoot(display: .shared)
     }
 
     private func show() {
         if window == nil {
-            let host = NSHostingView(rootView: PermissionGuideView(model: model, close: { [weak self] in self?.close() }))
+            let host = NSHostingView(rootView: Self.rootView(model: model, close: { [weak self] in self?.close() }))
             let w = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
@@ -55,11 +56,15 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
             w.contentView = host
             w.center()
             window = w
+            AppLog.log("permissions: window built in \(AccentSettings.shared.effective.described), High Contrast \(DisplaySettings.shared.highContrast ? "on" : "off")")
             resizing = model.objectWillChange
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in self?.fit() }
         }
         fit()
+        if let w = window, !events.isListening {
+            events.start(window: w) { [model] event in model.reread(event) }
+        }
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -71,21 +76,13 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
         if w.contentRect(forFrameRect: w.frame).size != size { w.setContentSize(size) }
     }
 
-    private func startPolling() {
-        timer?.invalidate()
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.model.tick() }
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
-    }
-
     private func close() {
         AppLog.log("permissions: closed by the user (\(model.current.map { "\($0.rawValue) still off" } ?? "nothing pending"))")
         window?.close()
     }
 
     func windowWillClose(_ notification: Notification) {
-        timer?.invalidate()
-        timer = nil
+        events.stop()
         AppLog.log("permissions: window closed")
     }
 }
@@ -97,7 +94,7 @@ struct PermissionGuideView: View {
     @ObservedObject var model: PermissionGuideModel
     @ObservedObject private var help = HelpSettings.shared
     let close: () -> Void
-    private var palette: Palette { Palette(accent: AccentSettings.shared.effective) }
+    @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(spacing: 0) {
@@ -117,7 +114,6 @@ struct PermissionGuideView: View {
         .frame(width: FaceplateFace.frontWidth(.app))
         .fixedSize(horizontal: false, vertical: true)
         .background(FaceplateFace.plate)
-        .environment(\.palette, palette)
         .environment(\.helpMode, help.isOn)
         .helpTipLayer()
     }

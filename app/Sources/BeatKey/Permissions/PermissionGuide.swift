@@ -137,7 +137,7 @@ final class SystemPermissions: PermissionChecking {
             let ok = CGRequestScreenCaptureAccess()
             AppLog.log("permissions: screen request returned \(ok ? "granted" : "not granted yet")")
         case .microphone:
-            requestMicrophone { _ in }
+            requestMicrophone { _ in PermissionEvents.announce() }
         case .accessibility:
             if !AXTrust.promptOnce() { AppLog.log("permissions: accessibility prompt already shown this launch") }
         case .songNames:
@@ -255,6 +255,7 @@ final class PermissionGuideModel: ObservableObject {
         answer(k, .allowed)
         AppLog.log("permissions: ALLOW pressed for \(k.rawValue) in the list")
         fire(k)
+        reread("ALLOW click")
     }
 
     func skip(_ k: PermissionKind) {
@@ -295,6 +296,7 @@ final class PermissionGuideModel: ObservableObject {
         current = k
         AppLog.log("permissions: asking for \(k.rawValue) only (\(why)); \(summary)")
         fire(k)
+        reread("system prompt returned")
         return true
     }
 
@@ -308,19 +310,13 @@ final class PermissionGuideModel: ObservableObject {
         AppLog.log("permissions: list opened (\(why)); \(summary)")
     }
 
-    var isComplete: Bool { current == nil && confirming == nil }
-
-    func tick() {
-        if let done = confirming {
-            confirming = nil
-            current = nil
-            AppLog.log("permissions: \(done.rawValue) done")
-            return
-        }
+    func reread(_ event: String) {
         refresh()
-        guard let k = current else { return }
+        AppLog.log("permissions: re-read on \(event); \(summary)")
+        guard let k = current, confirming != k else { return }
         let st = status[k] ?? .denied
         if st == .granted {
+            current = nil
             confirming = k
             awaitingPrompt = false
             if resumeAt == k { resumeAt = nil }

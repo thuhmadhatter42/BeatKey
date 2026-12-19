@@ -12,7 +12,7 @@ struct BeatKeyApp: App {
     @StateObject private var recents: RecentStore
     @StateObject private var shortcuts = ShortcutStore()
     @StateObject private var loginItem = LoginItemSettings()
-    @StateObject private var display = DisplaySettings()
+    @StateObject private var display = DisplaySettings.shared
     @StateObject private var rename = RenameSettings()
     @StateObject private var spelling = SpellingSettings.shared
     @StateObject private var help = HelpSettings.shared
