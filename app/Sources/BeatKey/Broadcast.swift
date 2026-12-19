@@ -113,8 +113,9 @@ final class Broadcast {
 
     /// Called with what the app shows now. Builds the payload from the shown reading and posts it
     /// when it differs from the last one posted.
-    func feed(state: ViewState, live: LiveState, page: Pager, factor: TempoFactor, choice: KeyChoice?) {
-        let shown = PocketState.shownReading(state, live: live, page: page, choice: choice)
+    func feed(state: ViewState, live: LiveState, page: Pager, factor: TempoFactor, choice: KeyChoice?,
+              ruling: KeyRuling? = SpellingSettings.shared.ruling) {
+        let shown = PocketState.shownReading(state, live: live, page: page, choice: choice, ruling: ruling)
         let next = reading(shown?.result, source: shown?.source, factor: factor)
         guard next != last else {
             skipped += 1
@@ -137,10 +138,10 @@ final class Broadcast {
         guard bag.isEmpty else { return }
         Publishers.CombineLatest(
             Publishers.CombineLatest4(engine.$state, model.$pager, model.$tempoFactor, live.$state),
-            SpellingSettings.shared.$manualKey)
+            SpellingSettings.shared.keyState)
             .receive(on: DispatchQueue.main)   // @Published fires before it changes: values come from the sink
-            .sink { [weak self] a, choice in
-                self?.feed(state: a.0, live: a.3, page: a.1, factor: a.2, choice: choice)
+            .sink { [weak self] a, key in
+                self?.feed(state: a.0, live: a.3, page: a.1, factor: a.2, choice: key.choice, ruling: key.ruling)
             }
             .store(in: &bag)
         startListening()

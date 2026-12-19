@@ -151,7 +151,7 @@ struct LiveSession {
     @discardableResult
     mutating func toggleHold() -> Bool { setHold(!isHeld) }
 
-    mutating func feed(_ e: LiveEvent) {
+    mutating func feed(_ e: LiveEvent, ruling: KeyRuling? = nil) {
         guard current.isActive else { return }
         switch e {
         case .ready, .silence, .sound:   // the notice is the controller's, the reading stands
@@ -164,7 +164,7 @@ struct LiveSession {
             fail(m)
         case .reading(var r):
             r.bpmSteady = steady.feed(r.bpmExact)
-            r.keyLocked = lock.feed(r.keys.first?.0)
+            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0)
             current = .reading(r)
         }
     }
@@ -694,7 +694,7 @@ final class LiveController: ObservableObject {
             if case .sound(let db, let after) = e { soundBack(db: db, after: after) }
         }
         if songs.observe(e) { return }
-        session.feed(e)
+        session.feed(e, ruling: SpellingSettings.shared.ruling)
         publish()
     }
 }

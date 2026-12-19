@@ -627,6 +627,26 @@ int bkp_set_pin(bkp_instance *p, const char *key) {
     return 0;
 }
 
+int bkp_set_ruled_out(bkp_instance *p, uint32_t mask) {
+    if (!p) return -1;
+    if (!bk_ruled_out_valid(mask)) {
+        bkp_log(p, "REFUSED: ruled-out mask %08x (a bit above 23, or fewer than 3 keys left)", mask);
+        return -1;
+    }
+    std::lock_guard<std::mutex> g(p->mu);
+    if (bk_analyzer *a = p->live.load()) bk_analyzer_set_ruled_out(a, mask);
+    if (p->has_held) {
+        p->held.ruled_out = mask;
+        p->held_idx.store(key_choice(-1, true, p->held), std::memory_order_relaxed);
+    }
+    if (p->has_given) {
+        p->given.ruled_out = mask;
+        p->given_idx.store(key_choice(-1, true, p->given), std::memory_order_relaxed);
+    }
+    bkp_log(p, "ruleout: %d key(s) ruled out, mask %06x", __builtin_popcount(mask), mask);
+    return 0;
+}
+
 const char *bkp_pin(bkp_instance *p, char *buf, size_t cap) {
     if (!buf || !cap) return "";
     buf[0] = 0;

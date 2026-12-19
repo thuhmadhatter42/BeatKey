@@ -48,15 +48,12 @@ extension Result {
         return blank.respelled(choice: c)
     }
 
-    /// The reading as shown: every key name as Auto-Tune's Key menu spells it (J 2026-11-09), so
-    /// readings saved before that rule match too, and the user's pick (if any) attached as `pin`.
-    /// The detector's order and % are never touched: a pick PINS, it never moves up the list or
-    /// counts as more likely (J 2026-11-18). "The key" for the dial, wheel, chords, sends and
-    /// exports is `keyInUse`, nothing else.
-    func respelled(choice: KeyChoice?) -> Result {
-        Result(file: file, name: name, bpm: bpm, keys: keys.map { (KeyChoice.autoTuneName($0.0), $0.1) },
-               readError: readError, bpmExact: bpmExact, bpmSteady: bpmSteady, tuningCents: tuningCents, chroma: chroma,
-               pin: ManualKey.of(choice, raw: self), tagged: tagged, keyLocked: keyLocked)
+    func respelled(choice: KeyChoice?, ruling: KeyRuling? = nil) -> Result {
+        let raw = ruling?.applied(to: self) ?? self
+        return Result(file: file, name: name, bpm: bpm, keys: raw.keys.map { (KeyChoice.autoTuneName($0.0), $0.1) },
+                      readError: readError, bpmExact: bpmExact, bpmSteady: bpmSteady, tuningCents: tuningCents, chroma: chroma,
+                      pin: ManualKey.of(choice, raw: raw), tagged: tagged, keyLocked: raw.keyLocked,
+                      ranking: ranking, ruledOut: raw.ruledOut)
     }
 
     /// THE key in use: the pin if there is one, else the detector's #1. The one accessor every

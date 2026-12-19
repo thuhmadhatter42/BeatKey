@@ -92,7 +92,7 @@ extension HelpText {
     /// Computed, like every tip that names a Quick Keys chord: a rebind shows at once, no relaunch.
     static var sections: [HelpSection] { [
         HelpSection(title: "Window and pocket: the readout",
-                    tips: [readout, bpm, tempoFactor, keyDial, confidence, topKeys, manual, manualReset, keyboard, scale,
+                    tips: [readout, bpm, tempoFactor, keyDial, confidence, topKeys, ruledOut, manual, manualReset, keyboard, scale,
                            tuning, camelot, fileLine, showInFinder, prevFile, nextFile, status]),
         HelpSection(title: "Window and pocket: getting audio in",
                     tips: [linkField, downloadFormat, download, login, openAudio, findKey, source, listen, hold, reset]),

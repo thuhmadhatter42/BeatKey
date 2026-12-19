@@ -115,7 +115,7 @@ int audio_winner(const Scores &scores, const std::array<float, 12> &ungated) {
 
 int third_of(int key) { return (key / 2 + (key % 2 ? 3 : 4)) % 12; }
 
-void top3(const Scores &scores, int win, const double heard[12], KeyGuess out[3]) {
+void top3(const Scores &scores, int win, const double heard[12], KeyGuess out[3], KeyRank *rank) {
     int order[24];
     ranked(scores, order);
     std::rotate(order, std::find(order, order + 24, win), std::find(order, order + 24, win) + 1);
@@ -138,6 +138,13 @@ void top3(const Scores &scores, int win, const double heard[12], KeyGuess out[3]
     for (int i = 0; i < 3; i++) {
         out[i].name = key_name(order[i]);
         out[i].percent = np::py_round(100 * p[(size_t)i] / psum, 1);
+    }
+    if (rank) {
+        rank->has = true;
+        for (int i = 0; i < 24; i++) {
+            rank->order[i] = order[i];
+            rank->share[i] = 100 * p[(size_t)i] / psum;
+        }
     }
 }
 
@@ -170,7 +177,7 @@ bool estimate_tuning(const std::vector<Peaks> &peaks, double &cents_out) {
 
 KeyScores key_scores_f64(const double pcp[12]) { return key_scores(pcp); }
 int key_winner(const KeyScores &s) { return winner(s); }
-void key_top3(const KeyScores &s, int win, const double heard[12], KeyGuess out[3]) { top3(s, win, heard, out); }
+void key_top3(const KeyScores &s, int win, const double heard[12], KeyGuess out[3], KeyRank *rank) { top3(s, win, heard, out, rank); }
 
 namespace {
 // The 24 names, built once at load from kMajor / kMinor (never at first use: no guard lock, so the
@@ -217,7 +224,7 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
         const int win = audio_winner(scores, ungated);
         double heard[12];
         for (int i = 0; i < 12; i++) heard[i] = (double)ungated[(size_t)i];
-        top3(scores, win, heard, out.keys);
+        top3(scores, win, heard, out.keys, &out.rank);
         for (int i = 0; i < 12; i++) out.pcp12[i] = pcp[(size_t)i];
         for (int i = 0; i < 24; i++) out.scores[i] = scores[(size_t)i];
         out.has_scores = true;

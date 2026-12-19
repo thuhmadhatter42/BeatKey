@@ -240,6 +240,29 @@ final class FaceModel: ObservableObject {
         refresh()
     }
 
+    func ruleOut(_ key: String) {
+        guard let index = KeyRanking.index(of: key) else {
+            FaceLog.line(token, "ERROR ruleout: could not resolve \"\(key)\"")
+            show("Couldn't rule out \(key).", kind: .error)
+            return
+        }
+        let next = KeyRanking.adding(index, to: state.ruledOut)
+        guard next != state.ruledOut else {
+            FaceLog.line(token, "ERROR ruleout: \(key) refused (already out, or only \(KeyRanking.shown) keys would be left)")
+            return
+        }
+        if state.pin == key { _ = bkp_view_set_pin(token, nil) }
+        if bkp_view_set_ruled_out(token, next) != 0 { show("Couldn't rule out \(key).", kind: .error) }
+        FaceLog.line(token, "face: ruleout \(key) · \(next.nonzeroBitCount) out")
+        refresh()
+    }
+
+    func clearRuledOut() {
+        if bkp_view_set_ruled_out(token, 0) != 0 { show("Couldn't bring the keys back.", kind: .error) }
+        FaceLog.line(token, "face: ruleout cleared")
+        refresh()
+    }
+
     func unpin() {
         _ = bkp_view_set_pin(token, nil)
         FaceLog.line(token, "face: unpinned")

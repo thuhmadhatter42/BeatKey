@@ -19,7 +19,14 @@ struct KeyGuess {
     double percent = 0.0;        // rounded to 0.1 as bpm.py rounds it
 };
 
+struct KeyRank {
+    bool has = false;
+    int order[24] = {0};
+    double share[24] = {0};
+};
+
 struct KeyReading {
+    KeyRank rank;
     KeyGuess keys[3];            // best first; NO_KEYS (C, Am, G at 0 %) when nothing tonal was heard
     bool has_tuning = false;     // false: no peaks to measure
     double tuning_cents = 0.0;   // against A = 440, rounded to 0.1
@@ -37,7 +44,7 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames, const std::vector<P
 using KeyScores = std::array<double, 24>;
 KeyScores key_scores_f64(const double pcp[12]);
 int key_winner(const KeyScores &s);
-void key_top3(const KeyScores &s, int win, const double heard[12], KeyGuess out[3]);
+void key_top3(const KeyScores &s, int win, const double heard[12], KeyGuess out[3], KeyRank *rank = nullptr);
 
 // "C", "Db", ... / "Cm", "C#m", ...: index as in KeyReading::scores.
 std::string key_name(int index);

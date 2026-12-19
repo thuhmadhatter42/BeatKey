@@ -63,6 +63,7 @@ int bkp_view_read(uint64_t token, bkp_view_state *out);
 
 /* ---- what the face does (each: 0 = done, -1 = closed or refused; refusals are logged) ---- */
 int bkp_view_set_pin(uint64_t token, const char *key);    /* NULL / "" = unpin */
+int bkp_view_set_ruled_out(uint64_t token, uint32_t mask);
 int bkp_view_set_tempo_mult(uint64_t token, int mult);
 int bkp_view_new_song(uint64_t token);
 int bkp_view_set_reading(uint64_t token, const bk_reading *r, const char *name, const char *how);

@@ -32,6 +32,7 @@ struct bk_analyzer {
 
     bk::Ring ring;                         // audio thread -> worker
     std::atomic<bool> new_song_request{false};
+    std::atomic<int64_t> ruled_request{-1};
     std::atomic<double> gap_request{0.0};  // bk_analyzer_set_silence_gap; 0 = nothing asked
     uint64_t pushed = 0;
 
@@ -48,6 +49,7 @@ struct bk_analyzer {
     // worker-only state
     bk::LiveAnalyzer live;
     std::vector<float> scratch;            // one chunk, popped whole from the ring
+    uint32_t ruled = 0;
     bool failed = false;                   // an analysis error stopped this analyzer (logged once)
     uint64_t bad_chunks = 0, drops_logged = 0, bad_logged = 0;
     std::chrono::steady_clock::time_point last_drop_log{}, last_bad_log{};

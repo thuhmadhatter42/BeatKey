@@ -81,6 +81,10 @@ typedef struct bk_reading {
     int    has_bpm_exact;
     double bpm_exact;        /* refined to 0.01 BPM */
     double secs;             /* live: seconds of sound behind the reading.  Files: the clip's length */
+    int    has_ranking;
+    int8_t rank[24];
+    double share[24];
+    uint32_t ruled_out;
 } bk_reading;
 
 /* The 24 key names the core reads out ("C".."B", "Cm".."Bm" in Auto-Tune's spelling): the index
@@ -89,9 +93,9 @@ int bk_key_index(const char *name);
 /* The other way: index 0..23 to its name (a static string), NULL out of range.  No allocation, no
  * lock: any thread, the AUDIO thread included (bk_key_index too, from this version on). */
 const char *bk_key_name(int index);
-/* The key a reading names: index 0..23 of its top key, or -1 when it names none (NULL, a top key at
- * 0 %, a name that is not one of the 24).  The ONE rule for "which key is this reading"; any thread,
- * the AUDIO thread included. */
+/* The key a reading names: index 0..23 of its best key that is not ruled out, or -1 when it names none
+ * (NULL, a top key at 0 %, a name that is not one of the 24, every ranked key ruled out).  The ONE rule
+ * for "which key is this reading"; any thread, the AUDIO thread included. */
 int bk_reading_key(const bk_reading *r);
 
 /* ---- a whole clip (bpm.py analyze_full, without the decoding) ---- */
@@ -167,6 +171,8 @@ void bk_analyzer_snapshot(const bk_analyzer *a, bk_snapshot *out);
  * names no key, -2 = no reading yet.  One atomic load: never waits, never locks, never allocates.
  * The worker stores it right after it publishes the snapshot that holds the reading. */
 int bk_analyzer_key(const bk_analyzer *a);
+int bk_ruled_out_valid(uint32_t mask);
+int bk_analyzer_set_ruled_out(bk_analyzer *a, uint32_t mask);
 /* Seconds under -50 dB that mean a new song (bpm.py --gap): 1..30.  Default 3, what the goldens
  * were made with; the app's Listen setting changes it, the plug-ins leave it.  Any non-audio thread;
  * it takes effect from the next half-second the worker reads.  BK_ERR_BAD_ARG outside 1..30. */

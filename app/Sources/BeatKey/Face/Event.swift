@@ -4,7 +4,7 @@ struct Result: Equatable {
     let file: URL
     let name: String
     let bpm: String?
-    let keys: [(String, Int)]
+    var keys: [(String, Int)]
     /// "permission" when macOS refused to let the helper read the file.
     var readError: String? = nil
     /// The BPM to 0.01 (bpm is the whole-number-ish value the file name carries); nil = not measured.
@@ -21,11 +21,14 @@ struct Result: Equatable {
     /// The file's name already carries Beat Key's own key + BPM tag (the helper's recogniser said so).
     var tagged: Bool = false
     var keyLocked: Bool = true
+    var ranking: KeyRanking? = nil
+    var ruledOut: UInt32 = 0
 
     static func == (a: Result, b: Result) -> Bool {
         a.file == b.file && a.name == b.name && a.bpm == b.bpm && a.readError == b.readError
             && a.bpmExact == b.bpmExact && a.bpmSteady == b.bpmSteady && a.tuningCents == b.tuningCents && a.chroma == b.chroma && a.pin == b.pin
-            && a.tagged == b.tagged && a.keyLocked == b.keyLocked && a.keys.count == b.keys.count
+            && a.tagged == b.tagged && a.keyLocked == b.keyLocked && a.ranking == b.ranking && a.ruledOut == b.ruledOut
+            && a.keys.count == b.keys.count
             && zip(a.keys, b.keys).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
     }
 }
@@ -91,7 +94,8 @@ enum Event: Equatable {
                       readError: obj["error"] as? String,
                       bpmExact: (obj["bpm_exact"] as? NSNumber)?.doubleValue,
                       tuningCents: (obj["tuning_cents"] as? NSNumber)?.doubleValue,
-                      chroma: chroma(obj["chroma"]), tagged: (obj["tagged"] as? Bool) ?? false)
+                      chroma: chroma(obj["chroma"]), tagged: (obj["tagged"] as? Bool) ?? false,
+                      ranking: KeyRanking(json: obj["ranking"]))
     }
 
     static func parse(line: String) -> Event? {

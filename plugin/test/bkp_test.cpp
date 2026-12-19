@@ -84,6 +84,14 @@ bool exists(const std::string &p) {
 }
 void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
+bk_reading kept_in_session(bk_reading r) {
+    r.has_ranking = 0;
+    memset(r.rank, 0, sizeof r.rank);
+    memset(r.share, 0, sizeof r.share);
+    r.ruled_out = 0;
+    return r;
+}
+
 // An A-minor chord with a click every beat at `bpm` (the core test's clip).
 std::vector<float> clip(double rate, double secs, double bpm) {
     const size_t n = (size_t)(rate * secs);
@@ -333,6 +341,33 @@ void test_live() {
     CHECK(strcmp(bkp_pin(p, pin, sizeof pin), "F#m") == 0, "pin changed by a refusal: %s", pin);
     bkp_set_pin(p, nullptr);
     CHECK(bkp_pin(p, pin, sizeof pin)[0] == 0, "unpin left '%s'", pin);
+    {
+        bkp_snapshot(p, &s);
+        CHECK(s.reading.has_ranking == 1, "a live reading through the layer has no ranking");
+        const int top = bk_reading_key(&s.reading), next = s.reading.rank[1];
+        mark = log_mark();
+        CHECK(bkp_set_ruled_out(p, 1u << 24) == -1 && bkp_set_ruled_out(p, 0x3FFFFFu) == -1, "a ruling the core cannot honour was taken");
+        CHECK(log_has_since(mark, "REFUSED: ruled-out mask"), "no log line for the refused ruling");
+        mark = log_mark();
+        CHECK(bkp_set_ruled_out(p, 1u << top) == 0, "ruling the top key out was refused");
+        bool moved = false;
+        for (int waited = 0; waited < 3000 && !moved; waited += 10) {
+            moved = bkp_key_in_use(p, key, sizeof key) == 0 && strcmp(key, bk_key_name(next)) == 0;
+            if (!moved) sleep_ms(10);
+        }
+        CHECK(moved, "key in use '%s' after ruling %s out, want %s", key, bk_key_name(top), bk_key_name(next));
+        CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the ruling");
+        bkp_set_pin(p, "F#m");
+        CHECK(bkp_key_in_use(p, key, sizeof key) == 0 && strcmp(key, "F#m") == 0, "a pin does not beat the ruling: '%s'", key);
+        bkp_set_pin(p, nullptr);
+        CHECK(bkp_set_ruled_out(p, 0) == 0, "bringing the keys back was refused");
+        moved = false;
+        for (int waited = 0; waited < 3000 && !moved; waited += 10) {
+            moved = bkp_key_in_use(p, key, sizeof key) == 0 && strcmp(key, bk_key_name(top)) == 0;
+            if (!moved) sleep_ms(10);
+        }
+        CHECK(moved, "key in use '%s' after the keys came back, want %s", key, bk_key_name(top));
+    }
     mark = log_mark();
     bkp_log_send(p, "AUTO-TUNE", "Am", 1, "wrote Auto-Key.handoff");
     bkp_log_send(p, "BPM", "120.00", 0, "");
@@ -423,7 +458,9 @@ void test_state() {
     bkp_snapshot(b, &sb);
     CHECK(sb.has_reading && sb.readings == 0, "restored reading not shown (has %d, readings %llu)", sb.has_reading,
           (unsigned long long)sb.readings);
-    CHECK(memcmp(&sa.reading, &sb.reading, sizeof sa.reading) == 0, "restored reading differs from the saved one");
+    const bk_reading saved = kept_in_session(sa.reading), restored = kept_in_session(sb.reading);
+    CHECK(memcmp(&saved, &restored, sizeof saved) == 0, "restored reading differs from the saved one");
+    CHECK(sb.reading.has_ranking == 0, "a session state carried a ranking it has no room for");
     double ba = 0, bb = 0;
     bkp_bpm_in_use(a, &ba);
     bkp_bpm_in_use(b, &bb);
@@ -606,7 +643,7 @@ void test_clip() {
     bkp_instance *q = make("AAX");
     CHECK(len > 0 && bkp_state_load(q, blob, len, err, sizeof err) == 0, "the state did not round-trip: %s", err);
     bkp_snapshot(q, &s);
-    CHECK(s.has_reading && same_reading(s.reading, ref), "the restored reading is not the clip's");
+    CHECK(s.has_reading && same_reading(s.reading, kept_in_session(ref)), "the restored reading is not the clip's");
 
     // refusals: each logged, the reading the instance had is kept, the face is told why
     mark = log_mark();
@@ -770,6 +807,28 @@ void test_given() {
     CHECK(bkp_set_reading(p, &bad, "x", "t") == -1, "a BPM that is not a number was taken");
     CHECK(bkp_set_reading(p, nullptr, "x", "t") == -1, "no reading was taken");
     CHECK(!strcmp(bkp_reading_name(p, name, sizeof name), "beat.wav"), "a refused reading replaced the name: '%s'", name);
+
+    {
+        bk_reading g = r;
+        const int lead[3] = {bk_key_index("Ebm"), bk_key_index("F#"), bk_key_index("C")};
+        bool used[24] = {};
+        int at = 0;
+        g.has_ranking = 1;
+        for (int i = 0; i < 3; i++) { g.rank[at++] = (int8_t)lead[i]; used[lead[i]] = true; }
+        for (int k = 0; k < 24; k++)
+            if (!used[k]) g.rank[at++] = (int8_t)k;
+        for (int i = 0; i < 24; i++) g.share[i] = i == 0 ? 80.0 : 20.0 / 23;
+        CHECK(bkp_set_reading(p, &g, "ranked.wav", "IMPORT AUDIO") == 0, "the ranked reading was refused");
+        CHECK(bkp_set_ruled_out(p, 1u << lead[0]) == 0, "ruling a given reading's key out was refused");
+        bkp_key_in_use(p, key, sizeof key);
+        CHECK(!strcmp(key, "F#"), "the given reading's key with Ebm ruled out is %s", key);
+        const int moved_events = bkp_midi_process(p, 1, ev);
+        CHECK(moved_events == 2 && ev[0].status == 0x80 && ev[1].status == 0x90 && ev[1].note == bk_key_index("F#"),
+              "the notes did not follow the ruling (%d events)", moved_events);
+        CHECK(bkp_set_ruled_out(p, 0) == 0, "bringing the keys back was refused");
+        bkp_key_in_use(p, key, sizeof key);
+        CHECK(!strcmp(key, "Ebm"), "the keys came back as %s", key);
+    }
 
     bkp_new_song(p);
     CHECK(bkp_reading_name(p, name, sizeof name)[0] == 0, "New Song kept the file");

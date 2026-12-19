@@ -92,6 +92,14 @@ int bkp_view_set_pin(uint64_t token, const char *key) {
     return r;
 }
 
+int bkp_view_set_ruled_out(uint64_t token, uint32_t mask) {
+    bkp_instance *p = lock_token(token);
+    if (!p) return -1;
+    int r = bkp_set_ruled_out(p, mask);
+    pthread_mutex_unlock(&g_mu);
+    return r;
+}
+
 int bkp_view_set_tempo_mult(uint64_t token, int mult) {
     bkp_instance *p = lock_token(token);
     if (!p) return -1;

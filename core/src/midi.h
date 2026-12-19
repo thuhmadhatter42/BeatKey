@@ -17,6 +17,7 @@ namespace bk {
 
 struct MidiAnalysis {
     KeyGuess keys[3];
+    KeyRank rank;
     double bpm = 0.0;        // round(60e6 / us, 1)
     double bpm_exact = 0.0;  // round(60e6 / us, 2)
     size_t notes = 0;        // pitched notes found (for the log)

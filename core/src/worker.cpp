@@ -100,6 +100,17 @@ void to_public(const LiveReading &r, bk_reading &out) {
     out.has_bpm_exact = r.has_bpm_exact;
     out.bpm_exact = r.bpm_exact;
     out.secs = r.secs;
+    out.has_ranking = r.rank.has ? 1 : 0;
+    for (int i = 0; i < 24; i++) {
+        out.rank[i] = (int8_t)r.rank.order[i];
+        out.share[i] = r.rank.share[i];
+    }
+}
+
+void clear_ruled_out(bk_analyzer &a, bk_snapshot &s) {
+    if (a.ruled) logf(a.id.c_str(), "ruleout: cleared %d key(s), a new song began", __builtin_popcount(a.ruled));
+    a.ruled = 0;
+    s.reading.ruled_out = 0;
 }
 
 void apply(bk_analyzer &a, const std::vector<LiveEvent> &events, bk_snapshot &s, double ms) {
@@ -107,6 +118,7 @@ void apply(bk_analyzer &a, const std::vector<LiveEvent> &events, bk_snapshot &s,
         switch (e.type) {
         case LiveEvent::Reading: {
             to_public(e.reading, s.reading);
+            s.reading.ruled_out = a.ruled;
             s.has_reading = 1;
             s.readings++;
             s.reading_song = s.song;
@@ -121,11 +133,13 @@ void apply(bk_analyzer &a, const std::vector<LiveEvent> &events, bk_snapshot &s,
             break;
         }
         case LiveEvent::Reset:
+            clear_ruled_out(a, s);
             s.song++;
             s.song_why = BK_SONG_SILENCE;
             logf(a.id.c_str(), "new song: %g s of silence, everything heard was dropped", a.live.gap());
             break;
         case LiveEvent::Boundary:
+            clear_ruled_out(a, s);
             s.song++;
             s.song_why = e.reason == "audio" ? BK_SONG_AUDIO : BK_SONG_ANNOUNCED;
             if (e.has_scores)
@@ -175,6 +189,13 @@ bool serve(bk_analyzer &a) {
         if (gap > 0 && gap != a.live.gap()) {
             a.live.set_gap(gap);
             logf(a.id.c_str(), "a new song after %g s of silence from now on", gap);
+        }
+        const int64_t ruled = a.ruled_request.exchange(-1);
+        if (ruled >= 0 && (uint32_t)ruled != a.ruled) {
+            a.ruled = (uint32_t)ruled;
+            s.reading.ruled_out = a.ruled;
+            changed = true;
+            logf(a.id.c_str(), "ruleout: %d key(s) ruled out for this song, mask %06x", __builtin_popcount(a.ruled), a.ruled);
         }
         if (a.new_song_request.exchange(false)) {
             a.live.new_song("title", events);

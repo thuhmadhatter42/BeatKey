@@ -199,7 +199,7 @@ MidiAnalysis analyze_midi(const uint8_t *data, size_t n) {
         normalise(pcp);
         const KeyScores scores = key_scores_f64(pcp);
         const int win = key_winner(scores);
-        key_top3(scores, win, pcp, out.keys);
+        key_top3(scores, win, pcp, out.keys, &out.rank);
     }
     out.bpm = np::py_round(exact, 1);
     out.bpm_exact = np::py_round(exact, 2);

@@ -223,6 +223,8 @@ struct FaceState: Equatable {
     var status = ""
     /// The detector's top 3, best first, whole percent.
     var top: [Choice] = []
+    var ranking: KeyRanking?
+    var ruledOut: UInt32 = 0
     var tuningCents: Double?
     /// The notes heard, C..B, 0..1 (Advanced mode's NOTES HEARD); nil = no reading.
     var chroma: [Double]?
@@ -282,6 +284,11 @@ struct FaceState: Equatable {
             f.top = [r.keys.0, r.keys.1, r.keys.2].compactMap { k in
                 let n = cString(k.name)
                 return n.isEmpty ? nil : Choice(name: n, percent: Int(k.percent.rounded()))
+            }
+            if r.has_ranking != 0 {
+                f.ranking = KeyRanking(ranks: withUnsafeBytes(of: r.rank) { Array($0.bindMemory(to: Int8.self)) },
+                                       shares: withUnsafeBytes(of: r.share) { Array($0.bindMemory(to: Double.self)) })
+                f.ruledOut = r.ruled_out
             }
             f.tuningCents = r.has_tuning != 0 && r.tuning_cents.isFinite ? r.tuning_cents : nil
             let c = [r.chroma.0, r.chroma.1, r.chroma.2, r.chroma.3, r.chroma.4, r.chroma.5,

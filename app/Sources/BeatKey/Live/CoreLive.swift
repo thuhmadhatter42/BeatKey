@@ -53,7 +53,8 @@ struct SnapshotLines {
             }
         }
         let chroma = withUnsafeBytes(of: r.chroma) { Array($0.bindMemory(to: Double.self)) }
-        return json(["event": "reading", "keys": keys, "secs": r.secs, "chroma": chroma,
+        let ranking: Any = KeyRanking(r)?.json ?? NSNull()
+        return json(["event": "reading", "keys": keys, "ranking": ranking, "secs": r.secs, "chroma": chroma,
                      "bpm": r.has_bpm != 0 ? "\(r.bpm)" : NSNull(),
                      "bpm_exact": r.has_bpm_exact != 0 ? r.bpm_exact : NSNull(),
                      "tuning_cents": r.has_tuning != 0 ? r.tuning_cents : NSNull()])

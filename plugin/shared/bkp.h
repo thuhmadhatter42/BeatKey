@@ -89,6 +89,7 @@ const char *bkp_status(bkp_instance *p, char *buf, size_t cap);
 int bkp_set_pin(bkp_instance *p, const char *key);
 /* The pinned key into buf ("" = none). */
 const char *bkp_pin(bkp_instance *p, char *buf, size_t cap);
+int bkp_set_ruled_out(bkp_instance *p, uint32_t mask);
 /* -1 = halve, 0 = as read, +1 = double.  0 = ok, -1 = refused (logged). */
 int bkp_set_tempo_mult(bkp_instance *p, int mult);
 int bkp_tempo_mult(bkp_instance *p);

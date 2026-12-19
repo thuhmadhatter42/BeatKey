@@ -233,6 +233,39 @@ std::vector<std::string> names(const bk::KeyGuess k[3]) { return {k[0].name, k[1
 
 void test_key() {
     printf("== key list: the parallel key leaves slots 2-3 when the thirds say the mode\n");
+    {
+        bk::KeyScores sc{};
+        for (int i = 0; i < 24; i++) sc[(size_t)i] = 0.5 - 0.01 * i;
+        sc[9] = 0.9;
+        const double heard[12] = {0};
+        bk::KeyGuess g3[3];
+        bk::KeyRank rk;
+        bk::key_top3(sc, 9, heard, g3, &rk);
+        double total = 0;
+        for (int i = 0; i < 24; i++) total += rk.share[i];
+        CHECK(rk.has && rk.order[0] == 9 && std::fabs(total - 100.0) < 1e-9, "ranking: first %d, shares add up to %.9f", rk.order[0], total);
+        CHECK(std::fabs(rk.share[0] - g3[0].percent) <= 0.05 && std::fabs(rk.share[1] - g3[1].percent) <= 0.05, "ranking shares %.3f / %.3f against percents %.1f / %.1f",
+              rk.share[0], rk.share[1], g3[0].percent, g3[1].percent);
+        std::vector<int> seen(rk.order, rk.order + 24);
+        std::sort(seen.begin(), seen.end());
+        bool all = true;
+        for (int i = 0; i < 24; i++) all = all && seen[(size_t)i] == i;
+        CHECK(all, "the ranking is not a permutation of the 24 keys");
+        bk_reading r{};
+        r.has_ranking = 1;
+        for (int i = 0; i < 24; i++) { r.rank[i] = (int8_t)rk.order[i]; r.share[i] = rk.share[i]; }
+        snprintf(r.keys[0].name, sizeof r.keys[0].name, "%s", g3[0].name.c_str());
+        r.keys[0].percent = g3[0].percent;
+        CHECK(bk_reading_key(&r) == rk.order[0], "no key ruled out: %d", bk_reading_key(&r));
+        r.ruled_out = 1u << rk.order[0];
+        CHECK(bk_reading_key(&r) == rk.order[1], "top ruled out: %d, want %d", bk_reading_key(&r), rk.order[1]);
+        r.ruled_out |= 1u << rk.order[1];
+        CHECK(bk_reading_key(&r) == rk.order[2], "two ruled out: %d, want %d", bk_reading_key(&r), rk.order[2]);
+        r.ruled_out = 0xFFFFFFu;
+        CHECK(bk_reading_key(&r) == -1, "every key ruled out still named %d", bk_reading_key(&r));
+        r.has_ranking = 0;
+        CHECK(bk_reading_key(&r) == rk.order[0], "a reading with no ranking ignores ruled_out: %d", bk_reading_key(&r));
+    }
     const double champ_whole[12] = {1.313, 0.696, 1.574, 0.783, 1.164, 0.728, 0.974, 2.323, 0.802, 1.029, 0.671, 1.909};
     const double champ_heard[12] = {0.565, 0.299, 0.677, 0.337, 0.501, 0.314, 0.419, 1.000, 0.345, 0.443, 0.289, 0.822};
     const bk::KeyScores whole = bk::key_scores_f64(champ_whole);
@@ -585,6 +618,36 @@ void test_live() {
            (unsigned long long)s.readings, s.reading.keys[0].name, s.reading.keys[0].percent, s.reading.bpm, s.reading.bpm_exact, s.last_reading_ms);
     CHECK(log_has_since(mark, "reading: "), "no log line for a reading");
 
+    {
+        CHECK(s.reading.has_ranking == 1, "a live reading with no ranking");
+        double sum = 0;
+        for (int i = 0; i < 24; i++) sum += s.reading.share[i];
+        CHECK(std::fabs(sum - 100.0) < 1e-6, "the 24 shares add up to %.9f", sum);
+        bool names_match = true;
+        for (int i = 0; i < 3; i++)
+            names_match = names_match && bk_key_index(s.reading.keys[i].name) == s.reading.rank[i] &&
+                          std::fabs(s.reading.share[i] - s.reading.keys[i].percent) <= 0.5;
+        CHECK(names_match, "keys[] is not the first three of rank[] with their shares");
+        const int top = bk_reading_key(&s.reading), next = s.reading.rank[1];
+        CHECK(top == s.reading.rank[0] && s.reading.ruled_out == 0, "top %d, rank[0] %d, ruled_out %u", top, s.reading.rank[0], s.reading.ruled_out);
+        CHECK(bk_analyzer_set_ruled_out(a, 1u << 24) == BK_ERR_BAD_ARG, "a bit above 23 was taken");
+        CHECK(bk_analyzer_set_ruled_out(a, 0x3FFFFFu) == BK_ERR_BAD_ARG, "a mask leaving 2 keys was taken");
+        CHECK(bk_ruled_out_valid(0x1FFFFFu) == 1 && bk_ruled_out_valid(0x3FFFFFu) == 0, "bk_ruled_out_valid");
+        mark = log_mark();
+        const uint32_t mask = 1u << top;
+        CHECK(bk_analyzer_set_ruled_out(a, mask) == BK_OK, "set_ruled_out refused a good mask");
+        for (int waited = 0; waited < 2000; waited += 10) {
+            bk_analyzer_snapshot(a, &s);
+            if (s.reading.ruled_out == mask) break;
+            sleep_ms(10);
+        }
+        CHECK(s.reading.ruled_out == mask, "the snapshot's ruled_out is %08x, want %08x", s.reading.ruled_out, mask);
+        CHECK(bk_reading_key(&s.reading) == next, "the reading names %d, want the next best %d", bk_reading_key(&s.reading), next);
+        CHECK(bk_analyzer_key(a) == next, "the audio thread's key is %d, want %d", bk_analyzer_key(a), next);
+        CHECK(bk_key_index(s.reading.keys[0].name) == top, "the detector's own keys[] changed");
+        CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the rule-out");
+    }
+
     // new song: the song number goes up, the old reading is marked stale by it
     const uint64_t seq_before = s.seq;
     mark = log_mark();
@@ -596,6 +659,8 @@ void test_live() {
     }
     CHECK(s.song == 1 && s.reading_song == 0 && s.seq > seq_before, "song %llu reading_song %llu", (unsigned long long)s.song, (unsigned long long)s.reading_song);
     CHECK(log_has_since(mark, "new song: announced"), "no log line for the new song");
+    CHECK(s.reading.ruled_out == 0 && bk_analyzer_key(a) == bk_reading_key(&s.reading), "a new song kept the keys ruled out (%08x)", s.reading.ruled_out);
+    CHECK(log_has_since(mark, "ruleout: cleared 1 key(s)"), "no log line for the rule-out clearing");
     CHECK(s.song_why == BK_SONG_ANNOUNCED, "song_why %d after bk_analyzer_new_song", s.song_why);
 
     // silence: 3 s of it flips `silent`

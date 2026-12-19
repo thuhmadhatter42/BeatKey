@@ -59,9 +59,9 @@ struct RenameItem: Equatable {
     /// `Result.keyInUse`) then the other keys as Auto-Tune spells them, and the BPM as shown (the
     /// analyzer's own text at x1, the half / double of it otherwise). nil = nothing to tag: no BPM,
     /// no key, a read error, or Beat Key's own tag already there.
-    static func make(_ r: Result, choice: KeyChoice?, factor: TempoFactor = .one) -> RenameItem? {
+    static func make(_ r: Result, choice: KeyChoice?, ruling: KeyRuling? = nil, factor: TempoFactor = .one) -> RenameItem? {
         guard let bpm = r.bpm, r.readError == nil, !r.tagged, !r.keys.isEmpty else { return nil }
-        let shown = r.respelled(choice: choice)
+        let shown = r.respelled(choice: choice, ruling: ruling)
         guard let first = shown.keyInUse?.name else { return nil }
         let firstClass = KeyNames.parse(first)
         let others = shown.keys.map { $0.0 }.filter { name in
@@ -169,13 +169,15 @@ extension Result {
     /// The reading after its file was renamed: the same reading under the new path and name.
     func moved(to url: URL) -> Result {
         Result(file: url, name: url.lastPathComponent, bpm: bpm, keys: keys, readError: readError,
-               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma, pin: pin, tagged: true)
+               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma, pin: pin, tagged: true,
+               ranking: ranking, ruledOut: ruledOut)
     }
 }
 
 extension SpellingSettings {
     /// The file the pin belongs to was renamed: the pin follows it (same key, same slot).
     func moved(from old: URL, to new: URL) {
+        if let r = ruling, r.file == old { ruling = KeyRuling(file: new, name: new.lastPathComponent, mask: r.mask) }
         guard let m = manualKey, m.file == old else { return }
         manualKey = KeyChoice(file: new, name: new.lastPathComponent, pitchClass: m.pitchClass,
                               minor: m.minor, slot: m.slot)
