@@ -35,11 +35,13 @@
 extern char **environ;
 
 #include "../include/beatkey.h"
+#include "../src/error.h"
 #include "../src/key.h"
 #include "../src/live.h"
 #include "../src/log.h"
 #include "../src/ring.h"
 #include "../src/tempocnn.h"
+#include "../src/votes.h"
 #include "../src/worker.h"
 
 extern "C" {
@@ -563,14 +565,60 @@ void test_live() {
     CHECK(want_readings.size() >= 10, "the direct run made %zu readings", want_readings.size());
 
     {
-        bk::TempoVotes v;
+        bk::Votes v(bk::kTempoClasses);
         for (int c : {60, 120, 60, 120, 90}) v.add(c);
         CHECK(v.winner() == 60 && v.size() == 5, "a tie goes to the class voted first: got %d", v.winner());
+        CHECK(v.winner(120) == 120, "a tie keeps the current class: got %d", v.winner(120));
+        CHECK(v.winner(90) == 60, "a current class that is not tied for the lead loses: got %d", v.winner(90));
         v.add(120);
-        CHECK(v.winner() == 120, "the most-voted class wins: got %d", v.winner());
+        CHECK(v.winner() == 120 && v.winner(60) == 120, "the most-voted class wins: got %d", v.winner(60));
         v.clear();
         v.add(7);
         CHECK(v.winner() == 7 && v.size() == 1, "clear() forgets every vote: got %d", v.winner());
+        bool threw = false;
+        try {
+            bk::Votes(24).add(24);
+        } catch (const bk::Error &) {
+            threw = true;
+        }
+        CHECK(threw, "a vote outside the classes was counted");
+    }
+
+    {
+        const size_t step = bk::LiveAnalyzer::chunk_samples(44100);
+        const std::vector<float> song = clip(44100, 24.0, 120);
+        bk::LiveAnalyzer one(44100);
+        std::vector<bk::LiveEvent> ev;
+        int top = -1, after = 0, ruled_won = 0, not_first = 0;
+        const size_t mark = log_mark();
+        for (size_t at = 0; at + step <= song.size(); at += step) {
+            ev.clear();
+            one.push(song.data() + at, step, ev);
+            for (const bk::LiveEvent &e : ev) {
+                if (e.type != bk::LiveEvent::Reading) continue;
+                const bk::LiveReading &r = e.reading;
+                if (top < 0) {
+                    top = bk_key_index(r.keys[0].name.c_str());
+                    one.set_ruled_out(1u << top);
+                    continue;
+                }
+                after++;
+                ruled_won += bk_key_index(r.keys[0].name.c_str()) == top;
+                not_first += r.rank.order[0] != bk_key_index(r.keys[0].name.c_str());
+            }
+        }
+        CHECK(top >= 0 && after >= 5, "the clip made %d readings after the rule-out", after);
+        CHECK(ruled_won == 0, "a ruled-out key won the vote in %d readings", ruled_won);
+        CHECK(not_first == 0, "the key in use was not first in the ranking %d times", not_first);
+        CHECK(log_has_since(mark, "live: key in use"), "no log line for the key in use");
+        bk::KeyRank rank;
+        bk::KeyGuess keys[3];
+        one.set_ruled_out(0);
+        CHECK(one.key_in_use(rank, keys) && rank.order[0] == top && bk_key_index(keys[0].name.c_str()) == top,
+              "bringing the keys back left %s in use, want %s", keys[0].name.c_str(), bk_key_name(top));
+        std::vector<bk::LiveEvent> flush;
+        one.new_song("title", flush);
+        CHECK(one.ruled_out() == 0, "a new song kept the keys ruled out");
     }
 
     {
@@ -733,7 +781,8 @@ void test_live() {
         CHECK(s.reading.ruled_out == mask, "the snapshot's ruled_out is %08x, want %08x", s.reading.ruled_out, mask);
         CHECK(bk_reading_key(&s.reading) == next, "the reading names %d, want the next best %d", bk_reading_key(&s.reading), next);
         CHECK(bk_analyzer_key(a) == next, "the audio thread's key is %d, want %d", bk_analyzer_key(a), next);
-        CHECK(bk_key_index(s.reading.keys[0].name) == top, "the detector's own keys[] changed");
+        CHECK(bk_key_index(s.reading.keys[0].name) == next && s.reading.rank[0] == next,
+              "the key in use %s is not first in the reading", s.reading.keys[0].name);
         CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the rule-out");
     }
 

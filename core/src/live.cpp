@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <cmath>
 
+#include "error.h"
 #include "log.h"
 #include "mel.h"
 #include "np.h"
 #include "refine.h"
 #include "resample.h"
 #include "tempocnn.h"
+#include "votes.h"
 
 namespace bk {
 
@@ -20,6 +22,30 @@ constexpr double kHopSecs = 2.0, kGapSecs = 3.0, kKeyWindowSecs = 30.0, kSilence
 const size_t kTempoSamples = (size_t)(kTempoSecs * kKeyRate);                 // 529200
 const size_t kFrameLimit = (size_t)(kKeyWindowSecs * kKeyRate / kKeyFrame);   // 322
 const size_t kVoteLimit = (size_t)(kKeyWindowSecs / kHopSecs);
+constexpr double kKeyVoteSecs = 12.0;
+const size_t kKeyVoteLimit = (size_t)(kKeyVoteSecs / kHopSecs);
+
+int first_allowed(const KeyRank &rank, uint32_t ruled) {
+    for (int i = 0; i < 24; i++)
+        if (!((ruled >> rank.order[i]) & 1u)) return rank.order[i];
+    throw Error("every key of a reading is ruled out");
+}
+
+void promote(KeyRank &rank, KeyGuess keys[3], int win) {
+    int at = 0;
+    while (rank.order[at] != win) at++;
+    const double share = rank.share[at];
+    for (int i = at; i > 0; i--) {
+        rank.order[i] = rank.order[i - 1];
+        rank.share[i] = rank.share[i - 1];
+    }
+    rank.order[0] = win;
+    rank.share[0] = share;
+    for (int i = 0; i < 3; i++) {
+        keys[i].name = key_name(rank.order[i]);
+        keys[i].percent = (double)np::py_round_int(np::py_round(rank.share[i], 1));
+    }
+}
 
 }  // namespace
 
@@ -31,6 +57,11 @@ void LiveAnalyzer::clear() {
     frames_.clear();
     peaks_.clear();
     votes_.clear();
+    key_votes_.clear();
+    key_in_use_ = -1;
+    last_ranked_ = false;
+    if (ruled_) logf("live", "ruleout: cleared %d key(s), a new song began", __builtin_popcount(ruled_));
+    ruled_ = 0;
     heard_ = 0.0;
     since_reading_ = 0.0;
     detector_.reset();
@@ -156,6 +187,7 @@ bool LiveAnalyzer::reading(LiveEvent *out) {
     r.has_tuning = k.has_tuning;
     r.tuning_cents = k.tuning_cents;
     for (int i = 0; i < 12; i++) r.chroma[i] = k.chroma[i];
+    use_voted_key(r);
     if (audio_.size() >= kTempoSamples) {
         const std::vector<float> a11 = resample(audio_.data(), audio_.size(), (double)kKeyRate, kTempoRate);
         const Tempo t = tempo(a11.data(), a11.size());
@@ -165,7 +197,7 @@ bool LiveAnalyzer::reading(LiveEvent *out) {
             logf("live", "ERROR live: %.1f s buffered but TempoCNN made no patch of it; this reading has no BPM",
                  (double)audio_.size() / kKeyRate);
         } else {
-            TempoVotes count;
+            Votes count(kTempoClasses);
             for (int c : votes_) count.add(c);
             r.bpm = np::py_round((double)(count.winner() + kBpmOffset), 1);
             r.has_bpm = true;
@@ -173,6 +205,37 @@ bool LiveAnalyzer::reading(LiveEvent *out) {
             r.has_bpm_exact = true;
         }
     }
+    return true;
+}
+
+void LiveAnalyzer::vote() {
+    Votes count(24);
+    for (const KeyRank &v : key_votes_) count.add(first_allowed(v, ruled_));
+    const int win = count.winner(key_in_use_);
+    if (win != key_in_use_)
+        logf("live", "live: key in use %s, the most-voted #1 of the last %zu readings (was %s)", key_name_c(win),
+             key_votes_.size(), key_in_use_ < 0 ? "none" : key_name_c(key_in_use_));
+    key_in_use_ = win;
+}
+
+void LiveAnalyzer::use_voted_key(LiveReading &r) {
+    last_ranked_ = r.rank.has;
+    if (!r.rank.has) return;
+    key_votes_.push_back(r.rank);
+    if (key_votes_.size() > kKeyVoteLimit) key_votes_.erase(key_votes_.begin(), key_votes_.end() - (long)kKeyVoteLimit);
+    vote();
+    promote(r.rank, r.keys, key_in_use_);
+}
+
+void LiveAnalyzer::set_ruled_out(uint32_t mask) {
+    ruled_ = mask;
+    if (!key_votes_.empty()) vote();
+}
+
+bool LiveAnalyzer::key_in_use(KeyRank &rank, KeyGuess keys[3]) const {
+    if (!last_ranked_) return false;
+    rank = key_votes_.back();
+    promote(rank, keys, key_in_use_);
     return true;
 }
 

@@ -49,7 +49,6 @@ struct bk_analyzer {
     // worker-only state
     bk::LiveAnalyzer live;
     std::vector<float> scratch;            // one chunk, popped whole from the ring
-    uint32_t ruled = 0;
     bool failed = false;                   // an analysis error stopped this analyzer (logged once)
     uint64_t bad_chunks = 0, drops_logged = 0, bad_logged = 0;
     std::chrono::steady_clock::time_point last_drop_log{}, last_bad_log{};

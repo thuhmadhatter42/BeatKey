@@ -130,12 +130,16 @@ def third_of(key):
 
 
 def top3_with_confidence(scores, winner, heard):
+    return key_ranking(scores, winner, heard)[:3]
+
+
+def key_ranking(scores, winner, heard):
     ranked = [(winner, scores[winner])] + [kv for kv in sorted(scores.items(), key=lambda kv: -kv[1]) if kv[0] != winner]
     parallel = (winner[0], 'major' if winner[1] == 'minor' else 'minor')
     if float(heard[third_of(winner)]) > PARALLEL_THIRD_RATIO * float(heard[third_of(parallel)]):
         ranked = [kv for kv in ranked if kv[0] != parallel] + [(parallel, scores[parallel])]
     p = softmax_probs(ranked)
-    return [(fmt_key(*ranked[i][0]), round(100 * float(p[i]), 1)) for i in range(3)]
+    return [(fmt_key(*k), round(100 * float(p[i]), 1)) for i, (k, _) in enumerate(ranked)]
 
 
 # ---------------------------------------------------------------- essentia path (main)
@@ -279,7 +283,7 @@ NO_KEYS = [('C', 0.0), ('Am', 0.0), ('G', 0.0)]
 def keys_from_hpcp(H):
     """Top-3 keys with confidence from HPCP frames (n, 36): the whole-track key plus agreement of
     its 10 s windows. Shared by files and live listening through key_reading."""
-    return _keys_and_pcp(H)[0]
+    return _keys_and_pcp(H)[0][:3]
 
 
 def _keys_and_pcp(H):
@@ -291,7 +295,7 @@ def _keys_and_pcp(H):
     scores = key_scores(pcp, BGATE)
     ungated = hpcp_to_pcp12(avg, gated=False)
     winner = audio_key_winner(scores, ungated)
-    return top3_with_confidence(scores, winner, ungated), pcp
+    return key_ranking(scores, winner, ungated), pcp
 
 
 TUNING_RETUNE_CENTS = 5   # |tuning| at or above which the key's HPCP is rebuilt at the track's A
@@ -315,10 +319,10 @@ def key_reading(H, peaks=None):
             H = hpcp_from_peaks(peaks, 440.0 * 2 ** (tuning / 1200))
         except Exception as exc:                   # the 440 Hz reading stands
             _warn(f"retuned key skipped: {exc}")
-    keys, pcp = _keys_and_pcp(H)
+    rank, pcp = _keys_and_pcp(H)
     top = pcp.max() if len(pcp) else 0.0
     chroma = [round(float(v / top), 3) if top > 0 else 0.0 for v in pcp]
-    return {"keys": keys, "tuning_cents": tuning, "chroma": chroma}
+    return {"keys": rank[:3], "rank": rank, "tuning_cents": tuning, "chroma": chroma}
 
 
 # ---------------------------------------------------------------- decimal BPM and tuning
@@ -391,6 +395,7 @@ def estimate_tuning(peaks):
 
 STREAM_CHUNK_SECS = 0.5      # stdin is read, level-checked and HPCP'd in pieces this long
 STREAM_MIN_KEY_SECS = 4.0    # a key reading needs this much non-silent audio
+STREAM_KEY_VOTE_SECS = 12.0
 STREAM_TEMPO_SECS = 12.0     # TempoCNN's patch is 256 frames at 11025 Hz / hop 512 = 11.9 s
 
 
@@ -610,6 +615,8 @@ class LiveAnalyzer:
         self.frames = []                         # HPCP frames, last `key_window` s
         self.peaks = []                          # their spectral peaks (tuning, retuned key)
         self.votes = []
+        self.key_votes = []
+        self.key_in_use = None
         self.heard = 0.0                         # s of non-silent audio since the last reset
         self.since_reading = 0.0
         if self.detector is not None:
@@ -696,7 +703,7 @@ class LiveAnalyzer:
         self.since_reading = 0.0
         k = key_reading(np.array(self.frames), self.peaks)
         out = {"event": "reading", "bpm": None, "bpm_exact": None,
-               "keys": [[name, int(round(p))] for name, p in k["keys"]], "secs": round(self.heard, 1),
+               "keys": [[name, int(round(p))] for name, p in self.voted_keys(k)], "secs": round(self.heard, 1),
                "tuning_cents": k["tuning_cents"], "chroma": k["chroma"]}
         if len(self.audio) >= int(STREAM_TEMPO_SECS * KEY_SR):
             import essentia.standard as es
@@ -716,6 +723,17 @@ class LiveAnalyzer:
             except Exception as exc:
                 _warn(f"decimal BPM skipped: {exc}")
         return out
+
+    def voted_keys(self, k):
+        rank = k["rank"]
+        if len(rank) < 24:
+            return k["keys"]
+        import tempocnn_np
+        self.key_votes.append(rank[0][0])
+        del self.key_votes[:-int(STREAM_KEY_VOTE_SECS / self.hop)]
+        self.key_in_use = tempocnn_np.majority(self.key_votes, keep=self.key_in_use)
+        at = next(i for i, (name, _) in enumerate(rank) if name == self.key_in_use)
+        return [rank[at]] + [rank[i] for i in range(3) if i != at][:2]
 
     def finish(self):
         """End of input: the last reading, if audio came in since the previous one."""
