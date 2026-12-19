@@ -149,11 +149,13 @@ final class SongBoundaryTests: XCTestCase {
     }
 
     func testSpotifyNotificationGivesTheTrackOnlyWhilePlaying() {
-        XCTAssertNil(SpotifyTrack.entry(["Player State": "Stopped"]))
-        XCTAssertNil(SpotifyTrack.entry(["Player State": "Paused", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]))
-        XCTAssertEqual(SpotifyTrack.entry(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]),
+        let f = PlayerFormat.spotify
+        XCTAssertEqual(f.note.rawValue, "com.spotify.client.PlaybackStateChanged")
+        XCTAssertNil(PlayerTrack.entry(f, ["Player State": "Stopped"]))
+        XCTAssertNil(PlayerTrack.entry(f, ["Player State": "Paused", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]))
+        XCTAssertEqual(PlayerTrack.entry(f, ["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"]),
                        NowPlayingEntry(key: "spotify", identity: "spotify:track:1", title: "X - One"))
-        let s = SpotifyTrack()
+        let s = PlayerTrack(f)
         var changes: [String] = []
         s.onChange = { changes.append($0) }
         s.heard(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"])
@@ -163,6 +165,60 @@ final class SongBoundaryTests: XCTestCase {
         s.heard(["Player State": "Playing", "Track ID": "spotify:track:2", "Name": "Two", "Artist": "X"])
         XCTAssertEqual(changes, ["X - Two"])
         XCTAssertEqual(s.playing?.title, "X - Two")
+    }
+
+    func testAppleMusicNotificationGivesTheTrackOnlyWhilePlaying() {
+        let f = PlayerFormat.music
+        XCTAssertEqual(f.note.rawValue, "com.apple.Music.playerInfo")
+        XCTAssertNil(PlayerTrack.entry(f, ["Player State": "Stopped"]))
+        XCTAssertNil(PlayerTrack.entry(f, ["Player State": "Paused", "Name": "One", "Artist": "X", "PersistentID": 11]))
+        XCTAssertEqual(PlayerTrack.entry(f, ["Player State": "Playing", "Name": "One", "Artist": "X", "PersistentID": 11]),
+                       NowPlayingEntry(key: "music", identity: "11", title: "X - One"))
+        XCTAssertEqual(PlayerTrack.entry(f, ["Player State": "Playing", "Name": "Radio"]),
+                       NowPlayingEntry(key: "music", identity: "Radio", title: "Radio"))
+        var lines: [String] = []
+        AppLog.sink = { lines.append($0) }
+        defer { AppLog.sink = nil }
+        let m = PlayerTrack(f)
+        var changes: [String] = []
+        m.onChange = { changes.append($0) }
+        m.heard(["Player State": "Playing", "Name": "One", "Artist": "X", "PersistentID": 11])
+        m.heard(["Player State": "Paused", "Name": "One", "Artist": "X", "PersistentID": 11])
+        XCTAssertNil(m.playing)
+        m.heard(["Player State": "Playing", "Name": "One", "Artist": "X", "PersistentID": 11])
+        m.heard(["Player State": "Playing", "Name": "Two", "Artist": "X", "PersistentID": 12])
+        m.heard(["Player State": "Stopped"])
+        XCTAssertEqual(changes, ["X - Two"])
+        XCTAssertTrue(lines.contains { $0.contains("songname: apple music playing Two") }, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.contains("songname: apple music paused One") }, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.contains("songname: apple music stopped -") }, "\(lines)")
+        XCTAssertFalse(lines.contains { $0.contains("ERROR") }, "\(lines)")
+    }
+
+    func testAPlayingNotificationMissingKeysLogsAnErrorAndGivesNoTrack() {
+        var lines: [String] = []
+        AppLog.sink = { lines.append($0) }
+        defer { AppLog.sink = nil }
+        let m = PlayerTrack(.music), s = PlayerTrack(.spotify)
+        var changes: [String] = []
+        m.onChange = { changes.append($0) }
+        s.onChange = { changes.append($0) }
+        m.heard(["Player State": "Playing", "Artist": "X"])
+        s.heard(["Player State": "Playing", "Name": "One", "Artist": "X"])
+        XCTAssertNil(m.playing)
+        XCTAssertNil(s.playing)
+        XCTAssertTrue(changes.isEmpty)
+        XCTAssertTrue(lines.contains { $0.contains("ERROR songname: apple music notification is missing Name") }, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.contains("ERROR songname: spotify notification is missing Track ID") }, "\(lines)")
+    }
+
+    func testAPlayerBeatsTabsAndEitherPlayerCountsAsOne() {
+        let tab = NowPlayingEntry(key: "brave:1.1", identity: "T", title: "Tab")
+        let music = NowPlayingEntry(key: "music", identity: "1", title: "M")
+        XCTAssertEqual(TitleTracker.current([tab, music]), "M")
+        var t = TitleTracker()
+        XCTAssertNil(t.update([music]))
+        XCTAssertEqual(t.update([NowPlayingEntry(key: "music", identity: "2", title: "M2")]), "M2")
     }
 
     /// The core reports song changes by snapshot, so a flush's title echo can be folded into a gap reset

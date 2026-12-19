@@ -298,7 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         AppLog.launched()
-        if NowPlayingWatcher.inApp { SpotifyTrack.shared.listen() }
+        if NowPlayingWatcher.inApp { PlayerTrack.listenAll() }
         TwinCheck.run()   // another Beat Key already running: take over from it, or yield to a newer one
         // Finder › Services › Analyze with Beat Key. Registered under the NSPortName in Info.plist,
         // and as the default provider, so the name does not have to match the process name.

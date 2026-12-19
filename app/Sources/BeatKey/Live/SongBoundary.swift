@@ -222,12 +222,13 @@ struct NowPlayingEntry: Equatable {
 }
 
 struct TitleTracker {
+    static let players: Set<String> = Set(PlayerTrack.all.map(\.format.key))
     private var seen: [String: String] = [:]
 
     mutating func update(_ entries: [NowPlayingEntry]) -> String? {
         var changed: String?
         for e in entries {
-            if let old = seen[e.key], old != e.identity, changed == nil || e.key == "spotify" {
+            if let old = seen[e.key], old != e.identity, changed == nil || TitleTracker.players.contains(e.key) {
                 changed = e.title
             }
             seen[e.key] = e.identity
@@ -236,8 +237,8 @@ struct TitleTracker {
     }
 
     static func current(_ entries: [NowPlayingEntry]) -> String? {
-        if let s = entries.first(where: { $0.key == "spotify" }) { return s.title }
-        let tabs = entries.filter { $0.key != "spotify" }
+        if let p = entries.first(where: { players.contains($0.key) }) { return p.title }
+        let tabs = entries.filter { !players.contains($0.key) }
         return tabs.count == 1 ? tabs[0].title : nil
     }
 
@@ -308,15 +309,15 @@ final class NowPlayingWatcher: NowPlayingWatching {
 
     func start(onChange: @escaping (String) -> Void) {
         said = []
-        SpotifyTrack.shared.onChange = onChange
+        PlayerTrack.all.forEach { $0.onChange = onChange }
     }
 
     func stop() {
-        SpotifyTrack.shared.onChange = nil
+        PlayerTrack.all.forEach { $0.onChange = nil }
     }
 
     func ask(_ answer: @escaping (String?) -> Void) {
-        let known = SpotifyTrack.shared.playing.map { [$0] } ?? []
+        let known = PlayerTrack.all.compactMap(\.playing)
         let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier })
         queue.async {
             var failures: [(String, NSDictionary?)] = []
@@ -356,35 +357,5 @@ final class NowPlayingWatcher: NowPlayingWatching {
         let msg = err?[NSAppleScript.errorMessage] as? String ?? (err == nil ? "the script did not compile" : "no message")
         let why = n == -1743 ? " (Automation refused: System Settings › Privacy & Security › Automation)" : ""
         AppLog.log("now playing: \(id) script failed\(n.map { " \($0)" } ?? ""): \(msg)\(why); no song titles from it until the next Listen")
-    }
-}
-
-final class SpotifyTrack {
-    static let shared = SpotifyTrack()
-    static let note = Notification.Name("com.spotify.client.PlaybackStateChanged")
-
-    private(set) var playing: NowPlayingEntry?
-    var onChange: ((String) -> Void)?
-    private var tracker = TitleTracker()
-    private var observer: NSObjectProtocol?
-
-    func listen() {
-        guard observer == nil else { return }
-        observer = DistributedNotificationCenter.default().addObserver(forName: SpotifyTrack.note, object: nil, queue: .main) { [weak self] n in
-            self?.heard(n.userInfo)
-        }
-    }
-
-    func heard(_ info: [AnyHashable: Any]?) {
-        playing = SpotifyTrack.entry(info)
-        guard let e = playing, let changed = tracker.update([e]) else { return }
-        onChange?(changed)
-    }
-
-    static func entry(_ info: [AnyHashable: Any]?) -> NowPlayingEntry? {
-        guard let i = info, i["Player State"] as? String == "Playing",
-              let id = i["Track ID"] as? String, let name = i["Name"] as? String, !name.isEmpty else { return nil }
-        let artist = (i["Artist"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        return NowPlayingEntry(key: "spotify", identity: id, title: artist.map { "\($0) - \(name)" } ?? name)
     }
 }
