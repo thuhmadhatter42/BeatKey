@@ -221,7 +221,6 @@ final class AppHandoff {
     }
 }
 
-/// One SEND BPM press, from the press to the read-back, through AppHandoff.
 final class BPMSend {
     let token: UInt64
     let bpm: Double
@@ -231,6 +230,7 @@ final class BPMSend {
     private let hostTempoBefore: Double?
     private let progress: (String) -> Void
     private let done: (SendResult) -> Void
+    private var appMessage: String?
 
     init(token: UInt64, bpm: Double, hostTempo: @escaping () -> Double?, env: AppHandoff.Env = .live,
          progress: @escaping (String) -> Void, done: @escaping (SendResult) -> Void) {
@@ -246,7 +246,6 @@ final class BPMSend {
     var bpmText: String { PluginSend.bpmText(bpm) }
     private var env: AppHandoff.Env { handoff.env }
 
-    /// Main thread.
     func start() {
         FaceLog.line(token, "send BPM \(bpmText): pressed (request \(requestID.prefix(8)))")
         handoff.start(owner: self, feature: "SEND BPM", payload: "the BPM",
@@ -279,28 +278,26 @@ final class BPMSend {
                               detail: "the app answered: \(r.message)"))
             return
         }
-        readBack(appMessage: r.message, started: Date())
+        appMessage = r.message
+        heard()
+        guard !handoff.finished else { return }
+        handoff.timer(env.readBackWait, repeats: false) { [weak self] _ in self?.gaveUp() }
     }
 
-    /// The proof: the session tempo, read from the host, moves to the BPM sent.
-    private func readBack(appMessage: String, started: Date) {
-        handoff.timer(0.1, repeats: true) { [weak self] t in
-            guard let self, !self.handoff.finished else { t.invalidate(); return }
-            let now = self.readHostTempo()
-            if let now, abs(now - self.bpm) < 0.005 {
-                t.invalidate()
-                self.finish(SendResult(ok: true, line: "Session tempo \(PluginSend.bpmText(now))",
-                                       detail: "the app: \(appMessage); the host now reports \(PluginSend.bpmText(now))"))
-            } else if Date().timeIntervalSince(started) >= self.env.readBackWait {
-                t.invalidate()
-                if let now {
-                    self.finish(SendResult(ok: false, line: "Session still \(PluginSend.bpmText(now))",
-                                           detail: "the app said: \(appMessage); but the host still reports \(PluginSend.bpmText(now)) after \(self.env.readBackWait) s"))
-                } else {
-                    self.finish(SendResult(ok: true, line: "Sent \(self.bpmText). Host won't say its tempo.",
-                                           detail: "the app: \(appMessage); this host does not report its tempo to plug-ins, so it cannot be read back"))
-                }
-            }
+    func heard() {
+        guard let msg = appMessage, !handoff.finished, let now = readHostTempo(), abs(now - bpm) < 0.005 else { return }
+        finish(SendResult(ok: true, line: "Session tempo \(PluginSend.bpmText(now))",
+                          detail: "the app: \(msg); the host now reports \(PluginSend.bpmText(now))"))
+    }
+
+    private func gaveUp() {
+        guard let msg = appMessage, !handoff.finished else { return }
+        if let now = readHostTempo() {
+            finish(SendResult(ok: false, line: "Session still \(PluginSend.bpmText(now))",
+                              detail: "the app said: \(msg); but the host still reports \(PluginSend.bpmText(now)) after \(env.readBackWait) s"))
+        } else {
+            finish(SendResult(ok: true, line: "Sent \(bpmText). Host won't say its tempo.",
+                              detail: "the app: \(msg); this host does not report its tempo to plug-ins, so it cannot be read back"))
         }
     }
 
@@ -309,7 +306,7 @@ final class BPMSend {
         handoff.end()
         let before = hostTempoBefore.map { " (session was \(PluginSend.bpmText($0)))" } ?? ""
         FaceLog.send(token, what: "BPM", value: bpmText, ok: r.ok, outcome: r.detail + before)
-        if !r.ok {   // a failed hand-off to the app: its one beatkey.log line, what the app's REPORT sends
+        if !r.ok {
             PluginErrorLog.write(.appListener, "SEND BPM \(bpmText) failed: \(r.detail)\(before)", host: env.host().name)
         }
         done(r)

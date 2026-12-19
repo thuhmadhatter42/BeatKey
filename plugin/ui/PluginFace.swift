@@ -82,7 +82,6 @@ enum PluginFace {
         p.listening = s.alive && !s.bypass && !s.clips && s.file == nil
         p.source = s.file ?? (s.clips ? "AudioSuite selection" : "Track input")
         p.canAnalyzeSelection = m.canAnalyzeSelection
-        p.level = s.level
         p.url = m.url
         p.busy = m.downloading || m.reading
         let host = m.appEnv.host().name

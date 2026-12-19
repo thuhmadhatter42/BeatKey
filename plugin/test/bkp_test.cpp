@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -720,6 +721,204 @@ bool is_chord(const bkp_midi_event *ev, int n, int at, uint8_t status, int key, 
     return true;
 }
 
+std::atomic<int> g_hooked{0};
+void count_hook() { g_hooked.fetch_add(1); }
+
+bool wait_hook(int past) {
+    for (int i = 0; i < 200; i++) {
+        if (g_hooked.load() > past) return true;
+        sleep_ms(5);
+    }
+    return false;
+}
+
+void test_faces() {
+    printf("== the face follows changes: a signal for each change kind, nothing when idle, nothing on the audio thread but atomics\n");
+    bkp_set_change_hook(count_hook);
+    bkp_instance *p = make("VST3");
+    CHECK(bkp_prepare(p, 44100) == 0, "prepare");
+    sleep_ms(50);
+
+    uint64_t c = bkp_changes(p);
+    int h = g_hooked.load();
+    CHECK(bkp_set_pin(p, "C") == 0 && bkp_changes(p) > c, "a pin did not count as a change");
+    sleep_ms(50);
+    CHECK(g_hooked.load() == h, "an unwatched instance woke the change thread");
+
+    CHECK(bkp_watch(p, 1) == 0, "watch refused");
+    struct Kind { const char *name; std::function<void()> act; };
+    bk_reading r{};
+    snprintf(r.keys[0].name, sizeof r.keys[0].name, "Ebm");
+    snprintf(r.keys[1].name, sizeof r.keys[1].name, "F#");
+    snprintf(r.keys[2].name, sizeof r.keys[2].name, "C");
+    r.has_bpm = 1;
+    r.bpm = 93;
+    uint8_t blob[BKP_STATE_CAP];
+    char err[256] = {0};
+    const std::vector<Kind> kinds = {
+        {"unpin", [&] { bkp_set_pin(p, nullptr); }},
+        {"pin", [&] { bkp_set_pin(p, "Am"); }},
+        {"x2", [&] { bkp_set_tempo_mult(p, 1); }},
+        {"bypass on", [&] { bkp_set_bypass(p, 1); }},
+        {"bypass off", [&] { bkp_set_bypass(p, 0); }},
+        {"host tempo", [&] { bkp_set_host_tempo(p, 120); }},
+        {"host tempo moves", [&] { bkp_set_host_tempo(p, 121.5); }},
+        {"host tempo unknown", [&] { bkp_set_host_tempo(p, NAN); }},
+        {"a given reading", [&] { bkp_set_reading(p, &r, "beat.wav", "IMPORT AUDIO"); }},
+        {"new song", [&] { bkp_new_song(p); }},
+        {"state restored", [&] { const size_t n = bkp_state_save(p, blob, sizeof blob); bkp_state_load(p, blob, n, err, sizeof err); }},
+        {"a new rate", [&] { bkp_prepare(p, 48000); }},
+        {"closed (bkp_changed)", [&] { bkp_changed(p); }},
+    };
+    for (const Kind &k : kinds) {
+        c = bkp_changes(p);
+        h = g_hooked.load();
+        k.act();
+        CHECK(bkp_changes(p) > c, "%s: no change counted", k.name);
+        CHECK(wait_hook(h), "%s: the change thread was not woken", k.name);
+    }
+    sleep_ms(30);
+    const std::vector<Kind> same = {
+        {"the same pin", [&] { bkp_set_pin(p, "Am"); }},
+        {"the same x2", [&] { bkp_set_tempo_mult(p, 1); }},
+        {"the same bypass", [&] { bkp_set_bypass(p, 0); }},
+        {"the same host tempo", [&] { bkp_set_host_tempo(p, 0); }},
+        {"the same rate", [&] { bkp_prepare(p, 48000); }},
+    };
+    for (const Kind &k : same) {
+        c = bkp_changes(p);
+        k.act();
+        CHECK(bkp_changes(p) == c, "%s counted as a change", k.name);
+    }
+    bkp_set_pin(p, nullptr);
+    bkp_set_tempo_mult(p, 0);
+    bkp_new_song(p);
+
+    c = bkp_changes(p);
+    h = g_hooked.load();
+    feed(p, clip(48000, 16.0, 120), 48000);
+    CHECK(wait_readings(p, 1), "no reading at 48 kHz");
+    CHECK(bkp_changes(p) > c && g_hooked.load() > h, "a new reading from the core did not reach the face");
+
+    std::vector<float> quiet(48000 * 6, 0.0f);
+    feed(p, quiet, 48000);
+    bk_snapshot s0;
+    for (int i = 0; i < 500; i++) {
+        bkp_snapshot(p, &s0);
+        if (s0.silent && s0.song_why == BK_SONG_SILENCE) break;
+        sleep_ms(10);
+    }
+    sleep_ms(300);
+    bkp_snapshot(p, &s0);
+    c = bkp_changes(p);
+    h = g_hooked.load();
+    std::vector<float> more(48000 * 3, 0.0f);
+    feed(p, more, 48000);
+    sleep_ms(400);
+    bk_snapshot s1;
+    bkp_snapshot(p, &s1);
+    CHECK(s0.silent && s1.seq >= s0.seq + 4, "the core did not keep publishing through the silence (seq %llu -> %llu)",
+          (unsigned long long)s0.seq, (unsigned long long)s1.seq);
+    CHECK(bkp_changes(p) == c && g_hooked.load() == h, "silence streaming woke the face: %llu changes, %d hooks",
+          (unsigned long long)(bkp_changes(p) - c), g_hooked.load() - h);
+    printf("  silence streaming: the core published %llu snapshots, the face was woken %d times\n", (unsigned long long)(s1.seq - s0.seq),
+           g_hooked.load() - h);
+    sleep_ms(1000);
+    CHECK(bkp_changes(p) == c && g_hooked.load() == h, "an idle instance woke the face");
+
+    std::vector<float> l(512), o(512);
+    const void *in[2] = {l.data(), l.data()};
+    void *out[2] = {o.data(), o.data()};
+    long mallocs = 0, locks = 0;
+    h = g_hooked.load();
+    c = bkp_changes(p);
+    for (int i = 0; i < 64; i++) {
+        tw_arm();
+        bkp_process(p, in, 2, out, 2, 512, 0);
+        bkp_set_bypass(p, i & 1);
+        bkp_set_host_tempo(p, 100.0 + i);
+        tw_disarm();
+        mallocs += tw_mallocs();
+        locks += tw_locks();
+        sleep_ms(2);
+    }
+    CHECK(mallocs == 0 && locks == 0, "signalling from the audio thread allocated %ld / locked %ld times", mallocs, locks);
+    CHECK(bkp_changes(p) >= c + 127 && wait_hook(h), "the audio thread's changes did not wake the face");
+    printf("  audio thread: %llu changes signalled, the change thread ran the hook %d times (coalesced), 0 allocations, 0 locks\n",
+           (unsigned long long)(bkp_changes(p) - c), g_hooked.load() - h);
+
+    sleep_ms(50);
+    bkp_changes_taken();
+    bkp_set_bypass(p, !bkp_bypass(p));
+    sleep_ms(600);
+    const double late = bkp_changes_taken();
+    CHECK(late >= 550 && late < 5000, "a change left waiting 600 ms measured %.0f ms", late);
+    CHECK(bkp_changes_taken() == 0.0, "the wait was not reset once taken");
+
+    CHECK(bkp_watch(p, 0) == 0, "unwatch refused");
+    const size_t mark = log_mark();
+    CHECK(bkp_watch(p, 0) == -1 && log_has_since(mark, "ERROR face: a face stopped watching more often than it started"),
+          "an extra unwatch was not refused and logged");
+    h = g_hooked.load();
+    bkp_set_bypass(p, 0);
+    sleep_ms(50);
+    CHECK(g_hooked.load() == h, "an unwatched instance woke the change thread");
+    bkp_watch(p, 1);
+    bkp_destroy(p);
+
+    bkp_instance *a = make("AAX");
+    bkp_use_clips(a);
+    CHECK(bkp_watch(a, 1) == 0, "clip watch");
+    const std::vector<float> x = clip(44100, 12.0, 120);
+    const float *one[1] = {x.data()};
+    CHECK(bkp_clip_begin(a, 44100, x.size(), err, sizeof err) == 0 && bkp_clip_add(a, one, 1, (uint32_t)x.size()) == (long)x.size(), "clip: %s", err);
+    c = bkp_changes(a);
+    h = g_hooked.load();
+    std::atomic<bool> saw_busy{false};
+    std::thread watcher([&] {
+        for (int i = 0; i < 4000 && !saw_busy; i++) {
+            if (bkp_clip_state(a) == 2 && bkp_changes(a) > c) saw_busy = true;
+            std::this_thread::sleep_for(std::chrono::microseconds(250));
+        }
+    });
+    CHECK(bkp_clip_end(a, "AudioSuite Analyze", nullptr, err, sizeof err) == 0, "clip end: %s", err);
+    watcher.join();
+    CHECK(saw_busy, "the clip's analysis start was not a change while it ran");
+    CHECK(bkp_changes(a) >= c + 3 && wait_hook(h), "an AudioSuite analysis did not wake the face (%llu changes)", (unsigned long long)(bkp_changes(a) - c));
+    bkp_destroy(a);
+
+    bkp_instance *m = make("VST3-MIDI");
+    uint8_t notes[BKP_MIDI_KEYS][BKP_MIDI_NOTES] = {};
+    for (int k = 0; k < BKP_MIDI_KEYS; k++) notes[k][0] = (uint8_t)(48 + k / 2);
+    CHECK(bkp_midi_enable(m, notes, 1, 96) == 0 && bkp_prepare(m, 44100) == 0, "midi instance");
+    CHECK(bkp_watch(m, 1) == 0, "midi watch");
+    bkp_midi_event ev[BKP_MIDI_EVENTS];
+    mallocs = locks = 0;
+    c = bkp_changes(m);
+    h = g_hooked.load();
+    tw_arm();
+    bkp_midi_process(m, 0, ev);
+    tw_disarm();
+    mallocs += tw_mallocs();
+    locks += tw_locks();
+    CHECK(bkp_changes(m) > c && wait_hook(h), "the MIDI route did not wake the face");
+    bkp_set_pin(m, "G");
+    c = bkp_changes(m);
+    h = g_hooked.load();
+    tw_arm();
+    const int sent = bkp_midi_process(m, 1, ev);
+    const uint64_t after_on = bkp_changes(m);
+    const int again = bkp_midi_process(m, 1, ev);
+    tw_disarm();
+    mallocs += tw_mallocs();
+    locks += tw_locks();
+    CHECK(sent == 1 && after_on > c && wait_hook(h), "the chord going out did not wake the face");
+    CHECK(again == 0 && bkp_changes(m) == after_on, "a block with nothing new counted as a change");
+    CHECK(mallocs == 0 && locks == 0, "the MIDI path's signal allocated %ld / locked %ld times", mallocs, locks);
+    bkp_destroy(m);
+    bkp_set_change_hook(nullptr);
+}
+
 void test_given() {
     printf("== a reading given to the instance (IMPORT AUDIO, ANALYZE SELECTION): shown over the live one until New Song\n");
     bk_reading r{};
@@ -936,7 +1135,7 @@ void test_aax_chunk() {
 
 int main(int argc, char **argv) {
     if (argc < 3) {
-        fprintf(stderr, "usage: bkp_test <weights.bkw> <scratch folder> [fail|passthru|tripwire|live|state|marker|clip|midi|given ...]\n");
+        fprintf(stderr, "usage: bkp_test <weights.bkw> <scratch folder> [fail|passthru|tripwire|live|state|marker|clip|midi|given|faces ...]\n");
         return 2;
     }
     g_weights = argv[1];
@@ -960,6 +1159,7 @@ int main(int argc, char **argv) {
     if (want("clip")) test_clip();
     if (want("midi")) test_midi();
     if (want("given")) test_given();
+    if (want("faces")) test_faces();
     printf("bkp_test: %d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

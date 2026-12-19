@@ -61,6 +61,10 @@ typedef struct bkp_view_state {
 /* 0 = filled; -1 = closed (out->alive = 0) or a NULL out. */
 int bkp_view_read(uint64_t token, bkp_view_state *out);
 
+int bkp_view_watch(uint64_t token, int on);
+int bkp_view_changes(uint64_t token, uint64_t *count);
+void bkp_face_changed(void);
+
 /* ---- what the face does (each: 0 = done, -1 = closed or refused; refusals are logged) ---- */
 int bkp_view_set_pin(uint64_t token, const char *key);    /* NULL / "" = unpin */
 int bkp_view_set_tempo_mult(uint64_t token, int mult);

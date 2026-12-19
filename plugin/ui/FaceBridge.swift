@@ -40,6 +40,11 @@ public func bkp_face_failure(_ source: UnsafePointer<CChar>?, _ line: UnsafePoin
     if !PluginErrorLog.write(s, text) { FaceLog.line(0, "beatkey.log not writable; this failure is in plugin.log only: \(text)") }
 }
 
+@_cdecl("bkp_face_changed")
+public func bkp_face_changed() {
+    FaceModel.changed()
+}
+
 /// The face's size now (ADVANCED widens it), for the shims' getSize (bkp_view.h). Main thread.
 @_cdecl("bkp_face_size")
 public func bkp_face_size(_ w: UnsafeMutablePointer<Int32>?, _ h: UnsafeMutablePointer<Int32>?) {
@@ -53,6 +58,7 @@ final class FaceHostView: NSView {
     let face: NSHostingView<FaceRoot>
     private let grip = FaceGrip()
     private var sizeWatch: AnyCancellable?
+    private var windowWatch: [NSObjectProtocol] = []
 
     init(token: UInt64) {
         model = FaceModel(token: token)
@@ -77,6 +83,10 @@ final class FaceHostView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+    deinit {
+        windowWatch.forEach(NotificationCenter.default.removeObserver)
+    }
 
     static var fullSize: CGSize { FaceplateFace.pluginSize(advanced: FaceSettings.shared.advanced) }
     static var size: CGSize {
@@ -106,7 +116,33 @@ final class FaceHostView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil { model.start() } else { model.stop() }
+        windowWatch.forEach(NotificationCenter.default.removeObserver)
+        windowWatch = []
+        if let w = window {
+            for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification] {
+                windowWatch.append(NotificationCenter.default.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in self?.followScreen() })
+            }
+        }
+        followScreen()
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        followScreen()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        followScreen()
+    }
+
+    var onScreen: Bool {
+        guard let w = window else { return false }
+        return w.occlusionState.contains(.visible) && !w.isMiniaturized && !isHiddenOrHasHiddenAncestor
+    }
+
+    private func followScreen() {
+        if onScreen { model.start() } else { model.stop() }
     }
 }
 
@@ -208,7 +244,6 @@ func cString<T>(_ tuple: T) -> String {
     }
 }
 
-/// What the face shows, read from the instance in one go (bkp_view_read).
 struct FaceState: Equatable {
     var alive = false
     var key: String?
@@ -221,26 +256,17 @@ struct FaceState: Equatable {
     var bypass = false
     var format = ""
     var status = ""
-    /// The detector's top 3, best first, whole percent.
     var top: [Choice] = []
     var tuningCents: Double?
-    /// The notes heard, C..B, 0..1 (Advanced mode's NOTES HEARD); nil = no reading.
     var chroma: [Double]?
-    /// The last half-second's level, 0...1 on the face's meter scale.
-    var level: Float = 0
-    /// The song number (a new one at every silence gap / new song): the reading's identity.
     var song: UInt64 = 0
     var readings: UInt64 = 0
     var hasReading = false
     var stale = false
     var silent = false
     var error = false
-    /// An AudioSuite instance: readings come from Analyze on a selection, not from playback.
     var clips = false
-    /// That instance is reading a selection right now.
     var analyzing = false
-    /// The MIDI variant (plan step 15): whether this is it, the route (0 no audio yet, 1 the host takes
-    /// MIDI, 2 it does not) and the key whose chord is held now.
     var midi = false
     var midiRoute = 0
     var midiSounding: String?
@@ -269,8 +295,6 @@ struct FaceState: Equatable {
         f.hasReading = s.snap.has_reading != 0
         f.readings = s.snap.readings
         f.song = s.snap.song
-        let db = s.snap.level_db
-        f.level = db.isFinite ? LevelMeter.scale(Float(pow(10, db / 20))) : 0
         f.stale = s.snap.has_reading != 0 && s.snap.reading_song < s.snap.song
         f.silent = s.snap.silent != 0
         f.error = s.snap.error != 0
@@ -291,13 +315,10 @@ struct FaceState: Equatable {
         return f
     }
 
-    /// The face's factor, from the instance's -1 / 0 / +1.
     var factor: TempoFactor { mult < 0 ? .half : mult > 0 ? .double : .one }
 
-    /// The BPM as the face prints it: the shared tempo text (two decimals when refined).
     var bpmText: String? {
         guard let bpm else { return nil }
-        // bpm already carries the x2 / /2: the factor is applied by the instance, not again here
         return Tempo.text(bpm: bpmExact ? nil : String(format: "%.1f", bpm), exact: bpmExact ? bpm : nil)
     }
 }

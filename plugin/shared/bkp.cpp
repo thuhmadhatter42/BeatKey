@@ -14,6 +14,9 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <dirent.h>
 #include <errno.h>
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -29,6 +32,7 @@
 #include <mutex>
 #include <new>
 #include <string>
+#include <thread>
 #include <vector>
 
 #ifndef BKP_VERSION
@@ -50,6 +54,15 @@ std::atomic<unsigned> g_serial{0};    // instance numbers for the log ("VST3#3")
 std::atomic<bkp_failure_hook> g_failure_hook{nullptr};   // bkp_set_failure_hook: the face's beatkey.log writer
 std::mutex g_marker_mu;               // this format's copy of the layer: open instances + its marker
 int g_open = 0;
+
+std::atomic<bkp_change_hook> g_change_hook{nullptr};
+semaphore_t g_change_sem = MACH_PORT_NULL;
+mach_timebase_info_data_t g_timebase{};
+std::once_flag g_change_made, g_change_started;
+std::string g_change_refused;
+std::atomic<bool> g_change_pending{false};
+std::atomic<uint64_t> g_change_since{0};
+std::atomic<uint64_t> g_change_unsignalled{0};
 
 std::string host_name() {
     CFBundleRef main = CFBundleGetMainBundle();
@@ -214,6 +227,21 @@ int key_choice(int pin, bool has_reading, const bk_reading &r) {
     return has_reading ? bk_reading_key(&r) : -1;
 }
 
+struct FaceDigest {
+    int has_reading = 0, silent = 0, error = 0;
+    uint64_t readings = 0, song = 0, reading_song = 0;
+    bool operator==(const FaceDigest &o) const {
+        return has_reading == o.has_reading && silent == o.silent && error == o.error && readings == o.readings && song == o.song &&
+               reading_song == o.reading_song;
+    }
+};
+
+struct AnalyzerWatch {
+    bkp_instance *p;
+    bk_analyzer *a;
+    FaceDigest last;
+};
+
 }  // namespace
 
 struct bkp_instance {
@@ -265,6 +293,10 @@ struct bkp_instance {
     std::atomic<int> route{0};                 // 0 no block yet, 1 the host takes MIDI, 2 it does not
     std::atomic<uint64_t> chords_sent{0};
     int route_logged = 0;                      // under mu
+
+    std::atomic<uint64_t> changes{0};
+    std::atomic<int> watchers{0};
+    AnalyzerWatch *watch = nullptr;
 };
 
 namespace {
@@ -281,6 +313,71 @@ bk_analyzer *take_live(bkp_instance *p, bk_analyzer *replacement) {
         usleep(100);
     }
     return old;
+}
+
+void note(bkp_instance *p) {
+    p->changes.fetch_add(1, std::memory_order_seq_cst);
+    if (p->watchers.load(std::memory_order_seq_cst) <= 0) return;
+    uint64_t none = 0;
+    g_change_since.compare_exchange_strong(none, mach_absolute_time(), std::memory_order_acq_rel);
+    if (g_change_pending.exchange(true, std::memory_order_seq_cst)) return;
+    if (g_change_sem == MACH_PORT_NULL || semaphore_signal(g_change_sem) != KERN_SUCCESS) {
+        g_change_unsignalled.fetch_add(1, std::memory_order_relaxed);
+        g_change_pending.store(false, std::memory_order_seq_cst);
+    }
+}
+
+void say_unsignalled(bkp_instance *p) {
+    if (const uint64_t n = g_change_unsignalled.exchange(0))
+        bkp_log(p, "ERROR face: %llu changes could not wake the face (the change semaphore refused the signal); the face missed them",
+                (unsigned long long)n);
+}
+
+void set_why_not(bkp_instance *p, const std::string &why) {
+    if (p->why_not == why) return;
+    p->why_not = why;
+    note(p);
+}
+
+void on_publish(void *ctx) {
+    AnalyzerWatch *w = static_cast<AnalyzerWatch *>(ctx);
+    bk_snapshot s;
+    bk_analyzer_snapshot(w->a, &s);
+    FaceDigest d;
+    d.has_reading = s.has_reading;
+    d.silent = s.silent;
+    d.error = s.error;
+    d.readings = s.readings;
+    d.song = s.song;
+    d.reading_song = s.reading_song;
+    if (d == w->last) return;
+    w->last = d;
+    note(w->p);
+}
+
+AnalyzerWatch *watch_analyzer(bkp_instance *p, bk_analyzer *a) {
+    if (!a) return nullptr;
+    AnalyzerWatch *w = new (std::nothrow) AnalyzerWatch{p, a, FaceDigest{}};
+    if (!w) {
+        bkp_log(p, "ERROR face: out of memory for the analyzer's listener; the face will not follow new readings");
+        return nullptr;
+    }
+    bk_analyzer_set_listener(a, on_publish, w);
+    return w;
+}
+
+void change_thread() {
+    pthread_setname_np("Beat Key face changes");
+    for (;;) {
+        const kern_return_t kr = semaphore_wait(g_change_sem);
+        if (kr == KERN_ABORTED) continue;
+        if (kr != KERN_SUCCESS) {
+            bk_log("plugin", "ERROR face: the change thread stopped (semaphore_wait %d); faces no longer follow their instances", kr);
+            return;
+        }
+        g_change_pending.store(false, std::memory_order_seq_cst);
+        if (bkp_change_hook h = g_change_hook.load()) h();
+    }
 }
 
 // The held reading changes only here (caller holds mu), so the audio thread's copy of its key stays true.
@@ -369,6 +466,52 @@ void bkp_log(bkp_instance *p, const char *fmt, ...) {
 
 void bkp_set_failure_hook(bkp_failure_hook hook) { g_failure_hook.store(hook); }
 
+void bkp_set_change_hook(bkp_change_hook hook) { g_change_hook.store(hook); }
+
+int bkp_watch(bkp_instance *p, int on) {
+    if (!p) return -1;
+    std::call_once(g_change_started, [] {
+        if (g_change_sem == MACH_PORT_NULL) {
+            g_change_refused = "no change semaphore";
+            return;
+        }
+        try {
+            std::thread(change_thread).detach();
+        } catch (const std::exception &e) {
+            g_change_refused = std::string("the thread would not start: ") + e.what();
+        }
+    });
+    if (!g_change_refused.empty()) {
+        bkp_log(p, "ERROR face: the change thread is not running (%s); the face shows only what it read", g_change_refused.c_str());
+        return -1;
+    }
+    say_unsignalled(p);
+    if (on) {
+        p->watchers.fetch_add(1, std::memory_order_seq_cst);
+        return 0;
+    }
+    if (p->watchers.fetch_sub(1, std::memory_order_seq_cst) <= 0) {
+        p->watchers.fetch_add(1, std::memory_order_seq_cst);
+        bkp_log(p, "ERROR face: a face stopped watching more often than it started; the count stays at 0");
+        return -1;
+    }
+    return 0;
+}
+
+uint64_t bkp_changes(const bkp_instance *p) { return p ? p->changes.load(std::memory_order_seq_cst) : 0; }
+
+double bkp_changes_taken(void) {
+    say_unsignalled(nullptr);
+    const uint64_t t = g_change_since.exchange(0, std::memory_order_acq_rel);
+    if (!t || !g_timebase.denom) return 0.0;
+    const uint64_t now = mach_absolute_time();
+    return now > t ? (double)(now - t) * g_timebase.numer / g_timebase.denom / 1e6 : 0.0;
+}
+
+void bkp_changed(bkp_instance *p) {
+    if (p) note(p);
+}
+
 // The hook's half of a failure (beatkey.log through the face), for a line plugin.log already has.
 static void fail_hook(bkp_instance *p, const char *source, const char *line) {
     if (bkp_failure_hook h = g_failure_hook.load()) {
@@ -401,6 +544,14 @@ bkp_instance *bkp_create(const bkp_config *cfg) {
         return nullptr;
     }
     for (int c = 0; c < kMaxCh; c++) p->scratch_ch[c] = p->scratch + (size_t)c * kScratch;
+    std::call_once(g_change_made, [] {
+        mach_timebase_info(&g_timebase);
+        const kern_return_t kr = semaphore_create(mach_task_self(), &g_change_sem, SYNC_POLICY_FIFO, 0);
+        if (kr != KERN_SUCCESS) {
+            g_change_sem = MACH_PORT_NULL;
+            bk_log("plugin", "ERROR face: no change semaphore (semaphore_create %d); faces will not follow their instances", kr);
+        }
+    });
     p->format = cfg && cfg->format && *cfg->format ? cfg->format : "?";
     p->host = cfg && cfg->host && *cfg->host ? cfg->host : host_name();
     std::string where_why;
@@ -440,8 +591,11 @@ void bkp_destroy(bkp_instance *p) {
     if (!p) return;
     {
         std::lock_guard<std::mutex> g(p->mu);
+        if (bk_analyzer *cur = p->live.load()) bk_analyzer_set_listener(cur, nullptr, nullptr);
         bk_analyzer *a = take_live(p, nullptr);
-        if (a) bk_analyzer_destroy(a);   // the last one joins the core's worker
+        if (a) bk_analyzer_destroy(a);
+        delete p->watch;
+        p->watch = nullptr;
     }
     if (p->midi_on.load()) {
         const int s = p->sounding_pub.load();
@@ -462,26 +616,31 @@ int bkp_prepare(bkp_instance *p, double sample_rate) {
     std::lock_guard<std::mutex> g(p->mu);
     bk_analyzer *cur = p->live.load();
     if (cur && sample_rate == p->rate) return 0;
-    if (!bk_ready()) return -1;   // why_not already says so (create)
+    if (!bk_ready()) return -1;
     if (cur) {
         hold_from(p, cur);
         bkp_log(p, "sample rate %.0f -> %.0f Hz: a new analyzer starts; the reading so far is kept", p->rate, sample_rate);
     }
     char err[256] = {0};
     bk_analyzer_config c = {sample_rate, p->host.c_str(), p->format.c_str()};
-    bk_analyzer *a = bk_analyzer_create(&c, err, sizeof err);   // logs its own refusal
+    bk_analyzer *a = bk_analyzer_create(&c, err, sizeof err);
+    if (cur) bk_analyzer_set_listener(cur, nullptr, nullptr);
+    AnalyzerWatch *w = watch_analyzer(p, a);
     bk_analyzer *old = take_live(p, a);
     if (old) bk_analyzer_destroy(old);
+    delete p->watch;
+    p->watch = w;
+    note(p);
     if (!a) {
         p->rate = 0.0;
-        p->why_not = std::string("Not analyzing: ") + err;
+        set_why_not(p, std::string("Not analyzing: ") + err);
         char line[400];
         snprintf(line, sizeof line, "REFUSED: no analyzer at %.0f Hz: %s", sample_rate, err);
-        fail_hook(p, BKP_FAIL_ANALYSIS, line);   // plugin.log has the core's own line (bk_analyzer_create)
+        fail_hook(p, BKP_FAIL_ANALYSIS, line);
         return -1;
     }
     p->rate = sample_rate;
-    p->why_not.clear();
+    set_why_not(p, "");
     return 0;
 }
 
@@ -527,12 +686,16 @@ void bkp_process(bkp_instance *p, const void *const *in, int n_in, void *const *
 }
 
 void bkp_set_bypass(bkp_instance *p, int on) {
-    if (p) p->bypass.store(on ? 1 : 0, std::memory_order_relaxed);
+    if (!p) return;
+    const int v = on ? 1 : 0;
+    if (p->bypass.exchange(v, std::memory_order_relaxed) != v) note(p);
 }
 int bkp_bypass(const bkp_instance *p) { return p ? p->bypass.load(std::memory_order_relaxed) : 0; }
 
 void bkp_set_host_tempo(bkp_instance *p, double bpm) {
-    if (p) p->host_tempo.store(std::isfinite(bpm) && bpm > 0.0 ? bpm : 0.0, std::memory_order_relaxed);
+    if (!p) return;
+    const double v = std::isfinite(bpm) && bpm > 0.0 ? bpm : 0.0;
+    if (p->host_tempo.exchange(v, std::memory_order_relaxed) != v) note(p);
 }
 double bkp_host_tempo(const bkp_instance *p) { return p ? p->host_tempo.load(std::memory_order_relaxed) : 0.0; }
 
@@ -561,6 +724,7 @@ void bkp_new_song(bkp_instance *p) {
     set_held(p, false, bk_reading{});
     set_given(p, nullptr, nullptr);
     if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
+    note(p);
 }
 
 int bkp_set_reading(bkp_instance *p, const bk_reading *r, const char *name, const char *how) {
@@ -576,7 +740,8 @@ int bkp_set_reading(bkp_instance *p, const bk_reading *r, const char *name, cons
     {
         std::lock_guard<std::mutex> g(p->mu);
         set_given(p, r, name);
-        if (p->clips.load() && bk_ready()) p->why_not.clear();
+        if (p->clips.load() && bk_ready()) set_why_not(p, "");
+        note(p);
     }
     bkp_log(p, "%s: %s %.0f%% / %s %.0f%% / %s %.0f%%, %.1f BPM (%.2f)", what, r->keys[0].name, r->keys[0].percent, r->keys[1].name,
             r->keys[1].percent, r->keys[2].name, r->keys[2].percent, r->bpm, r->bpm_exact);
@@ -613,6 +778,7 @@ int bkp_set_pin(bkp_instance *p, const char *key) {
     if (!p) return -1;
     std::lock_guard<std::mutex> g(p->mu);
     if (!key || !*key) {
+        if (p->pin[0]) note(p);
         p->pin[0] = 0;
         p->pin_idx.store(-1);
         return 0;
@@ -622,6 +788,7 @@ int bkp_set_pin(bkp_instance *p, const char *key) {
         bkp_log(p, "REFUSED: pin '%.16s' is not a key name", key);
         return -1;
     }
+    if (strcmp(p->pin, key) != 0) note(p);
     snprintf(p->pin, sizeof p->pin, "%s", key);
     p->pin_idx.store(k);
     return 0;
@@ -643,6 +810,7 @@ int bkp_set_tempo_mult(bkp_instance *p, int mult) {
         return -1;
     }
     std::lock_guard<std::mutex> g(p->mu);
+    if (p->mult != mult) note(p);
     p->mult = mult;
     return 0;
 }
@@ -716,7 +884,7 @@ int bkp_state_load(bkp_instance *p, const uint8_t *buf, size_t len, char *err, s
         bkp_fail(p, BKP_FAIL_STATE, "REFUSED: the session's saved state (%zu bytes): %s; kept what the instance had", len, why);
         return -1;
     };
-    if (len == 0) return 0;   // nothing saved: a fresh instance
+    if (len == 0) return 0;
     if (!buf) { snprintf(why, sizeof why, "the host gave a length but no bytes"); return refuse(); }
     if (len > BKP_STATE_CAP) { snprintf(why, sizeof why, "over the %d byte cap", BKP_STATE_CAP); return refuse(); }
     if (len < kHeader) { snprintf(why, sizeof why, "cut short (no header)"); return refuse(); }
@@ -772,6 +940,7 @@ int bkp_state_load(bkp_instance *p, const uint8_t *buf, size_t len, char *err, s
     p->mult = mult;
     set_held(p, has, x);
     set_given(p, nullptr, nullptr);
+    note(p);
     bkp_log(p, "session state restored: pin %s, tempo x%s, %s", p->pin[0] ? p->pin : "none",
             mult > 0 ? "2" : mult < 0 ? "1/2" : "1", has ? "last reading kept" : "no reading");
     return 0;
@@ -804,6 +973,7 @@ int bkp_midi_enable(bkp_instance *p, const uint8_t notes[BKP_MIDI_KEYS][BKP_MIDI
     p->chord_n = count;
     p->velocity = (uint8_t)velocity;
     p->midi_on.store(1, std::memory_order_release);
+    note(p);
     char c0[40] = {0}, cm[40] = {0};
     for (int i = 0; i < count; i++) {
         snprintf(c0 + strlen(c0), sizeof c0 - strlen(c0), "%s%u", i ? " " : "", (unsigned)notes[0][i]);
@@ -818,11 +988,13 @@ int bkp_midi(const bkp_instance *p) { return p && p->midi_on.load(std::memory_or
 
 int bkp_midi_process(bkp_instance *p, int host_takes, bkp_midi_event *ev) {
     if (!p || !p->midi_on.load(std::memory_order_acquire)) return 0;
-    p->route.store(host_takes ? 1 : 2, std::memory_order_relaxed);
-    if (!host_takes || !ev) {   // nowhere to put a note: nothing is held; the chord starts again when it can
+    const int route = host_takes ? 1 : 2;
+    if (p->route.exchange(route, std::memory_order_relaxed) != route) note(p);
+    if (!host_takes || !ev) {
         if (p->sounding >= 0) {
             p->sounding = -1;
             p->sounding_pub.store(-1, std::memory_order_relaxed);
+            note(p);
         }
         return 0;
     }
@@ -837,6 +1009,7 @@ int bkp_midi_process(bkp_instance *p, int host_takes, bkp_midi_event *ev) {
     }
     p->sounding = want;
     p->sounding_pub.store(want, std::memory_order_relaxed);
+    note(p);
     return n;
 }
 
@@ -889,7 +1062,8 @@ void bkp_use_clips(bkp_instance *p) {
     p->clips.store(true);
     {
         std::lock_guard<std::mutex> g(p->mu);
-        if (bk_ready()) p->why_not.clear();   // no playback to wait for: the face says how to get a reading
+        if (bk_ready()) set_why_not(p, "");
+        note(p);
     }
     bkp_log(p, "reads whole clips (AudioSuite): no live analyzer, one reading per Analyze");
 }
@@ -926,9 +1100,8 @@ int bkp_clip_begin(bkp_instance *p, double rate, uint64_t frames, char *err, siz
     p->clip_rate = rate;
     p->clip_want = frames;
     {
-        // a new selection: the last one's refusal no longer stands (lock order cmu -> mu; never the reverse)
         std::lock_guard<std::mutex> m(p->mu);
-        if (bk_ready()) p->why_not.clear();
+        if (bk_ready()) set_why_not(p, "");
     }
     return 0;
 }
@@ -1018,10 +1191,12 @@ int bkp_clip_end(bkp_instance *p, const char *how, bk_reading *out, char *err, s
     if (why.empty()) {
         char cerr[256] = {0};
         p->clip_busy.store(1);
+        note(p);
         const auto t0 = std::chrono::steady_clock::now();
         const int rc = bk_analyze_buffer(mono.data(), mono.size(), rate, &r, cerr, sizeof cerr);
         ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         p->clip_busy.store(0);
+        note(p);
         if (rc != BK_OK) why = cerr[0] ? cerr : "the analyzer refused the clip";
     }
     const double secs = rate > 0 ? (double)mono.size() / rate : 0.0;
@@ -1029,7 +1204,7 @@ int bkp_clip_end(bkp_instance *p, const char *how, bk_reading *out, char *err, s
         say(err, err_cap, why);
         {
             std::lock_guard<std::mutex> g(p->mu);
-            p->why_not = "Couldn't read the selection: " + why;
+            set_why_not(p, "Couldn't read the selection: " + why);
         }
         bkp_fail(p, BKP_FAIL_AUDIOSUITE, "%s REFUSED: %s (%d ch, %.1f s at %.0f Hz); the reading the instance had is kept", run,
                  why.c_str(), nch, secs, rate);
@@ -1039,7 +1214,8 @@ int bkp_clip_end(bkp_instance *p, const char *how, bk_reading *out, char *err, s
         std::lock_guard<std::mutex> g(p->mu);
         set_held(p, true, r);
         set_given(p, nullptr, nullptr);
-        if (bk_ready()) p->why_not.clear();
+        if (bk_ready()) set_why_not(p, "");
+        note(p);
     }
     if (out) *out = r;
     bkp_log(p,
