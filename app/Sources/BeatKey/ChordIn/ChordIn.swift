@@ -5,24 +5,34 @@ final class ChordIn {
 
     private let queue = DispatchQueue(label: "beatkey.chord-in")
     private let paste = ChordPaste()
-    private var drag: Timer?
+    private var dragSerial = 0
 
     func copied(_ chord: ClipChord, change: Int = NSPasteboard.general.changeCount) {
         paste.arm(chord, change: change) { [weak self] chord, pid in self?.pasted(chord, pid: pid) }
     }
 
     func dragStarted(_ chord: ClipChord, from source: CGRect? = nil) {
-        drag?.invalidate()
-        var cancelled = false
-        let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] t in
-            if CGEventSource.keyState(.hidSystemState, key: KeyCode.escape) { cancelled = true }
-            guard !CGEventSource.buttonState(.hidSystemState, button: .left) else { return }
-            t.invalidate()
-            guard !cancelled, let at = CGEvent(source: nil)?.location, source?.contains(at) != true else { return }
-            self?.dropped(chord, at: at)
+        dragSerial += 1
+        awaitDragEnd(chord, from: source, serial: dragSerial)
+    }
+
+    private func awaitDragEnd(_ chord: ClipChord, from source: CGRect?, serial: Int) {
+        RunLoop.main.perform(inModes: [.eventTracking]) { [weak self] in
+            RunLoop.main.perform(inModes: [.default]) { self?.dragEnded(chord, from: source, serial: serial) }
         }
-        drag = timer
-        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func dragEnded(_ chord: ClipChord, from source: CGRect?, serial: Int) {
+        guard serial == dragSerial else { return }
+        guard !CGEventSource.buttonState(.hidSystemState, button: .left) else { return awaitDragEnd(chord, from: source, serial: serial) }
+        guard let at = CGEvent(source: nil)?.location else { return }
+        if let e = NSApp.currentEvent, e.type == .keyDown, e.keyCode == KeyCode.escape {
+            AppLog.log("chord in (drop): drag cancelled with Escape; nothing written")
+            return
+        }
+        guard source?.contains(at) != true else { return }
+        AppLog.log("chord in (drop): drag session over at \(Int(at.x)),\(Int(at.y))")
+        dropped(chord, at: at)
     }
 
     private func dropped(_ chord: ClipChord, at point: CGPoint) {
@@ -30,6 +40,10 @@ final class ChordIn {
         queue.async {
             guard self.allowed() else { return }
             let app = AXElement.app(pid: pid)
+            guard app.role != nil else {
+                AppLog.log("ERROR chords: \(writer.daw.name) did not answer Accessibility; nothing written")
+                return
+            }
             guard writer.editorContains(point, in: app) else {
                 writer.settleTrackDrop(in: app, pid: pid)
                 return
@@ -70,7 +84,7 @@ final class ChordIn {
             AppLog.log("chord in (\(how)): written into \(writer.daw.name)")
         } catch {
             let why = (error as? SetupNeeded)?.message ?? "\(error)"
-            AppLog.log("chord in (\(how)): failed in \(writer.daw.name): \(why)")
+            AppLog.log("ERROR chords: \(how) failed in \(writer.daw.name): \(why)")
             DispatchQueue.main.async { DAWSendController.alert("\(writer.daw.name) did not take the chord", why) }
         }
     }

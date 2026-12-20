@@ -90,7 +90,7 @@ final class FakeKeys: AXKeys {
 
 final class AXDriverTests: XCTestCase {
     private func runner(_ app: FakeAX, _ keys: FakeKeys) -> () -> AXRunner {
-        { AXRunner(app: app, pid: 1, keys: keys, timeout: 0.05, poll: 0.01) }
+        { AXRunner(app: app, pid: 1, keys: keys, timeout: 0.05, poll: 0.01, doubleClick: 0) }
     }
 
     private func menuBar(_ menus: [(String, [FakeAX])]) -> FakeAX {
@@ -151,102 +151,76 @@ final class AXDriverTests: XCTestCase {
 
     // MARK: Pro Tools
 
-    /// Edit window with the Tempo ruler's Add Tempo Change button, the Event menu, and the two
-    /// dialogs from the Reference Guide's pictures.
-    private func proTools(addTempoButton: Bool = true, okInKeyDialog: Bool = true, pitchedOn: Bool = true,
-                          pitchedSticks: Bool = false) -> (FakeAX, tempo: () -> FakeAX?, key: () -> FakeAX?) {
-        let app = FakeAX("AXApplication", title: "Pro Tools")
-        let edit = FakeAX("AXWindow", title: "Edit: Session")
-        app.wins = [edit]
-        var tempoWin: FakeAX?, keyWin: FakeAX?
-        func closeOnOK(_ w: FakeAX) -> FakeAX {
-            FakeAX("AXButton", title: "OK").also { $0.onPress = { _ in app.wins.removeAll { $0 === w } } }
-        }
-        if addTempoButton {
-            edit.add([FakeAX("AXGroup", title: "Tempo Ruler", [FakeAX("AXButton", desc: "Add Tempo Change").also { b in
-                b.onPress = { _ in
-                    let w = FakeAX("AXWindow", title: "Tempo Change")
-                    w.add([FakeAX("AXCheckBox", title: "Snap To Bar", value: "1"),
-                           FakeAX("AXStaticText", value: "Location:"), FakeAX("AXTextField", value: "3|1|000", settable: true),
-                           FakeAX("AXStaticText", value: "BPM:"), FakeAX("AXTextField", value: "120.0000", settable: true),
-                           FakeAX("AXButton", title: "Cancel"), closeOnOK(w)])
-                    tempoWin = w; app.wins.append(w)
-                }
-            }])])
-        }
-        let addKey = FakeAX("AXMenuItem", title: "Add Key Change…")
-        addKey.onPress = { _ in
-            let w = FakeAX("AXWindow", title: "Key Change")
-            let sharps = ["C", "G", "D", "A", "E", "B", "F#", "C#"], flats = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"]
-            let minorSharps = ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"], minorFlats = ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"]
-            func table(_ name: String, _ roots: [String], _ mode: String) -> FakeAX {
-                FakeAX("AXScrollArea", [FakeAX("AXTable", desc: name, roots.map { FakeAX("AXRow", [FakeAX("AXCell", [FakeAX("AXStaticText", value: "\($0) \(mode)")])]) })])
-            }
-            let tables = FakeAX("AXGroup", [table("Sharps", sharps, "major"), table("Flats", flats, "major")])
-            let minor = FakeAX("AXRadioButton", title: "Minor Keys", value: "0")
-            minor.onPress = { _ in tables.kids = []; tables.add([table("Sharps", minorSharps, "minor"), table("Flats", minorFlats, "minor")]) }
-            w.add([tables, FakeAX("AXRadioButton", title: "Major Keys", value: "1"), minor,
-                   FakeAX("AXStaticText", value: "From"), FakeAX("AXTextField", value: "5|1|000", settable: true),
-                   FakeAX("AXCheckBox", title: "Edit Pitched Tracks:", value: pitchedOn ? "1" : "0").also { c in c.onPress = { if !pitchedSticks { $0.valueText = $0.valueText == "1" ? "0" : "1" } } },
-                   FakeAX("AXButton", title: "Cancel")])
-            if okInKeyDialog { w.add([closeOnOK(w)]) }
-            keyWin = w; app.wins.append(w)
-        }
-        app.bar = menuBar([("Event", [FakeAX("AXMenuItem", title: "Tempo Operations"), addKey])])
-        return (app, { tempoWin }, { keyWin })
+    private func proTools(addTempoButton: Bool = true, okInKeyDialog: Bool = true, pitchedOn: Bool = false,
+                          pitchedSticks: Bool = false, at insertion: String = "    1| 1| 000",
+                          keys: FakeKeys = FakeKeys()) -> PTFake {
+        PTFake(addTempoButton: addTempoButton, okInKeyDialog: okInKeyDialog, pitchedOn: pitchedOn,
+               pitchedSticks: pitchedSticks, insertion: insertion, keys: keys)
     }
 
     func testProToolsTempoAndKeyGoThroughTheirDialogs() {
-        let (app, tempo, key) = proTools()
-        let keys = FakeKeys()
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 140.82, tonic: (3, true)), runner: runner(app, keys))
+        let pt = proTools()
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 140.82, tonic: (3, true)), runner: runner(pt.app, pt.keys))
         XCTAssertTrue(r.tempoSet, r.log.joined(separator: "\n"))
         XCTAssertTrue(r.keySet, r.log.joined(separator: "\n"))
-        XCTAssertEqual(tempo()?.find("1|1|000")?.role, "AXTextField")      // Location replaced the default
-        XCTAssertNotNil(tempo()?.find("140.82"))
-        let k = key()!
-        XCTAssertTrue((k.find("Eb minor")?.parentNode?.parentNode)?.selected ?? false, "the Eb minor row is selected")
-        XCTAssertEqual(k.find("Edit Pitched Tracks:")?.valueText, "0", "no MIDI notes get transposed")
-        XCTAssertNotNil(k.find("1|1|000"))
-        XCTAssertEqual(app.wins.count, 1, "both dialogs closed")
-        XCTAssertEqual(keys.keys, [], "no Escape needed")
+        XCTAssertEqual(pt.committedTempo, "140.82")
+        XCTAssertEqual(pt.committedKey, "Eb minor")
+        XCTAssertEqual(pt.app.wins.count, 1, "both dialogs closed")
+        XCTAssertFalse(pt.keys.keys.contains(KeyCode.escape), "no Escape needed")
     }
 
-    /// The "Edit Pitched Tracks" press is read back: a checkbox that stays on would transpose MIDI notes, so the
-    /// key change fails loudly instead of being swallowed as an optional step.
+    func testProToolsKeyPickIsReadBackFromTheList() {
+        let pt = proTools()
+        pt.keyPressIgnored = true
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (3, false)), runner: runner(pt.app, pt.keys))
+        XCTAssertFalse(r.keySet)
+        XCTAssertTrue(r.keyError?.contains("did not show as chosen") ?? false, r.keyError ?? "nil")
+        XCTAssertNil(pt.committedKey, "OK never pressed: the dialog was cancelled")
+        XCTAssertEqual(pt.app.wins.count, 1)
+    }
+
+    func testProToolsKeyAtAnotherBarIsRefused() {
+        let pt = proTools(at: "    5| 1| 000")
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 92, tonic: (0, false)), runner: runner(pt.app, pt.keys))
+        XCTAssertFalse(r.tempoSet); XCTAssertFalse(r.keySet)
+        XCTAssertTrue(r.tempoError?.contains("tlcS") ?? false, r.tempoError ?? "nil")
+        XCTAssertTrue(r.keyError?.contains("strt") ?? false, r.keyError ?? "nil")
+        XCTAssertNil(pt.committedTempo); XCTAssertNil(pt.committedKey)
+        XCTAssertTrue(pt.keys.typed.isEmpty, "nothing typed into a dialog that points at bar 5")
+    }
+
     func testProToolsKeyFailsWhenEditPitchedTracksStaysOn() {
-        let (app, _, _) = proTools(pitchedSticks: true)
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (3, true)), runner: runner(app, FakeKeys()))
+        let pt = proTools(pitchedOn: true, pitchedSticks: true)
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (3, true)), runner: runner(pt.app, pt.keys))
         XCTAssertFalse(r.keySet, r.log.joined(separator: "\n"))
         XCTAssertTrue(r.keyError?.contains("Edit Pitched Tracks") ?? false, r.keyError ?? "nil")
     }
 
     func testProToolsMajorKeyStaysInMajorList() {
-        let (app, _, key) = proTools(pitchedOn: false)
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (1, false)), runner: runner(app, FakeKeys()))
+        let pt = proTools(pitchedOn: true)
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (1, false)), runner: runner(pt.app, pt.keys))
         XCTAssertTrue(r.keySet)
         XCTAssertFalse(r.tempoSet)
         XCTAssertNil(r.tempoError, "no tempo asked")
-        XCTAssertTrue((key()!.find("Db major")?.parentNode?.parentNode)?.selected ?? false)
-        XCTAssertEqual(key()!.find("Edit Pitched Tracks:")?.valueText, "0")
+        XCTAssertEqual(pt.committedKey, "Db major")
+        XCTAssertEqual(pt.pitched, "0")
     }
 
-    func testProToolsManualTempoFieldIsTheSecondRoute() {
-        let (app, _, _) = proTools(addTempoButton: false)
-        let manual = FakeAX("AXTextField", desc: "Tempo", value: "120", settable: true)
-        app.wins.append(FakeAX("AXWindow", title: "Transport", [FakeAX("AXGroup", [manual])]))
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 92, tonic: nil), runner: runner(app, FakeKeys()))
-        XCTAssertTrue(r.tempoSet)
-        XCTAssertEqual(manual.valueText, "92")
+    func testProToolsTempoNeedsTheTempoRulerButton() {
+        let pt = proTools(addTempoButton: false)
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 92, tonic: nil), runner: runner(pt.app, pt.keys))
+        XCTAssertFalse(r.tempoSet)
+        XCTAssertTrue(r.tempoError?.contains("Add Tempo Change") ?? false, r.tempoError ?? "nil")
     }
 
     func testStuckDialogIsEscapedAndReported() {
-        let (app, _, _) = proTools(okInKeyDialog: false)
-        let keys = FakeKeys()
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (0, false)), runner: runner(app, keys))
+        let pt = proTools(okInKeyDialog: false)
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: (0, false)), runner: runner(pt.app, pt.keys))
         XCTAssertFalse(r.keySet)
         XCTAssertTrue(r.keyError?.contains("OK") ?? false, r.keyError ?? "")
-        XCTAssertEqual(keys.keys, [KeyCode.escape], "the half-filled Key Change dialog is cancelled")
+        XCTAssertTrue(r.log.contains { $0.hasPrefix("pressed Cancel") }, r.log.joined(separator: "\n"))
+        XCTAssertEqual(pt.app.wins.count, 1, "the half-filled Key Change dialog is cancelled")
+        XCTAssertNil(pt.committedKey)
     }
 
     func testNothingToFindFailsInsideTheTimeout() {
@@ -256,6 +230,26 @@ final class AXDriverTests: XCTestCase {
         XCTAssertFalse(r.tempoSet); XCTAssertFalse(r.keySet)
         XCTAssertNotNil(r.tempoError); XCTAssertNotNil(r.keyError)
         XCTAssertLessThan(Date().timeIntervalSince(t0), 2)
+    }
+
+    func testReadKeyTakesTheSelectedRowAndTheMinorSwitch() throws {
+        let pt = proTools()
+        pt.shownKey = ("Bb", true)
+        let k = try ProToolsSend.readKey(pt.app, pid: 1, keys: pt.keys, timeout: 0.05)
+        XCTAssertEqual(k, ProToolsKey(pc: 10, minor: true, name: "Bb minor"))
+        XCTAssertEqual(pt.app.wins.count, 1, "the read-back dialog is cancelled")
+        XCTAssertNil(pt.committedKey, "reading never presses OK")
+    }
+
+    func testPressesAreSpacedPastTheDoubleClickTime() {
+        let pt = proTools()
+        var stamps: [Date] = []
+        pt.onKeyPress = { stamps.append(Date()) }
+        let x = AXRunner(app: pt.app, pid: 1, keys: pt.keys, timeout: 0.05, poll: 0.01, doubleClick: 0.15)
+        XCTAssertNoThrow(try x.run([.menu(ProToolsIDs.addKeyChange), .window(["Key Change"]), .choose(["Eb major"])]))
+        XCTAssertEqual(stamps.count, 2, "menu press then the key press")
+        XCTAssertGreaterThanOrEqual(stamps[1].timeIntervalSince(stamps[0]), 0.15,
+                                    "Pro Tools reads two presses inside the double-click time as a double-click, which commits the dialog")
     }
 
     // MARK: Logic Pro
@@ -320,7 +314,7 @@ final class AXDriverTests: XCTestCase {
         XCTAssertFalse(keys.keys.contains(KeyCode.return))
         XCTAssertTrue(r.tempoError?.contains("did not open for typing") ?? false, r.tempoError ?? "nil")
         XCTAssertTrue(lines.contains { $0.contains("daw send:") && $0.contains("did not open for typing") }, lines.joined(separator: "\n"))
-        XCTAssertThrowsError(try AXDAWDriver.report(.logic, SendPayload(bpm: 97.5, key: nil), r, readBack: nil),
+        XCTAssertThrowsError(try AXDAWDriver.report(.logic, SendPayload(bpm: 97.5, key: nil), r),
                              "a tempo that was not set is a failed send") { e in
             XCTAssertTrue("\(e)".contains("did not open for typing"), "the cap says why: \(e)")
         }
@@ -378,20 +372,20 @@ final class AXDriverTests: XCTestCase {
 
     func testReportAllSet() throws {
         let p = SendPayload(bpm: 140.82, key: "Ebm")
-        let s = try AXDAWDriver.report(.proTools, p, AXResult(tempoSet: true, keySet: true), readBack: 140.82)
-        XCTAssertEqual(s, "Set in Pro Tools: tempo 140.82 (read back), key Eb minor.")
+        let s = try AXDAWDriver.report(.logic, p, AXResult(tempoSet: true, keySet: true))
+        XCTAssertEqual(s, "Set in Logic Pro: tempo 140.82, key Eb minor.")
     }
 
     func testReportPartialSaysWhatMissedAndWritesNoMidi() throws {
         let p = SendPayload(bpm: 120, key: "C")
-        let s = try AXDAWDriver.report(.logic, p, AXResult(tempoSet: true, keySet: false, keyError: "no pop-up \"Key Signature\""), readBack: nil)
+        let s = try AXDAWDriver.report(.logic, p, AXResult(tempoSet: true, keySet: false, keyError: "no pop-up \"Key Signature\""))
         XCTAssertEqual(s, "Set in Logic Pro: tempo 120.00. Could not set key (no pop-up \"Key Signature\").")
         XCTAssertFalse(s.contains(".mid"))
     }
 
     func testReportNothingSetThrowsOneLine() {
-        XCTAssertThrowsError(try AXDAWDriver.report(.proTools, SendPayload(bpm: 140, key: nil), AXResult(tempoSet: true), readBack: 120)) { e in
-            XCTAssertEqual("\(e)", "Could not set tempo (Pro Tools reads 120.00 after the change).")
+        XCTAssertThrowsError(try AXDAWDriver.report(.logic, SendPayload(bpm: 140, key: nil), AXResult(tempoError: "no display"))) { e in
+            XCTAssertEqual("\(e)", "Could not set tempo (no display).")
         }
     }
 
@@ -404,19 +398,19 @@ final class AXDriverTests: XCTestCase {
         XCTAssertEqual(DAWSendController.plan(p), "key only (no BPM yet)")
         XCTAssertNil(DAWSendController.plan(SendPayload(bpm: nil, key: nil)), "no BPM and no key: nothing sent")
         XCTAssertTrue(AXPlans.plan(.proTools, bpm: nil, tonic: p.tonic).tempo.isEmpty)
-        let (app, tempo, _) = proTools()
-        let x = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: p.tonic), runner: runner(app, FakeKeys()))
-        XCTAssertTrue(x.keySet); XCTAssertNil(tempo(), "the Tempo Change dialog never opened")
-        let s = try AXDAWDriver.report(.proTools, p, x, readBack: nil)
-        XCTAssertEqual(s, "Set in Pro Tools: key D major. No BPM yet; tempo left alone.")
+        let pt = proTools()
+        let x = AXSend.run(AXPlans.plan(.proTools, bpm: nil, tonic: p.tonic), runner: runner(pt.app, pt.keys))
+        XCTAssertTrue(x.keySet); XCTAssertFalse(pt.tempoOpened, "the Tempo Change dialog never opened")
+        let s = try ProToolsSend.verdict(p, tempo: nil, key: .read("D major"))
+        XCTAssertEqual(s, "Set in Pro Tools and read back: key D major. No BPM yet; tempo left alone.")
     }
 
-    /// A Tempo Change dialog whose Location may not be an editable field (shown as text): the
-    /// "Location:" label must never hand back the BPM field after it.
     private func tempoDialog(locationField: FakeAX?, bpm: FakeAX, cancelCloses: Bool = true) -> FakeAX {
         let app = FakeAX("AXApplication", title: "Pro Tools")
         let edit = FakeAX("AXWindow", title: "Edit: Session")
         app.wins = [edit]
+        locationField?.identifier = ProToolsIDs.tempoLocation
+        bpm.identifier = ProToolsIDs.tempoBPM
         edit.add([FakeAX("AXButton", desc: "Add Tempo Change").also { b in
             b.onPress = { _ in
                 let w = FakeAX("AXWindow", title: "Tempo Change")
@@ -438,7 +432,6 @@ final class AXDriverTests: XCTestCase {
         XCTAssertNil(AXFind.field(["Location"], in: w, accept: AXFieldKind.time.accepts))
         XCTAssertNil(AXFind.field(["Location"], in: w), "never walks past the BPM: label")
         XCTAssertTrue(AXFind.field(["BPM"], in: w, accept: AXFieldKind.tempo(88).accepts) === bpm)
-        // a "Location" field that holds a tempo number is refused
         let bad = FakeAX("AXWindow", [FakeAX("AXStaticText", value: "Location:"), FakeAX("AXTextField", value: "120.0000")])
         XCTAssertNil(AXFind.field(["Location"], in: bad, accept: AXFieldKind.time.accepts))
         XCTAssertNotNil(AXFind.field(["Location"], in: bad))
@@ -454,7 +447,7 @@ final class AXDriverTests: XCTestCase {
         XCTAssertEqual(app.wins.count, 1, "Tempo Change cancelled")
         XCTAssertTrue(r.log.contains { $0.hasPrefix("pressed Cancel") }, r.log.joined(separator: "\n"))
         XCTAssertTrue(keys.typed.isEmpty, "nothing typed anywhere")
-        XCTAssertTrue(r.tempoError?.contains("no field \"Location\"") ?? false, r.tempoError ?? "")
+        XCTAssertTrue(r.tempoError?.contains("no field \"tlcS\"") ?? false, r.tempoError ?? "")
     }
 
     func testMangledLocationReadBackAborts() {
@@ -476,25 +469,23 @@ final class AXDriverTests: XCTestCase {
         XCTAssertNotNil(AXFieldKind.tempo(1100).refusal("1100", typed: "1100"))
         XCTAssertNil(AXFieldKind.time.refusal("1| 1| 000", typed: "1|1|000"))
         XCTAssertNotNil(AXFieldKind.time.refusal("11000", typed: "1|1|000"))
-        // a field that drops the decimal point: never OK'd, dialog cancelled
         let bpm = FakeAX("AXTextField", value: "120.0000", settable: true)
         bpm.transform = { $0.filter(\.isNumber) }
-        let app = tempoDialog(locationField: FakeAX("AXTextField", value: "3|1|000", settable: true), bpm: bpm)
+        let app = tempoDialog(locationField: FakeAX("AXTextField", value: "    1| 1| 000"), bpm: bpm)
         let r = AXSend.run(AXPlans.plan(.proTools, bpm: 88.12, tonic: nil), runner: runner(app, FakeKeys()))
         XCTAssertFalse(r.tempoSet)
         XCTAssertEqual(app.wins.count, 1)
         XCTAssertTrue(r.tempoError?.contains("8812") ?? false, r.tempoError ?? "")
-        // out of range: refused before anything is typed
         let bpm2 = FakeAX("AXTextField", value: "120.0000", settable: true)
-        let app2 = tempoDialog(locationField: FakeAX("AXTextField", value: "3|1|000", settable: true), bpm: bpm2)
+        let app2 = tempoDialog(locationField: FakeAX("AXTextField", value: "    1| 1| 000"), bpm: bpm2)
         let r2 = AXSend.run(AXPlans.plan(.proTools, bpm: 1100, tonic: nil), runner: runner(app2, FakeKeys()))
         XCTAssertFalse(r2.tempoSet); XCTAssertEqual(bpm2.valueText, "120.0000"); XCTAssertEqual(app2.wins.count, 1)
     }
 
     func testFieldThatDoesNotReportFocusGetsNoKeystrokes() {
-        let loc = FakeAX("AXTextField", value: "3|1|000")          // not settable: would need typing
-        loc.reportsFocus = false
-        let app = tempoDialog(locationField: loc, bpm: FakeAX("AXTextField", value: "120.0000", settable: true))
+        let bpm = FakeAX("AXTextField", value: "120.0000")
+        bpm.reportsFocus = false
+        let app = tempoDialog(locationField: FakeAX("AXTextField", value: "    1| 1| 000"), bpm: bpm)
         let keys = FakeKeys()
         let r = AXSend.run(AXPlans.plan(.proTools, bpm: 90, tonic: nil), runner: runner(app, keys))
         XCTAssertFalse(r.tempoSet)
@@ -503,13 +494,12 @@ final class AXDriverTests: XCTestCase {
     }
 
     func testDialogLeftOpenFromBeforeRunsNothing() {
-        let (app, tempo, _) = proTools()
-        app.wins.append(FakeAX("AXWindow", title: "Tempo Change", [FakeAX("AXButton", title: "OK")]))
-        let keys = FakeKeys()
-        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 90, tonic: (0, false)), runner: runner(app, keys))
+        let pt = proTools()
+        pt.app.wins.append(FakeAX("AXWindow", title: "Tempo Change", [FakeAX("AXButton", title: "OK")]))
+        let r = AXSend.run(AXPlans.plan(.proTools, bpm: 90, tonic: (0, false)), runner: runner(pt.app, pt.keys))
         XCTAssertFalse(r.tempoSet); XCTAssertFalse(r.keySet)
         XCTAssertTrue(r.tempoError?.contains("already open") ?? false, r.tempoError ?? "")
-        XCTAssertNil(tempo()); XCTAssertTrue(keys.keys.isEmpty); XCTAssertTrue(keys.typed.isEmpty)
+        XCTAssertFalse(pt.tempoOpened); XCTAssertTrue(pt.keys.keys.isEmpty); XCTAssertTrue(pt.keys.typed.isEmpty)
     }
 
     func testStuckDialogStopsTheKeyJob() {
@@ -531,6 +521,96 @@ final class AXDriverTests: XCTestCase {
     }
 }
 
-private extension FakeAX {
+extension FakeAX {
     func also(_ f: (FakeAX) -> Void) -> FakeAX { f(self); return self }
+}
+
+final class PTFake {
+    let app = FakeAX("AXApplication", title: "Pro Tools")
+    let keys: FakeKeys
+    var committedTempo: String?
+    var committedKey: String?
+    var pitched = "0"
+    var tempoOpened = false
+    var keyPressIgnored = false
+    var shownKey: (root: String, minor: Bool) = ("C", false)
+    var onKeyPress: (() -> Void)?
+
+    static let majorSharps = ["C", "G", "D", "A", "E", "B", "F#", "C#"], majorFlats = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"]
+    static let minorSharps = ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"], minorFlats = ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"]
+
+    init(addTempoButton: Bool, okInKeyDialog: Bool, pitchedOn: Bool, pitchedSticks: Bool, insertion: String, keys: FakeKeys) {
+        self.keys = keys
+        pitched = pitchedOn ? "1" : "0"
+        let edit = FakeAX("AXWindow", title: "Edit: Session")
+        app.wins = [edit]
+        if addTempoButton {
+            edit.add([FakeAX("AXTable", title: "Tempo", [FakeAX("AXButton", title: "Add Tempo Change").also { b in
+                b.onPress = { [unowned self] _ in self.openTempo(insertion) }
+            }])])
+        }
+        let addKey = FakeAX("AXMenuItem", title: "Add Key Change...")
+        addKey.onPress = { [unowned self] _ in
+            self.onKeyPress?()
+            self.openKey(insertion, ok: okInKeyDialog, pitchedSticks: pitchedSticks)
+        }
+        app.bar = FakeAX("AXMenuBar", [FakeAX("AXMenuBarItem", title: "Event", [FakeAX("AXMenu", [FakeAX("AXMenuItem", title: "Tempo Operations"), addKey])])])
+    }
+
+    private func close(_ w: FakeAX) { app.wins.removeAll { $0 === w } }
+
+    private func openTempo(_ insertion: String) {
+        tempoOpened = true
+        let w = FakeAX("AXWindow", title: "Tempo Change")
+        let bpm = FakeAX("AXTextField", title: "NumericEntryText", value: " 120.0000").also { $0.identifier = ProToolsIDs.tempoBPM; $0.focused = true }
+        keys.onType = { t in if bpm.focused { bpm.valueText = " \(t)" } }
+        w.add([FakeAX("AXCheckBox", title: "Snap To Bar", value: "1"),
+               FakeAX("AXStaticText", value: "Location:"), FakeAX("AXStaticText", value: "Resolution:"), FakeAX("AXStaticText", value: "BPM:"),
+               FakeAX("AXTextField", title: "NumericEntryText", value: insertion).also { $0.identifier = ProToolsIDs.tempoLocation },
+               bpm,
+               FakeAX("AXButton", title: "Cancel").also { c in c.onPress = { [unowned self] _ in self.close(w) } },
+               FakeAX("AXButton", title: "OK").also { o in o.onPress = { [unowned self] _ in
+                   self.committedTempo = bpm.valueText?.trimmingCharacters(in: .whitespaces); self.close(w) } }])
+        app.wins.append(w)
+    }
+
+    private func openKey(_ insertion: String, ok: Bool, pitchedSticks: Bool) {
+        let w = FakeAX("AXWindow", title: "Key Change")
+        var minor = shownKey.minor
+        var selected = shownKey.root
+        let table = FakeAX("AXTable", title: "Key Signature List")
+        func fill() {
+            let sharps = minor ? PTFake.minorSharps : PTFake.majorSharps, flats = minor ? PTFake.minorFlats : PTFake.majorFlats
+            table.kids = []
+            table.add(zip(sharps, flats).map { a, b in
+                FakeAX("AXRow", [a, b].map { root in
+                    let name = "\(root) \(minor ? "minor" : "major")"
+                    return FakeAX("AXCell", [FakeAX("AXButton", title: root == selected ? "Selected. \(name)" : name).also { k in
+                        k.onPress = { [unowned self] _ in
+                            self.onKeyPress?()
+                            guard !self.keyPressIgnored else { return }
+                            selected = root; fill()
+                        }
+                    }])
+                })
+            })
+        }
+        fill()
+        let major = FakeAX("AXRadioButton", title: "Major Keys", value: minor ? "0" : "1")
+        let minorRadio = FakeAX("AXRadioButton", title: "Minor Keys", value: minor ? "1" : "0")
+        major.onPress = { _ in minor = false; major.valueText = "1"; minorRadio.valueText = "0"; fill() }
+        minorRadio.onPress = { _ in minor = true; minorRadio.valueText = "1"; major.valueText = "0"; fill() }
+        w.add([FakeAX("AXStaticText", value: "to"), FakeAX("AXStaticText", value: "From"),
+               FakeAX("AXTextField", title: "NumericEntryText", value: "    1| 1| 000").also { $0.identifier = "endt" },
+               FakeAX("AXTextField", title: "NumericEntryText", value: insertion).also { $0.identifier = ProToolsIDs.keyFrom },
+               FakeAX("AXCheckBox", title: "Edit Pitched Tracks:", value: pitched).also { c in
+                   c.onPress = { [unowned self] c in if !pitchedSticks { c.valueText = c.valueText == "1" ? "0" : "1"; self.pitched = c.valueText ?? "0" } } },
+               table, major, minorRadio,
+               FakeAX("AXButton", title: "Cancel").also { c in c.onPress = { [unowned self] _ in self.close(w) } }])
+        if ok {
+            w.add([FakeAX("AXButton", title: "OK").also { o in o.onPress = { [unowned self] _ in
+                self.committedKey = "\(selected) \(minor ? "minor" : "major")"; self.close(w) } }])
+        }
+        app.wins.append(w)
+    }
 }

@@ -1,10 +1,6 @@
 import AppKit
 import SwiftUI
 
-// Reading › Send to DAW (⌃⌥⌘S), Send to All DAWs (⌃⌥⌘D), Analyze Selection (no default keys; set in Settings › Shortcuts, global). Plan §4.2, §4.3.
-// One driver per DAW; what each DAW can really take is in docs/research/send-to-daw.md.
-
-/// The DAWs Beat Key knows, in the order "Send to All" walks them.
 enum DAW: String, CaseIterable {
     case proTools, ableton, logic, reaper, bitwig, studioOne, flStudio, reason, cubase
 
@@ -22,7 +18,6 @@ enum DAW: String, CaseIterable {
         }
     }
 
-    /// Bundle-id prefixes, then app-name prefixes (versions put numbers in both).
     var bundlePrefixes: [String] {
         switch self {
         case .proTools: return [SelectionHost.proTools.bundlePrefix]
@@ -56,10 +51,9 @@ enum DAW: String, CaseIterable {
         return nil
     }
 
-    /// What Send gives this DAW, said plainly in the menu's tooltip and the result.
     var gets: String {
         switch self {
-        case .proTools: return "tempo and key, typed into its Tempo Change and Key Change dialogs through Accessibility (PTSL has no tempo or key command)"
+        case .proTools: return "tempo and key at bar 1, through its Tempo Change and Key Change dialogs (PTSL has no tempo or key setter for other apps), read back before it says sent"
         case .logic, .studioOne: return "tempo and key, set in its transport through Accessibility"
         case .ableton: return "tempo and key (Live 12; Live 11 tempo only), through Beat Key's Remote Script"
         case .reaper: return "tempo, through Beat Key's ReaScript (REAPER has no project key)"
@@ -71,10 +65,9 @@ enum DAW: String, CaseIterable {
     var canAnalyzeSelection: Bool { SelectionHost.of(bundleID: bundlePrefixes[0], name: "") != nil }
 }
 
-/// What gets sent: the reading's decimal BPM and top key.
 struct SendPayload: Equatable {
     let bpm: Double?
-    let key: String?          // the analyzer's name: "Cm", "F#", "Ebm"
+    let key: String?
     var trackName: String = "Beat Key"
 
     init(bpm: Double?, key: String?, trackName: String = "Beat Key") {
@@ -88,10 +81,8 @@ struct SendPayload: Equatable {
                   trackName: (r.name as NSString).deletingPathExtension)
     }
 
-    /// Pitch class of the tonic (C = 0 … B = 11) and minor, from the key name; nil = no key.
     var tonic: (pc: Int, minor: Bool)? { key.flatMap(KeyNames.parse).map { ($0.pitchClass, $0.minor) } }
 
-    /// "140.82 BPM · C minor" for results.
     var text: String {
         [bpm.map { String(format: "%.2f BPM", $0) }, keyText].compactMap { $0 }.joined(separator: " · ")
     }
@@ -102,17 +93,14 @@ struct SendPayload: Equatable {
     }
 }
 
-/// What one DAW did with a send.
 struct SendOutcome {
     let daw: DAW
     let ok: Bool
     let message: String
-    /// Accessibility not allowed yet: nothing sent (the permission guide is opened).
     var permission: AXPermissionPending? = nil
+    var lcd: String? = nil
 }
 
-/// A step only the person can take (install a script, pick it in the DAW). The driver throws it;
-/// the controller shows it, runs `install` on OK, and tries once more.
 struct SetupNeeded: Error {
     let title: String
     let message: String
@@ -127,9 +115,7 @@ struct DAWError: Error, CustomStringConvertible {
 
 protocol DAWDriver {
     var daw: DAW { get }
-    /// Sends tempo / key; the one-line result. Throws SetupNeeded or an error.
     func send(_ p: SendPayload) throws -> String
-    /// The audio of the selected clip, ready to analyse.
     func selectionAudio() throws -> [URL]
 }
 
@@ -146,14 +132,12 @@ enum DAWDrivers {
         case .ableton: return AbletonDriver()
         case .reaper: return ReaperDriver()
         case .bitwig: return BitwigDriver()
-        case .logic, .studioOne: return AXDAWDriver(daw: d)   // Accessibility, MIDI fallback (AXRoutes.swift)
+        case .logic, .studioOne: return AXDAWDriver(daw: d)
         case .flStudio, .reason, .cubase: return MidiFileDriver(daw: d)
         }
     }
 }
 
-/// Which DAWs are open, and the one the person used last (Beat Key itself is frontmost while
-/// its menu is open, so "frontmost DAW" = the DAW most recently brought forward).
 final class DAWWatcher: ObservableObject {
     static let shared = DAWWatcher()
     @Published private(set) var last: DAW?
@@ -174,7 +158,6 @@ final class DAWWatcher: ObservableObject {
         return DAW.allCases.filter { d in apps.contains { DAW.from(bundleID: $0.bundleIdentifier, name: $0.localizedName) == d } }
     }
 
-    /// The DAW to send to: the last one used if it is still open, else the first open one.
     var target: DAW? { DAWWatcher.pick(last: last, running: running) }
 
     static func pick(last: DAW?, running: [DAW]) -> DAW? {
@@ -183,14 +166,11 @@ final class DAWWatcher: ObservableObject {
     }
 }
 
-/// The menu actions. Work runs off the main thread; alerts come back on it.
 enum DAWSendController {
     private static let queue = DispatchQueue(label: "beatkey.dawsend")
 
-    /// One send at a time (main thread only): a second press while one runs is ignored.
     private static var busy = false
 
-    /// What a send would do with this reading; nil = nothing to send (no BPM and no key).
     static func plan(_ p: SendPayload) -> String? {
         if p.bpm == nil && p.tonic == nil { return nil }
         return p.bpm == nil ? "key only (no BPM yet)" : (p.tonic == nil ? "tempo only (no key)" : "tempo and key")
@@ -198,20 +178,11 @@ enum DAWSendController {
 
     static func send(_ r: Result, toAll: Bool) {
         let p = SendPayload(r)
-        guard let what = plan(p) else {
-            AppLog.log("send to DAW: no BPM and no key yet; nothing sent")
-            NSSound.beep()
-            alert("No BPM or key yet; nothing sent", "")
-            return
-        }
-        guard !busy else { AppLog.log("send to DAW: already sending; ignored"); NSSound.beep(); return }
+        guard let what = plan(p) else { return refuse("no BPM and no key in the reading on show", lcd: SendNotice.noReading) }
+        guard !busy else { return refuse("already sending", lcd: SendNotice.busy) }
         let w = DAWWatcher.shared
         let targets = toAll ? w.running : w.target.map { [$0] } ?? []
-        guard !targets.isEmpty else {
-            AppLog.log("send to DAW: no DAW open")
-            alert("No DAW is open", "Open Pro Tools, Ableton Live, Logic, REAPER, Bitwig, Studio One, FL Studio, Reason or Cubase, then send again.")
-            return
-        }
+        guard !targets.isEmpty else { return refuse("no DAW open", lcd: SendNotice.noDAW) }
         AppLog.log("send to DAW: \(what) [\(p.text)] to \(targets.map(\.name).joined(separator: ", "))")
         busy = true
         queue.async {
@@ -219,25 +190,27 @@ enum DAWSendController {
             for d in targets { outcomes.append(run(d) { try DAWDrivers.driver(d).send(p) }) }
             DispatchQueue.main.async {
                 busy = false
-                for o in outcomes { AppLog.log("send to DAW: \(o.daw.name) \(o.ok ? "ok" : o.permission != nil ? "needs Accessibility" : "failed"): \(o.message)") }
-                // Accessibility not allowed: the permission guide walks the user through it; no failure alert.
+                for o in outcomes {
+                    let line = "\(o.daw.name) \(o.ok ? "ok" : o.permission != nil ? "needs Accessibility" : "failed"): \(o.message)"
+                    AppLog.log(o.ok || o.permission != nil ? "send to DAW: \(line)" : "ERROR send: \(line)")
+                }
                 if outcomes.allSatisfy({ $0.permission != nil }) {
                     PermissionGuide.shared.need(.accessibility, why: "Send to DAW")
                     return
                 }
-                let title = outcomes.count == 1 ? (outcomes[0].ok ? (outcomes[0].message.contains("Could not set ") ? "\(outcomes[0].daw.name) took only part of it" : "Sent to \(outcomes[0].daw.name)") : "\(outcomes[0].daw.name) did not take it")
-                                                : "Sent to \(outcomes.filter(\.ok).count) of \(outcomes.count) DAWs"
-                let body = outcomes.count == 1 ? outcomes[0].message
-                    : outcomes.map { "\($0.ok ? "✓" : "✗") \($0.daw.name): \($0.message)" }.joined(separator: "\n\n")
-                alert(title, p.text + "\n\n" + body)
+                let line = SendNotice.sent(outcomes)
+                if line.failed { NSSound.beep() }
+                SendNotice.shared.show(line.text, failed: line.failed)
             }
         }
     }
 
-    /// SEND BPM from the plug-in (PluginSendListener): the same drivers, queue and busy rule as the
-    /// menu's Send to DAW, but no result alert: `completion` (main thread) gets the outcome, which goes
-    /// back to the plug-in's face. Setup steps (install a script) still show their dialog in the app,
-    /// and a missing Accessibility permission opens the permission guide, as from the menu.
+    static func refuse(_ why: String, lcd: String) {
+        AppLog.log("send: refused: \(why); nothing sent")
+        NSSound.beep()
+        SendNotice.shared.show(lcd, failed: true)
+    }
+
     static func sendQuiet(_ p: SendPayload, to d: DAW, driver: DAWDriver? = nil, completion: @escaping (SendOutcome) -> Void) {
         guard !busy else {
             AppLog.log("send to DAW (plug-in): already sending; refused")
@@ -286,11 +259,12 @@ enum DAWSendController {
         }
     }
 
-    /// Runs one driver call; a SetupNeeded is shown (on main, waiting) and the call retried once.
     private static func run(_ d: DAW, _ body: () throws -> String) -> SendOutcome {
         for attempt in 0..<2 {
             do { return SendOutcome(daw: d, ok: true, message: try body()) }
-            catch let a as AXPermissionPending {
+            catch let f as ProToolsSendFailed {
+                return SendOutcome(daw: d, ok: false, message: f.description, lcd: f.lcd)
+            } catch let a as AXPermissionPending {
                 return SendOutcome(daw: d, ok: false, message: a.description, permission: a)
             } catch let s as SetupNeeded {
                 guard attempt == 0 else { return SendOutcome(daw: d, ok: false, message: s.message) }
@@ -324,8 +298,6 @@ enum DAWSendController {
     }
 }
 
-/// The three Reading-menu items. Disabled until there is a reading (send) / a DAW that can say
-/// what is selected (analyze). Send acts on the reading on show (PocketState.shown): Listen's while it is on.
 struct DAWSendMenuItems: View {
     @ObservedObject var engine: Engine
     @ObservedObject var live: LiveController
@@ -350,14 +322,12 @@ struct DAWSendMenuItems: View {
     }
 }
 
-/// Where Beat Key writes its DAW files (MIDI hand-offs, the REAPER mailbox, script sources).
 enum DAWFiles {
     static var support: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Beat Key/DAW", isDirectory: true)
     }
 
-    /// A bundled script (Resources/DAWScripts), looked up like the textures.
     static func script(_ name: String, ext: String) -> String? {
         let main = Bundle.main
         var urls: [URL?] = [main.url(forResource: name, withExtension: ext)]
@@ -366,7 +336,6 @@ enum DAWFiles {
         return nil
     }
 
-    /// Writes `text` to `url`, making folders, atomically.
     static func write(_ text: String, to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(text.utf8).write(to: url, options: .atomic)

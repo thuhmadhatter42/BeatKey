@@ -24,6 +24,7 @@ struct FaceplateView: View {
     @ObservedObject private var accent = AccentSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
     @ObservedObject private var keySound = KeySoundSettings.shared
+    @ObservedObject private var sendNotice = SendNotice.shared
     @State private var keyMonitor: Any?
 
     var body: some View {
@@ -72,7 +73,8 @@ struct FaceplateView: View {
     private var state: PocketState {
         var s = PocketState.make(engine: engine, model: model, live: live, tuning: tuning, recents: recents,
                                  display: display, shortcuts: shortcuts, extras: extras, spelling: spelling,
-                                 daw: watcher.target?.name, downloadFormat: downloadFormat.format)
+                                 daw: watcher.target?.name, downloadFormat: downloadFormat.format,
+                                 sendNotice: sendNotice.line)
         s.dropTargeted = showDrop
         s.miniOpen = mini.isOpen
         s.colorOpen = accent.panelOpen

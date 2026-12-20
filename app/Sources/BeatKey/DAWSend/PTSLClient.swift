@@ -192,6 +192,7 @@ final class PTSLClient {
     enum Command: Int {
         case importData = 2, exportClipsAsFiles = 10, getSessionSampleRate = 35, getSessionName = 42, getSessionPath = 43, getPTSLVersion = 55, getEditTool = 76, setEditTool = 77
         case registerConnection = 70, getTimeAsType = 118, getEditSelection = 131
+        case setTimelineSelection = 81, getTimelineSelection = 82, getSessionTempoMode = 166
         case getFileLocation = 16, renameTargetClip = 63, getClipList = 125
         var name: String { "\(self)" }
     }
