@@ -438,14 +438,14 @@ struct FaceTest {
             let actions = PluginFace.actions(face.model, settings: FaceSettings.shared)
             let chord = Harmony.diatonic("C", quality: .triad)[0]
             let p = FaceSettings.shared.harmony
-            check(actions.chordFile(chord) != nil, "the plug-in still writes the .mid")
+            check(actions.chordFile(chord, nil) != nil, "the plug-in still writes the .mid")
             check(sent.count == 1 && sent[0].move == .dragged && sent[0].notes == chord.notes(p.voicing) && sent[0].bars == p.bars,
                   "a dragged chord reaches the app: \(sent)")
             let copied = PluginChord.Message(move: .copied, notes: [60, 64, 67], bars: 2, clipboard: 9)
             ChordSend.post(copied, token: token, env: env)
             check(sent.last == copied, "a copied chord reaches the app: \(sent)")
             app.running = false
-            check(actions.chordFile(chord) != nil && sent.count == 2, "with no app the .mid is written and nothing is sent")
+            check(actions.chordFile(chord, nil) != nil && sent.count == 2, "with no app the .mid is written and nothing is sent")
         }
 
         do {

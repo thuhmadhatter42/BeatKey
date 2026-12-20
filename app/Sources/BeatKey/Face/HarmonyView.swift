@@ -45,7 +45,9 @@ struct HarmonyPanel: View {
     }
 
     private var key: String? { HarmonyPanel.key(state) }
-    private var chordKey: String? { hold.shown(key) }
+    private var chordKey: String? { HarmonyPanel.chordKey(state, hold: hold) }
+
+    static func chordKey(_ state: PocketState, hold: ChordHold) -> String? { hold.shown(key(state)) }
 
     static func key(_ state: PocketState) -> String? { state.result?.keyInUse?.name }
 
@@ -145,7 +147,7 @@ struct HarmonyPanel: View {
                         .frame(maxWidth: .infinity, minHeight: ChordFace.height * 2 + 28)
                 } else {
                     ChordGrid(diatonic: diatonic, borrowed: borrowed) { c, tonic in
-                        ChordCell(chord: c, tonic: tonic, actions: actions)
+                        ChordCell(chord: c, tonic: tonic, key: shownKey, actions: actions)
                     }
                     .padding(.top, Theme.S.m)
                 }
@@ -265,6 +267,7 @@ struct ChordFace: View {
 struct ChordCell: View {
     let chord: Chord
     let tonic: Bool
+    let key: String?
     let actions: PocketActions
     @State private var flash = false
     @State private var hover = false
@@ -293,7 +296,7 @@ struct ChordCell: View {
             withAnimation(Theme.Motion.fade) { flash = false }
         }
         if let copy = actions.copyChord {
-            if copy(chord) { showCopied() } else { NSSound.beep() }
+            if copy(chord, key) { showCopied() } else { NSSound.beep() }
         }
     }
 
@@ -308,11 +311,13 @@ struct ChordCell: View {
     }
 
     private func drag() -> NSItemProvider {
-        guard let url = actions.chordFile(chord) else { NSSound.beep(); return NSItemProvider() }
+        guard let url = ChordCell.dragFile(chord, key: key, actions: actions) else { NSSound.beep(); return NSItemProvider() }
         let p = NSItemProvider(object: url as NSURL)
         p.suggestedName = url.lastPathComponent
         return p
     }
+
+    static func dragFile(_ chord: Chord, key: String?, actions: PocketActions) -> URL? { actions.chordFile(chord, key) }
 }
 
 struct MatchToRow: View {

@@ -205,3 +205,35 @@ final class ChordHoldAndKeptReadingTests: XCTestCase {
         }
     }
 }
+
+final class ChordClipKeyTests: XCTestCase {
+    func testADraggedChordCarriesTheHeldKeyNotTheFlippedReading() throws {
+        func state(_ key: String) -> PocketState {
+            var s = PocketState()
+            s.readout = .result(Result(file: LiveSession.songFile(1), name: "LIVE", bpm: "105.0",
+                                       keys: [(key, 80), ("Gm", 6)], bpmExact: 105.02), page: nil, download: false,
+                                options: ResultOptions())
+            return s
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("beatkey-chordkey-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        var asked: [String?] = []
+        var actions = PocketActions()
+        actions.chordFile = { chord, key in
+            asked.append(key)
+            return ChordClip.write(chord, voicing: .root, bars: 1, bpm: 105, key: key, in: dir)
+        }
+        var hold = ChordHold()
+        hold.enter(showing: HarmonyPanel.chordKey(state("Cm"), hold: hold))
+        let flipped = state("Eb")
+        let held = HarmonyPanel.chordKey(flipped, hold: hold)
+        XCTAssertEqual(held, "Cm")
+        let chord = Harmony.diatonic("Cm", quality: .triad)[0]
+        let url = try XCTUnwrap(ChordCell.dragFile(chord, key: held, actions: actions))
+        XCTAssertEqual(asked, ["Cm"], "the drag did not ask for the held key")
+        XCTAssertEqual(try Data(contentsOf: url), ChordClip.data(chord, voicing: .root, bars: 1, bpm: 105, key: "Cm"))
+        XCTAssertNotEqual(try Data(contentsOf: url), ChordClip.data(chord, voicing: .root, bars: 1, bpm: 105, key: "Eb"))
+        hold.leave()
+        XCTAssertEqual(HarmonyPanel.chordKey(flipped, hold: hold), "Eb")
+    }
+}
