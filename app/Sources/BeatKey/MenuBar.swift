@@ -64,7 +64,7 @@ struct MenuBarReadout: Equatable {
         case .listening:
             if let r = Result.keyOnly(choice) { return of(r, factor: factor, choice: choice, ruling: ruling) }
             return MenuBarReadout(text: nil, lamp: .listening, detail: "Listening · \(source)")
-        case .reading(let r), .held(let r):
+        case .reading(let r), .held(let r), .stopped(let r):
             let m = of(r, factor: factor, lamp: live.lamp, status: live.status(source: source), held: held,
                        choice: choice, ruling: ruling)
             // No key in the menu bar until Beat Key is sure (green): an unsure guess is not a key.

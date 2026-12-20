@@ -12,16 +12,58 @@ struct HarmonyPrefs: Equatable {
     }
 }
 
+struct ChordHold: Equatable {
+    private(set) var isOver = false
+    private var frozen: String?
+
+    mutating func enter(showing key: String?) {
+        guard !isOver else { return }
+        isOver = true
+        frozen = key
+    }
+
+    mutating func leave() {
+        isOver = false
+        frozen = nil
+    }
+
+    func shown(_ reading: String?) -> String? { isOver ? frozen : reading }
+}
+
 struct HarmonyPanel: View {
     @Environment(\.palette) private var palette
     let state: PocketState
     var actions = PocketActions()
+    @State private var hold: ChordHold
 
     static let width: CGFloat = 356
 
+    init(state: PocketState, actions: PocketActions = PocketActions(), hold: ChordHold = ChordHold()) {
+        self.state = state
+        self.actions = actions
+        _hold = State(initialValue: hold)
+    }
+
     private var key: String? { HarmonyPanel.key(state) }
+    private var chordKey: String? { hold.shown(key) }
 
     static func key(_ state: PocketState) -> String? { state.result?.keyInUse?.name }
+
+    private func pointer(_ p: CGPoint?) {
+        if p != nil {
+            guard !hold.isOver else { return }
+            hold.enter(showing: chordKey)
+            AppLog.log("chords: pointer on the chords; they stay on \(chordKey ?? "no key") until it leaves")
+        } else if hold.isOver {
+            hold.leave()
+            AppLog.log("chords: pointer left; chords follow the reading, \(key ?? "no key")")
+        }
+    }
+
+    private func readingChanged(to new: String?) {
+        guard hold.isOver, new != chordKey else { return }
+        AppLog.log("chords: reading is now \(new ?? "no key") under the pointer; chords stay on \(chordKey ?? "no key")")
+    }
     private var prefs: HarmonyPrefs { state.harmony }
 
     var body: some View {
@@ -74,8 +116,9 @@ struct HarmonyPanel: View {
 
     private var chords: some View {
         let quality = prefs.quality
-        let diatonic = key.map { Harmony.diatonic($0, quality: quality) } ?? []
-        let borrowed = key.map { Harmony.borrowedRow($0, quality: quality) } ?? []
+        let shownKey = chordKey
+        let diatonic = shownKey.map { Harmony.diatonic($0, quality: quality) } ?? []
+        let borrowed = shownKey.map { Harmony.borrowedRow($0, quality: quality) } ?? []
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: Theme.S.m) {
                 Text.cap("CHORDS", palette).helpTip(HelpText.chords)
@@ -96,7 +139,7 @@ struct HarmonyPanel: View {
                 }
             }
             chordControls.padding(.top, Theme.S.m)
-            Crossfade(key ?? "", alignment: .top) { _ in
+            Crossfade(shownKey ?? "", alignment: .top) { _ in
                 if diatonic.isEmpty {
                     Text("Click a key on the wheel, or listen to a song").font(Theme.T.caption).foregroundColor(palette.a3)
                         .frame(maxWidth: .infinity, minHeight: ChordFace.height * 2 + 28)
@@ -107,6 +150,8 @@ struct HarmonyPanel: View {
                     .padding(.top, Theme.S.m)
                 }
             }
+            .background(Group { if !Pocket.snapshot { MouseTracker(onMove: pointer) } })
+            .onChange(of: key, perform: readingChanged)
         }
     }
 
