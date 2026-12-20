@@ -1,7 +1,7 @@
 # Releasing Beat Key
 
 Beat Key updates itself with Sparkle 2 (Beat Key › Check for Updates…, the daily automatic check,
-and the check at the end of Run Doctor). It reads
+and the check at the end of Run Doctor; the automatic check runs hourly, `SUScheduledCheckInterval` 3600 in `app/Info.plist`, checked 2026-12-19). It reads
 `https://github.com/thuhmadhatter42/BeatKey/releases/latest/download/appcast.xml`, which GitHub
 redirects to the `appcast.xml` asset of the newest non-draft, non-prerelease release. So every
 release must carry an `appcast.xml`, or update checks fail with a 404.
@@ -65,7 +65,7 @@ unsigned dev builds (Sparkle 2.7.3 and later), so only a signed build counts. On
 is done, and `postinstall` does not open it when Sparkle's `Autoupdate` helper for `com.jshriver.beatkey` is running (it
 opens it for a download run by hand). There is no second installer: no launch-time question, no Update Plug-ins menu item,
 no plug-ins package inside the app.
-Every launch, Beat Key also asks Sparkle for one background check (no timer).
+Every launch, Beat Key also asks Sparkle for one background check (`BeatKeyApp.swift:289`; the app has no timer of its own, Sparkle's hourly schedule is the only one).
 
 ### The plug-ins are choices in the same installer (plan step 16)
 
