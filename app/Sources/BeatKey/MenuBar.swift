@@ -385,7 +385,7 @@ extension PocketActions {
             Intake.analyzeAFile()
         }
         a.sendDAW = {
-            guard let r = shown() else { log("send to DAW: no reading on show (beep)"); NSSound.beep(); return }
+            guard let r = shown() else { DAWSendController.refuse("no reading on show", lcd: SendNotice.noReading); return }
             log("send to DAW")
             close()
             DAWSendController.send(r, toAll: false)
@@ -547,6 +547,7 @@ struct PocketContainer: View {
     @ObservedObject private var accent = AccentSettings.shared
     @ObservedObject private var keySound = KeySoundSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
+    @ObservedObject private var sendNotice = SendNotice.shared
     @State private var fieldFocused = false
     let actions: PocketActions
     let onSize: (CGSize) -> Void
@@ -564,7 +565,8 @@ struct PocketContainer: View {
 
     private var state: PocketState {
         var s = PocketState.make(engine: engine, model: model, live: live, tuning: tuning, recents: recents, display: display,
-                                 shortcuts: shortcuts, extras: extras, spelling: spelling, daw: watcher.target?.name)
+                                 shortcuts: shortcuts, extras: extras, spelling: spelling, daw: watcher.target?.name,
+                                 sendNotice: sendNotice.line)
         s.dropTargeted = dropTargeted
         s.miniOpen = mini.isOpen
         s.colorOpen = accent.panelOpen
@@ -580,13 +582,14 @@ extension PocketState {
                      recents: RecentStore, display: DisplaySettings, shortcuts: ShortcutStore, extras: PocketExtras,
                      spelling: SpellingSettings, daw: String?, help: HelpSettings = .shared,
                      downloadFormat: DownloadFormat = DownloadFormatSettings.shared.format,
-                     keySound: KeySoundSettings = .shared) -> PocketState {
+                     keySound: KeySoundSettings = .shared, sendNotice: SendNotice.Line? = nil) -> PocketState {
         var s = PocketState()
-        s.readout = Faceplate.readout(engine.state, live: live.state, liveSource: live.sourceName, page: model.pager,
-                                      factor: model.tempoFactor, lastAction: model.lastAction, note: engine.note,
-                                      reference: tuning.reference,
-                                      onCycleTempo: { [model] in model.tempoFactor = model.tempoFactor.next },
-                                      held: live.isHeld, liveNotice: live.isHeld ? live.heldNote : live.notice)
+        let readout = Faceplate.readout(engine.state, live: live.state, liveSource: live.sourceName, page: model.pager,
+                                        factor: model.tempoFactor, lastAction: model.lastAction, note: engine.note,
+                                        reference: tuning.reference,
+                                        onCycleTempo: { [model] in model.tempoFactor = model.tempoFactor.next },
+                                        held: live.isHeld, liveNotice: live.isHeld ? live.heldNote : live.notice)
+        s.readout = Faceplate.noticed(readout, sendNotice)
         s.listening = live.state.isActive
         s.source = live.state.isActive ? live.sourceName : extras.sourceName
         s.level = live.level

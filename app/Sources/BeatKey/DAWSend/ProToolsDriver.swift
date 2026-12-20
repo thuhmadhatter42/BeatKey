@@ -1,18 +1,13 @@
 import Foundation
 
-/// Pro Tools over PTSL (gRPC, 127.0.0.1:31416).
-/// Send: PTSL 2026.4 has no command that sets the tempo or key rulers (every CommandId in the
-/// SDK's PTSL.proto was checked), so tempo and key go in through Accessibility (the Tempo Change
-/// and Key Change dialogs), and the tempo is read back over PTSL. No MIDI-file fallback.
-/// Analyze Selection: CId_ExportClipsAsFiles writes the selected clip(s) to a temp folder as WAV,
-/// and those files are analysed like any other.
 struct ProToolsDriver: DAWDriver {
     let daw = DAW.proTools
     var port: UInt16 = PTSLClient.port
 
     func send(_ p: SendPayload) throws -> String {
-        // Accessibility (Tempo Change / Key Change dialogs, AXRoutes.swift), tempo read back over PTSL.
-        try AXDAWDriver.sendAX(.proTools, p, readBack: { try? sessionTempo() })
+        let app = try AXDAWDriver.preflight(.proTools, p)
+        let c = try connect()
+        return try ProToolsSend.live(c, app, driver: self).send(p)
     }
 
     func selectionAudio() throws -> [URL] {
@@ -53,10 +48,7 @@ struct ProToolsDriver: DAWDriver {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    /// The tempo at the session start: the length of beat 1 in samples (GetTimeAsType) against
-    /// the sample rate. Assumes a quarter-note beat, as the MIDI tempo does.
-    func sessionTempo() throws -> Double {
-        let c = try connect()
+    func sessionTempo(_ c: PTSLClient) throws -> Double {
         func samples(_ bb: String) throws -> Double {
             let r = try c.call(.getTimeAsType, ["location": ["location": bb, "time_type": "TLType_BarsBeats"], "time_type": "TLType_Samples"])
             guard let loc = (r["converted_location"] as? [String: Any])?["location"] as? String, let v = Double(loc) else {
@@ -78,8 +70,11 @@ struct ProToolsDriver: DAWDriver {
         return v
     }
 
-    /// "SR_48000" -> 48000.
-    static func parseRate(_ s: String) -> Double? { Double(s.replacingOccurrences(of: "SR_", with: "")) }
+    static func parseRate(_ s: String) -> Double? {
+        let parts = s.split(separator: "_")
+        guard parts.count == 2, ["SR", "SRate"].contains(String(parts[0])) else { return nil }
+        return Double(parts[1])
+    }
 
     func editTool() throws -> EditTool { EditTool(try connect()) }
 

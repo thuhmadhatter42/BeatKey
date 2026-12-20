@@ -16,6 +16,7 @@ struct ResultOptions {
     var tuning: TuningMeter? = nil
     var onCycleTempo: (() -> Void)? = nil
     var live: (lamp: Lamp, status: String, source: String)? = nil
+    var noteFailed = false
 }
 
 struct LCD: View {
@@ -192,7 +193,7 @@ struct ResultSide: View {
     private var name: some View {
         Text(note ?? shownName)
             .font(note == nil ? Theme.T.body : Theme.T.caption)
-            .foregroundColor(note == nil ? Theme.textHi : palette.a2)
+            .foregroundColor(note == nil ? Theme.textHi : options.noteFailed ? Theme.redText : palette.a2)
             .lineLimit(1).truncationMode(.middle)
             .frame(height: Theme.H.xs)
             .accessibility(label: Text(note ?? shownName))

@@ -229,9 +229,10 @@ struct ActionCap: View {
     let ready: Bool
     let label: String
     var padding: CGFloat = 2
+    var whenDim: (() -> Void)? = nil
     let action: () -> Void
     var body: some View {
-        Button(action: { if ready { action() } }) {
+        Button(action: { ready ? action() : (whenDim ?? { AppLog.log("face: \(label) clicked while dim; nothing done") })() }) {
             SSLCapStyle.label(title).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
         }
@@ -245,7 +246,7 @@ struct SendDAWCap: View {
     let action: () -> Void
     var body: some View {
         let daw = state.daw.map { "SEND TO \($0.uppercased())" } ?? "SEND TO DAW"
-        ActionCap(title: daw, ready: state.canSend, label: daw.capitalized, action: action)
+        ActionCap(title: daw, ready: state.canSend, label: daw.capitalized, whenDim: action, action: action)
             .helpTip(HelpText.sendDAW)
     }
 }
