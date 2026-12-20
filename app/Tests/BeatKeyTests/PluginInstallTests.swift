@@ -189,8 +189,10 @@ final class PluginInstallTests: XCTestCase {
             XCTAssertTrue(t.contains("install.log"), name)
             let code = t.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("#") }.joined(separator: "\n")
             XCTAssertFalse(code.contains("/tmp"), "\(name) must not use /tmp")
-            XCTAssertTrue(t.contains("sudo -u \"$CU\""), "\(name) writes the log as the user, never as root")
+            XCTAssertTrue(t.contains("sudo -u \"$IU\""), "\(name) writes the log as the user, never as root")
             XCTAssertTrue(t.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("exit 0"), "\(name) never fails the install")
+            XCTAssertTrue(t.contains("resolve_install_user"), "\(name) finds the user by the one rule")
+            XCTAssertFalse(t.contains("/dev/console"), "\(name) never reads the console owner itself, the one rule does")
         }
     }
 }

@@ -1,28 +1,20 @@
 #!/bin/bash
-# Beat Key installer, postinstall. Runs as root, after the files are in place. Opens Beat Key for the
-# person who is logged in at the screen (never as root). Never fails the install: whatever happens
-# here, the exit is 0. One launch either way: this script opens Beat Key for a hand-run download; in a Sparkle
-# update Sparkle's own relaunch is the one launch. Installer scripts' output goes to /var/log/install.log; every line is
-# prefixed "Beat Key postinstall:", sent to syslog (logger -t BeatKeyInstaller) and, for the person at the
-# screen, appended to ~/Library/Logs/Beat Key/install.log (written AS that person, so a link in their
-# folder cannot aim root at a system file; no /tmp). The plug-in packages log the same way
-# (app/pkg/plugin-postinstall).
-# $1 = package path, $2 = install location, $3 = target volume, $4 = installer's script directory.
 APP="/Applications/Beat Key.app"
-CU=""
-if [ "${3:-/}" = "/" ]; then
-  CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"
-  case "$CU" in ''|root|loginwindow) CU="" ;; esac
+IU=""; IH=""; IWHY=""; IERR=""
+if [ ! -r "${0%/*}/installer-user.sh" ]; then
+  IERR="${0%/*}/installer-user.sh is missing from the package scripts"
+else
+  . "${0%/*}/installer-user.sh"
+  if [ "${3:-/}" = "/" ]; then resolve_install_user; else IWHY="target volume '${3:-?}' is not /"; fi
 fi
 say() {
   echo "Beat Key postinstall: $*"; /usr/bin/logger -t BeatKeyInstaller "postinstall: $*" 2>/dev/null
-  [ -n "$CU" ] || return 0
-  H="$(/usr/bin/dscl . -read "/Users/$CU" NFSHomeDirectory 2>/dev/null | /usr/bin/sed 's/^NFSHomeDirectory: //')"
-  [ -d "$H" ] || return 0
-  /usr/bin/sudo -u "$CU" /bin/sh -c 'd="$1/Library/Logs/Beat Key"; [ -L "$d" ] && exit 0; /bin/mkdir -p "$d" && printf "%s\n" "$2" >> "$d/install.log"' sh "$H" "$(/bin/date '+%Y-%m-%d %H:%M:%S') [installer] app: $*" 2>/dev/null
+  [ -n "$IU" ] || return 0
+  /usr/bin/sudo -u "$IU" /bin/sh -c 'd="$1/Library/Logs/Beat Key"; [ -L "$d" ] && exit 0; /bin/mkdir -p "$d" && printf "%s\n" "$2" >> "$d/install.log"' sh "$IH" "$(/bin/date '+%Y-%m-%d %H:%M:%S') [installer] app: $*" 2>/dev/null
 }
 
-say "start: package '${1:-?}', location '${2:-?}', target volume '${3:-?}', uid $(/usr/bin/id -u)"
+say "start: package '${1:-?}', location '${2:-?}', target volume '${3:-?}', uid $(/usr/bin/id -u), install user '${IU:-none}'${IWHY:+ ($IWHY)}"
+[ -z "$IERR" ] || say "ERROR install: $IERR"
 V="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${3%/}$APP/Contents/Info.plist" 2>/dev/null || echo '?')"
 say "installed version on disk: $V (${3%/}$APP)"
 
@@ -39,8 +31,11 @@ done
 if [ "${3:-/}" != "/" ]; then
   say "target volume is not /, not opening Beat Key"; exit 0
 fi
-U="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"
-if [ -z "$U" ] || [ "$U" = root ] || [ "$U" = loginwindow ]; then
+if ! type iu_console_user >/dev/null 2>&1; then
+  say "ERROR install: cannot tell who is at the console without installer-user.sh, not opening Beat Key"; exit 0
+fi
+U="$(iu_console_user)"
+if ! iu_valid "$U"; then
   say "no one is logged in at the console (console user '${U:-none}'), not opening Beat Key"; exit 0
 fi
 UID_="$(/usr/bin/id -u "$U" 2>/dev/null)"
