@@ -9,7 +9,7 @@ release must carry an `appcast.xml`, or update checks fail with a 404.
 ## One-time setup (already done on the MacBook Pro, 2026-10-28)
 
 - EdDSA signing key: `generate_keys --account beat-key` (Sparkle's tool, in
-  `app/.build/artifacts/sparkle/Sparkle/bin/` after `swift package resolve`). The private key is
+  `app/.build/artifacts/sparkle/Sparkle/bin/` after `swift package resolve`; `app/.build` was removed 2026-12-20 and rebuilds itself on the next `./swiftpm.sh` build). The private key is
   in the login Keychain (account `beat-key`) and exported to
   `~/.config/beat-key/sparkle_ed25519_private` (chmod 600, outside the repo). build.sh signs
   with the exported file (override: `SPARKLE_ED_FILE=<path>`). Never commit or print it (backed up:

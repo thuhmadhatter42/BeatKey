@@ -50,7 +50,7 @@ Nothing is posted and nobody answers. Artemis greys its Beat Key items (checks f
 
 ## `source: "plugin"` in `reading` (the plug-in's SEND BPM in Artemis)
 
-When a Beat Key plug-in inside Artemis presses SEND BPM, the app posts one `reading` with `source: "plugin"`, the plug-in's `bpm`, no `key` / `confidence`, and `songID` = a salted hash of the host process (no name). It is not the app's own reading: `request` is still answered with the app's own (`last`), and a `plugin` reading is never deduped. Code: `Broadcast.relayPlugin`. The Artemis side is unconfirmed, like the rest of this contract.
+When a Beat Key plug-in inside Artemis presses SEND BPM, the app posts one `reading` with `source: "plugin"`, the plug-in's `bpm`, no `key` / `confidence`, and `songID` = a salted hash of the host process (no name). It is not the app's own reading: `request` is still answered with the app's own (`last`), and a `plugin` reading is never deduped. Code: `Broadcast.relayPlugin`. [CLOSED 2026-12-20: Artemis handles it, `~/artemis/app/src/tempo/tempo.m:~496` sets the tempo from a `plugin` reading (`ArtTempoFromBeatKeyPlugin`) and ignores unknown sources.]
 
 # Plug-in SEND BPM (Beat Key plug-in <-> Beat Key app)
 
