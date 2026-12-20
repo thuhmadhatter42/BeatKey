@@ -22,8 +22,8 @@ struct PocketActions {
     var showRecents: () -> Void = {}
     var playChord: (Chord) -> Void = { _ in }
     var playNote: (Int) -> Void = { _ in }
-    var chordFile: (Chord) -> URL? = { _ in nil }
-    var copyChord: ((Chord) -> Bool)? = nil
+    var chordFile: (Chord, String?) -> URL? = { _, _ in nil }
+    var copyChord: ((Chord, String?) -> Bool)? = nil
     var setHarmony: (HarmonyPrefs) -> Void = { _ in }
     var pickMatchKey: () -> Void = {}
     var toggleMini: () -> Void = {}

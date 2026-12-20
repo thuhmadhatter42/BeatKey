@@ -321,7 +321,7 @@ final class LiveTests: XCTestCase {
         wait(for: [exp], timeout: 1)
         XCTAssertEqual(c.state, .reading(reading(locked: false)))
         c.stop()
-        XCTAssertEqual(c.state, .off)
+        XCTAssertEqual(c.state, .stopped(reading(locked: false)))
         XCTAssertTrue(pipe.closed)
         XCTAssertTrue(cap.stopped)
     }

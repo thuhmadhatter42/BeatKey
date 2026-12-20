@@ -73,7 +73,7 @@ struct BeatKeyApp: App {
                     .disabled(engine.state.isBusy && !live.state.isActive)
                 Button("New Song (Reset Listening)") { newSong() }
                     .quickKey("newSong")
-                    .disabled(!live.state.isActive)
+                    .disabled(!live.state.isActive && !live.state.isStopped)
                 Toggle("Hold Reading", isOn: Binding(get: { live.isHeld }, set: { _ in toggleHold() }))
                     .quickKey("hold")
                     .disabled(!live.isHeld && !(live.state.isActive && live.state.result != nil))
@@ -167,8 +167,7 @@ struct BeatKeyApp: App {
     private var newSong: () -> Void {
         let l = live
         return {
-            guard l.state.isActive else { NSSound.beep(); return }
-            l.reset()
+            if !l.reset() { NSSound.beep() }
         }
     }
 

@@ -2,42 +2,6 @@ import Combine
 import CryptoKit
 import Foundation
 
-// BROADCAST: what Beat Key tells other apps (Artemis) it is hearing. One chair, one contract.
-// Full text: docs/protocol-beatkey-broadcast.md (keep the two in step).
-//
-// CONTRACT (macOS distributed notifications, name = reverse-DNS, userInfo = property list)
-//
-//   com.jshriver.beatkey.reading   Beat Key -> everyone
-//     userInfo:
-//       source      String   "listen" | "file" | "none"      always present
-//       songID      String   opaque id of the song or file   always present ("" when source is "none")
-//       key         String   the key IN USE, Auto-Tune's spelling ("Ebm", "F#")   omitted = no key
-//       bpm         Double   the BPM as the dial shows it (x2 / x0.5 included)    omitted = no BPM
-//       confidence  Double   0...1, the detector's own % for `key`; 0 when the key is a pick the
-//                            detector does not list; omitted when there is no key
-//     Posted when the reading Beat Key shows changes in any of those values: a new reading, a
-//     song change (new songID), a pick set or cleared (key changes), the BPM x2 / x0.5 click, a
-//     reading gone (source "none"). Identical consecutive payloads are never posted twice.
-//
-//   com.jshriver.beatkey.request   anyone -> Beat Key (no userInfo)
-//     Beat Key answers with exactly one `reading` (the current one; source "none" and no key/bpm
-//     when there is none). The answer is posted even if nothing changed.
-//
-//   source "plugin": a Beat Key plug-in's SEND BPM inside Artemis, relayed by PluginSendListener
-//     (relayPlugin): bpm only, songID = salted hash of the host process. Not the app's own reading.
-//
-//   com.jshriver.beatkey.send / .sent   plug-in <-> app (SEND BPM): BeatKeyShared/PluginSend.swift and
-//     PluginSendListener.swift; the full text is in the same doc.
-//
-//   Never in a payload: a song title, a file name or a path (songID is a salted hash, new each launch).
-//   Beat Key not running: nothing is posted and nobody answers.
-//
-// SCORE (who plays what)
-//   The reading itself: PocketState.shownReading (the one place the app's current reading is
-//   chosen: Listen's, else the file result paged to, with a picked key pinned). Broadcast is fed
-//   ONLY from there: install() subscribes to the same sources the menu bar does and calls feed().
-//   No view posts; no second copy of the reading is kept (`last` is the one thing said last).
-
 /// A reading as it goes out (the payload, before it is a dictionary).
 struct BroadcastReading: Equatable {
     /// `plugin`: a Beat Key plug-in's SEND BPM inside a host that is not a DAW Beat Key drives (Artemis),

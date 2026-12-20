@@ -19,7 +19,9 @@ Posted when any of those values changes, and only then (identical consecutive pa
 - a song change (a new `songID`, even with the same key and BPM);
 - a pin set or cleared (the key changes);
 - the BPM x2 / x0.5 click;
-- the reading going away (Listen stopped, nothing on show; or Listen on between songs, before the new song's first reading): `source: "none"`, no key, no bpm. While Listen is on, a file on the page is never posted.
+- the reading going away (Listen on between songs, before the new song's first reading; Listen stopped before any reading came; or the kept reading dropped by NEW SONG with nothing else on show): `source: "none"`, no key, no bpm. While Listen is on, a file on the page is never posted.
+
+Stopping Listen with a reading on show (A-065): the last Listen reading stays the app's reading, sendable to a DAW, until a new reading, a file or NEW SONG replaces it. It is still Listen's reading, so it keeps `source: "listen"` and the same `songID`, `key`, `bpm` and `confidence`. The payload is identical to the one already posted, so stopping Listen posts nothing; `request` is answered with it. A consumer cannot tell "Listen is running" from "Listen stopped, last reading kept" from this payload, and there is no new `source` value (an unknown value would break Artemis 0.5.12+). A file result or a download replaces it with `source: "file"`; NEW SONG replaces it with `"none"` unless a file is on show.
 
 One is also posted when Beat Key starts (`source: "none"`).
 
@@ -37,7 +39,7 @@ Nothing is posted and nobody answers. Artemis greys its Beat Key items (checks f
 
 ## Where it comes from (the score)
 
-`PocketState.shownReading` (Pocket.swift) is the one place the app's current reading is chosen: Listen's while it is on, else the file result paged to, with a pick pinned. `Broadcast.install` (called from `BeatKeyApp.launch`) subscribes to the same sources the menu bar reads and calls `Broadcast.feed`; nothing else posts, no view posts, and the broadcast keeps no second copy of the reading (`last` is only what was said last, used for the dedupe and the reply).
+`PocketState.shownReading` (Pocket.swift) is the one place the app's current reading is chosen: Listen's while it is on and, after Listen stops, the last Listen reading kept (`LiveState.stopped`, owned by `LiveSession`) until a new reading, a file or NEW SONG replaces it; else the file result paged to, with a pick pinned. `Broadcast.install` (called from `BeatKeyApp.launch`) subscribes to the same sources the menu bar reads and calls `Broadcast.feed`; nothing else posts, no view posts, and the broadcast keeps no second copy of the reading (`last` is only what was said last, used for the dedupe and the reply).
 
 ## Logging (beatkey.log, tag `[Broadcast]`)
 
