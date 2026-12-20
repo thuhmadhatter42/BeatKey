@@ -5,22 +5,22 @@ DEST="@DEST@"
 V="${3:-/}"; V="${V%/}"
 PATH_ON_DISK="$V$DEST/$BUNDLE"
 
-CU=""
-if [ "${3:-/}" = "/" ]; then
-  CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"
-  case "$CU" in ''|root|loginwindow) CU="" ;; esac
+IU=""; IH=""; IWHY=""; IERR=""
+if [ ! -r "${0%/*}/installer-user.sh" ]; then
+  IERR="${0%/*}/installer-user.sh is missing from the package scripts"
+else
+  . "${0%/*}/installer-user.sh"
+  if [ "${3:-/}" = "/" ]; then resolve_install_user; else IWHY="target volume '${3:-?}' is not /"; fi
 fi
-H=""
-[ -n "$CU" ] && H="$(/usr/bin/dscl . -read "/Users/$CU" NFSHomeDirectory 2>/dev/null | /usr/bin/sed 's/^NFSHomeDirectory: //')"
 say() {
   line="$(/bin/date '+%Y-%m-%d %H:%M:%S') [installer] plug-in $FORMAT: $*"
   echo "Beat Key plug-in postinstall: $FORMAT: $*"
   /usr/bin/logger -t BeatKeyInstaller "plug-in postinstall: $FORMAT: $*" 2>/dev/null
-  [ -n "$CU" ] && [ -d "$H" ] || return 0
-  /usr/bin/sudo -u "$CU" /bin/sh -c 'd="$1/Library/Logs/Beat Key"; [ -L "$d" ] && exit 0; /bin/mkdir -p "$d" && printf "%s\n" "$2" >> "$d/install.log"' sh "$H" "$line" 2>/dev/null
+  [ -n "$IU" ] || return 0
+  /usr/bin/sudo -u "$IU" /bin/sh -c 'd="$1/Library/Logs/Beat Key"; [ -L "$d" ] && exit 0; /bin/mkdir -p "$d" && printf "%s\n" "$2" >> "$d/install.log"' sh "$IH" "$line" 2>/dev/null
 }
 
-say "start: package '${1:-?}', location '${2:-?}', target volume '${3:-?}', uid $(/usr/bin/id -u), console user '${CU:-none}'"
+say "start: package '${1:-?}', location '${2:-?}', target volume '${3:-?}', uid $(/usr/bin/id -u), install user '${IU:-none}'${IWHY:+ ($IWHY)}"
 if [ ! -d "$PATH_ON_DISK" ]; then
   say "ERROR: $PATH_ON_DISK is not there after the install"; exit 0
 fi
@@ -41,15 +41,17 @@ if [ -f "$PATH_ON_DISK/Contents/Resources/deeptemp-k16-3.bkw" ]; then
 else
   say "ERROR: tempo weights missing from the bundle"
 fi
-if [ -z "$CU" ]; then
-  say "no per-user copy is looked for (target volume '${3:-?}', console user '${CU:-none}')"
+if [ -n "$IERR" ]; then
+  say "ERROR install: per-user copies of $BUNDLE are left in place: $IERR"
+elif [ -z "$IU" ]; then
+  say "no per-user copy is looked for ($IWHY)"
 elif [ "$SEALED" != 1 ]; then
   say "ERROR install: per-user copies of $BUNDLE are left in place: the new $PATH_ON_DISK does not verify"
 elif [ ! -r "${0%/*}/plugin-peruser.sh" ]; then
   say "ERROR install: ${0%/*}/plugin-peruser.sh is missing from the package scripts, per-user copies of $BUNDLE are left in place"
 else
   . "${0%/*}/plugin-peruser.sh"
-  trash_peruser_copies "$CU" "$H" "$DEST" "$BUNDLE"
+  trash_peruser_copies "$IU" "$IH" "$DEST" "$BUNDLE"
 fi
 say "done. A host that is open must be restarted to see the new plug-in (Ableton Live: rescan; Logic: it rescans itself)."
 exit 0

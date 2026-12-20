@@ -39,7 +39,7 @@ security find-identity -v -p codesigning | grep -qF "\"$IDENTITY\"" \
 # Installer certificates are not "codesigning" identities: list them all
 security find-identity -v | grep -qF "\"$PKG_IDENTITY\"" \
   || { echo "no '$PKG_IDENTITY' installer identity in the keychain"; exit 1; }
-for f in "$APP/pkg/distribution.xml" "$APP/pkg/postinstall" "$APP/pkg/plugin-pkgs.sh" "$APP/pkg/plugin-postinstall"; do
+for f in "$APP/pkg/distribution.xml" "$APP/pkg/postinstall" "$APP/pkg/installer-user.sh" "$APP/pkg/plugin-pkgs.sh" "$APP/pkg/plugin-postinstall"; do
   [ -f "$f" ] || { echo "missing $f"; exit 1; }
 done
 for f in "$APP/icon/BeatKey.icns" "$APP/icon/Assets.xcassets/AppIcon.appiconset/Contents.json"; do
@@ -202,6 +202,7 @@ rm -rf "$PK" "$PKG"
 mkdir -p "$PK/root" "$PK/scripts" "$PK/pkgs"
 ditto "$OUTAPP" "$PK/root/$APP_NAME.app"
 cp "$APP/pkg/postinstall" "$PK/scripts/postinstall"; chmod 755 "$PK/scripts/postinstall"
+cp "$APP/pkg/installer-user.sh" "$PK/scripts/installer-user.sh"; chmod 644 "$PK/scripts/installer-user.sh"
 cat > "$PK/component.plist" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

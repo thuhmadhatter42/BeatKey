@@ -54,7 +54,7 @@ plist that sets `BundleIsRelocatable = false`, so it always installs `/Applicati
 `productbuild` signs it). The installer's `installation-check` (Installer JS
 `system.applications.fromIdentifier('com.jshriver.beatkey')`, plus a scan of `system.applications.all()`
 for an `BeatKey.app` / `Beat Key.app` bundle path) stops with "Beat Key is open. Quit Beat Key (Beat Key menu >
-Quit), then open this installer again." while Beat Key runs. `postinstall` opens Beat Key as the logged-in console user. Both log
+Quit), then open this installer again." while Beat Key runs. `postinstall` opens Beat Key as the console user, only when someone is at the console. Both log
 to `/var/log/install.log` (lines `JS: Beat Key check:` and `Beat Key postinstall:`).
 An update is this same pkg, run ONCE, with one administrator password prompt: the appcast enclosure is the bare pkg, and
 Sparkle (2.10.1, `Autoupdate/SUGuidedPackageInstaller.m`) runs `installer -pkg <pkg> -target /` as root after it has quit
@@ -85,8 +85,12 @@ Installer JS has no `~`, no `system.run` (returns null) and no user API; it sees
 `app/pkg/test.sh` evaluates this with `installer -showChoicesXML` on fixture Macs (HOME, the loginwindow plist and `/Users`
 are pointed at the fixture). Each plug-in package has a postinstall (`app/pkg/plugin-postinstall`, with
 `app/pkg/plugin-peruser.sh` beside it in the package scripts): `/var/log/install.log` and `~/Library/Logs/Beat Key/install.log`.
-After the new `/Library` bundle is there and its seal verifies, the postinstall moves that format's per-user copy (same
-bundle name, any bundle id) from the console user's `~/Library` to their `~/.Trash`, as root, never `rm`, owner given back
+Both postinstalls find the user by one rule, `app/pkg/installer-user.sh` (also in the package scripts, same rule as
+`distribution.xml`'s `userHomes()`): `SUDO_USER` (when set and not root), else the console user (not root or loginwindow), else
+`lastUserName` from `/Library/Preferences/com.apple.loginwindow.plist`; the home comes from `dscl`, and a user without a real
+home (empty, `/var/empty`, `/var/root`, not a folder) is refused with `ERROR install:` and nothing is moved. The log lines name the
+user and which rule found them. After the new `/Library` bundle is there and its seal verifies, the postinstall moves that format's per-user copy (same
+bundle name, any bundle id) from that user's `~/Library` to their `~/.Trash`, as root, never `rm`, owner given back
 to the user, a symbolic link on the way or as the Trash refused. Every refusal or failure logs `ERROR install: <path>: <reason>`
 and the install still exits 0. Nothing else in `~/Library` is touched. `uninstall.manifest` still lists the per-user paths.
 - Refuses to package when the AAX is missing, its seal is broken, `plugin/build.noindex/AAX-NOT-PACE-SIGNED`

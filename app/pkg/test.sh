@@ -173,44 +173,142 @@ grep -q "ERROR install: /Applications:" <<<"$LOGGED" && ok "a destination outsid
 ! grep -nE '(^|[^a-zA-Z_.-])rm( |$)' "$HERE/plugin-peruser.sh" "$HERE/plugin-postinstall" >/dev/null && ok "the per-user code never calls rm" || bad "the per-user code never calls rm"
 unset -f say
 
-echo "== the real postinstall, run on fixtures (console user, home and the installed bundle stand in; the script text is otherwise the package's)"
+echo "== the install user: one rule for both postinstalls (SUDO_USER, else console user, else last login window user; home from the directory service)"
+for fn in iu_console_user iu_last_user iu_home_of iu_valid resolve_install_user; do
+  [ "$(grep -c "^$fn()" "$HERE/installer-user.sh")" = 1 ] && ok "installer-user.sh defines $fn once" || bad "installer-user.sh defines $fn once"
+done
+bash -n "$HERE/installer-user.sh" && ok "installer-user.sh parses" || bad "installer-user.sh parses"
+ME_HOME="$( (. "$HERE/installer-user.sh"; iu_home_of "$ME") )"
+[ -d "$ME_HOME" ] && [ "$(stat -f%Su "$ME_HOME")" = "$ME" ] && ok "the directory service gives $ME a real home ($ME_HOME)" || bad "the directory service gives $ME a real home (got '$ME_HOME')"
+[ -z "$( (. "$HERE/installer-user.sh"; iu_home_of nobody-such-user) )" ] && ok "an unknown user has no home" || bad "an unknown user has no home"
+for pair in "root:1" "loginwindow:1" ":1" "a/b:1" "$ME:0"; do
+  ( . "$HERE/installer-user.sh"; iu_valid "${pair%:*}"; [ $? = "${pair##*:}" ] ) && ok "iu_valid '${pair%:*}' -> ${pair##*:}" || bad "iu_valid '${pair%:*}' -> ${pair##*:}"
+done
+
+echo "== the real postinstalls, run on fixtures (the three probes of installer-user.sh and the paths stand in; the rule and the script text are the package's)"
 for pair in "AU:au:Components:Beat Key.component" "VST3:vst3:VST3:Beat Key.vst3" "AAX:aax:AAX:Beat Key.aaxplugin"; do
   IFS=: read -r F sfx FOLDER BUNDLE <<<"$pair"
   X="$W/x-$F"
-  grep -q 'trash_peruser_copies "$CU" "$H" "$DEST" "$BUNDLE"' "$X/Scripts/postinstall" && ok "$F postinstall calls trash_peruser_copies" || bad "$F postinstall calls trash_peruser_copies"
+  grep -q 'trash_peruser_copies "$IU" "$IH" "$DEST" "$BUNDLE"' "$X/Scripts/postinstall" && ok "$F postinstall calls trash_peruser_copies" || bad "$F postinstall calls trash_peruser_copies"
   test -r "$X/Scripts/plugin-peruser.sh" && ok "$F package carries plugin-peruser.sh beside the postinstall" || bad "$F package carries plugin-peruser.sh"
+  cmp -s "$X/Scripts/installer-user.sh" "$HERE/installer-user.sh" && ok "$F package carries installer-user.sh beside the postinstall" || bad "$F package carries installer-user.sh"
 done
+grep -q 'cp "$APP/pkg/installer-user.sh" "$PK/scripts/installer-user.sh"' "$HERE/../build.sh" && ok "build.sh puts installer-user.sh in the app package's scripts" || bad "build.sh puts installer-user.sh in the app package's scripts"
+FXOVER='iu_console_user() { printf "%s" "$FX_CONSOLE"; }
+iu_last_user() { printf "%s" "$FX_LAST"; }
+iu_home_of() { /usr/bin/awk -v u="$1" '"'"'$1 == u { print $2 }'"'"' "$FX_HOMES"; }'
+RP_SUDO=""; RP_CONSOLE=""; RP_LAST=""; RP_SKIP=""
+stage_fx() {
+  local d="$1"; shift
+  rm -rf "$d"; mkdir -p "$d"
+  for f in "$@"; do [ "$f" = "$RP_SKIP" ] || cp "$f" "$d/"; done
+  [ -f "$d/installer-user.sh" ] && printf '%s\n' "$FXOVER" >> "$d/installer-user.sh"
+  chmod 755 "$d/postinstall"
+}
+runfx() {
+  local d="$1" tag="$2"; shift 2
+  env -u SUDO_USER ${RP_SUDO:+SUDO_USER=$RP_SUDO} FX_CONSOLE="$RP_CONSOLE" FX_LAST="$RP_LAST" FX_HOMES="$W/homes-$tag" "$d/postinstall" "$@" > "$W/run-$tag.out" 2>&1
+}
 runpost() {
-  local F="$1" home="$2" bundle="$3" tag="$4" stagedir="$W/run-$4"
-  rm -rf "$stagedir"; mkdir -p "$stagedir"; cp "$W/x-$F/Scripts/"* "$stagedir/"
-  sed -e "s#^PATH_ON_DISK=.*#PATH_ON_DISK=\"$bundle\"#" \
-      -e 's#CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"#CU="$(/usr/bin/id -un)"#' \
-      -e "s#^\\[ -n \"\$CU\" \\] && H=.*#H=\"$home\"#" \
-      -e 's#/usr/bin/sudo -u "$CU" /bin/sh#/bin/sh#' "$stagedir/postinstall" > "$stagedir/postinstall.fx"
+  local F="$1" bundle="$2" tag="$3" stagedir="$W/run-$3"
+  printf '%s\n' "${RP_MAP:-}" > "$W/homes-$tag"
+  RP_SKIP="${RP_SKIP:-}"; stage_fx "$stagedir" "$W/x-$F/Scripts/"*
+  sed -e "s#^PATH_ON_DISK=.*#PATH_ON_DISK=\"$bundle\"#" -e 's#/usr/bin/sudo -u "$IU" /bin/sh#/bin/sh#' "$stagedir/postinstall" > "$stagedir/postinstall.fx"
   mv "$stagedir/postinstall.fx" "$stagedir/postinstall"; chmod 755 "$stagedir/postinstall"
-  grep -q "^PATH_ON_DISK=\"$bundle\"" "$stagedir/postinstall" && grep -q "^H=\"$home\"" "$stagedir/postinstall" && grep -q 'CU="$(/usr/bin/id -un)"' "$stagedir/postinstall" || bad "fixture postinstall rewrites applied ($tag)"
-  "$stagedir/postinstall" "$W/x.pkg" / / "$stagedir" > "$W/run-$tag.out" 2>&1
+  grep -q "^PATH_ON_DISK=\"$bundle\"" "$stagedir/postinstall" && grep -q '^  /bin/sh -c' "$stagedir/postinstall" || bad "fixture postinstall rewrites applied ($tag)"
+  runfx "$stagedir" "$tag" "$W/x.pkg" / /
 }
 mkdir -p "$W/sys/Components" "$W/sys/VST3"
 ditto "$OUTB/Beat Key.component" "$W/sys/Components/Beat Key.component"; ditto "$OUTB/Beat Key.vst3" "$W/sys/VST3/Beat Key.vst3"
+SYS_AU="$W/sys/Components/Beat Key.component"
 H4="$(fxhome four)"
-runpost AU "$H4" "$W/sys/Components/Beat Key.component" au4
+RP_MAP="$ME $H4"; RP_CONSOLE="$ME"; runpost AU "$SYS_AU" au4
 [ ! -e "$H4/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && [ -d "$H4/.Trash/Beat Key.component" ] && grep -q 'moved to the Trash' "$W/run-au4.out" && ok "AU postinstall: the per-user copy goes to the Trash (stdout)" || bad "AU postinstall: the per-user copy goes to the Trash ($(cat "$W/run-au4.out"))"
 grep -q 'moved to the Trash' "$H4/Library/Logs/Beat Key/install.log" 2>/dev/null && ok "AU postinstall: the move is in ~/Library/Logs/Beat Key/install.log" || bad "AU postinstall: the move is in the user's install.log"
 [ -d "$H4/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && ok "AU postinstall leaves the per-user VST3 alone (that is the VST3 package's)" || bad "AU postinstall leaves the per-user VST3 alone"
-runpost VST3 "$H4" "$W/sys/VST3/Beat Key.vst3" vst4
+RP_MAP="$ME $H4"; RP_CONSOLE="$ME"; runpost VST3 "$W/sys/VST3/Beat Key.vst3" vst4
 [ ! -e "$H4/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" ] && [ -d "$H4/.Trash/Beat Key.vst3" ] && ok "VST3 postinstall: the per-user copy goes to the Trash" || bad "VST3 postinstall: the per-user copy goes to the Trash ($(cat "$W/run-vst4.out"))"
 H5="$(fxhome five)"; ditto "$OUTB/Beat Key.component" "$W/sys/broken.component"; printf 'tamper' >> "$W/sys/broken.component/Contents/Resources/deeptemp-k16-3.bkw"
-runpost AU "$H5" "$W/sys/broken.component" au5
+RP_MAP="$ME $H5"; RP_CONSOLE="$ME"; runpost AU "$W/sys/broken.component" au5
 [ -d "$H5/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && grep -q 'ERROR install: .*does not verify' "$W/run-au5.out" && ok "a new bundle whose seal is broken: the per-user copy is kept, ERROR install: logged" || bad "a broken new bundle keeps the per-user copy ($(cat "$W/run-au5.out"))"
 H6="$(fxhome six)"; rm -rf "$H6/Library/Audio/Plug-Ins/Components/Beat Key.component"
-runpost AU "$H6" "$W/sys/Components/Beat Key.component" au6
+RP_MAP="$ME $H6"; RP_CONSOLE="$ME"; runpost AU "$SYS_AU" au6
 grep -q 'no per-user copy at' "$W/run-au6.out" && ok "AU postinstall with no per-user copy: says so" || bad "AU postinstall with no per-user copy"
-H7="$(fxhome seven)"; cp "$W/x-AU/Scripts/postinstall" "$W/run-nolib-postinstall"
-mkdir -p "$W/run-nolib"; cp "$W/x-AU/Scripts/postinstall" "$W/run-nolib/postinstall"
-sed -e "s#^PATH_ON_DISK=.*#PATH_ON_DISK=\"$W/sys/Components/Beat Key.component\"#" -e 's#CU="$(/usr/bin/stat -f%Su /dev/console 2>/dev/null)"#CU="$(/usr/bin/id -un)"#' -e "s#^\\[ -n \"\$CU\" \\] && H=.*#H=\"$H7\"#" -e 's#/usr/bin/sudo -u "$CU" /bin/sh#/bin/sh#' "$W/run-nolib-postinstall" > "$W/run-nolib/postinstall"; chmod 755 "$W/run-nolib/postinstall"
-"$W/run-nolib/postinstall" x / / > "$W/run-nolib.out" 2>&1
-[ -d "$H7/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && grep -q 'ERROR install: .*plugin-peruser.sh is missing' "$W/run-nolib.out" && ok "the helper missing from the scripts: ERROR install:, nothing moved, install not failed" || bad "the helper missing from the scripts ($(cat "$W/run-nolib.out"))"
+copy_gone() { [ ! -e "$1/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && [ -d "$1/.Trash/Beat Key.component" ]; }
+copy_kept() { [ -d "$1/Library/Audio/Plug-Ins/Components/Beat Key.component" ] && [ ! -e "$1/.Trash/Beat Key.component" ]; }
+
+H8="$(fxhome eight)"; RP_MAP="$ME $H8"; RP_SUDO="$ME"; RP_CONSOLE="root"; RP_LAST=""
+runpost AU "$SYS_AU" sudo8
+copy_gone "$H8" && grep -q "install user '$ME' (SUDO_USER)" "$W/run-sudo8.out" && ok "console user root + SUDO_USER: the per-user cleanup runs for SUDO_USER" || bad "console root + SUDO_USER ($(cat "$W/run-sudo8.out"))"
+grep -q 'moved to the Trash' "$H8/Library/Logs/Beat Key/install.log" 2>/dev/null && ok "console user root + SUDO_USER: the user's install.log has the move" || bad "console root + SUDO_USER: the user's install.log"
+H9="$(fxhome nine)"; RP_MAP="$ME $H9"; RP_SUDO=""; RP_CONSOLE="root"; RP_LAST="$ME"
+runpost AU "$SYS_AU" lw9
+copy_gone "$H9" && grep -q "install user '$ME' (last login window user)" "$W/run-lw9.out" && ok "console user root, no SUDO_USER: the cleanup runs for the last login window user" || bad "console root, no SUDO_USER ($(cat "$W/run-lw9.out"))"
+H10="$(fxhome ten)"; RP_MAP="$ME $H10
+someone-else /nonexistent-fx-home"; RP_SUDO=""; RP_CONSOLE="$ME"; RP_LAST="someone-else"
+runpost AU "$SYS_AU" con10
+copy_gone "$H10" && grep -q "install user '$ME' (console user)" "$W/run-con10.out" && ok "a console user present: the cleanup runs for that user, not the last login window user" || bad "console user present ($(cat "$W/run-con10.out"))"
+H11="$(fxhome eleven)"; H11B="$(fxhome elevenb)"; RP_MAP="$ME $H11
+stranger $H11B"; RP_SUDO="$ME"; RP_CONSOLE="stranger"; RP_LAST="stranger"
+runpost AU "$SYS_AU" prec11
+copy_gone "$H11" && copy_kept "$H11B" && grep -q "install user '$ME' (SUDO_USER)" "$W/run-prec11.out" && ok "SUDO_USER beats a console user: the other user's copy is untouched" || bad "SUDO_USER precedence ($(cat "$W/run-prec11.out"))"
+H12="$(fxhome twelve)"; RP_MAP="$ME $H12"; RP_SUDO="root"; RP_CONSOLE="$ME"; RP_LAST=""
+runpost AU "$SYS_AU" root12
+copy_gone "$H12" && grep -q "install user '$ME' (console user)" "$W/run-root12.out" && ok "SUDO_USER=root is not a user: the console user is used" || bad "SUDO_USER=root ($(cat "$W/run-root12.out"))"
+H13="$(fxhome thirteen)"; RP_MAP="$ME $H13"; RP_SUDO="ghost"; RP_CONSOLE="$ME"; RP_LAST="$ME"
+runpost AU "$SYS_AU" ghost13
+copy_kept "$H13" && grep -q "ERROR install: per-user copies of Beat Key.component are left in place: user 'ghost' (SUDO_USER) has no real home folder" "$W/run-ghost13.out" && ok "a user with no home: ERROR install:, the copy is kept, no fall-through to another user" || bad "a user with no home ($(cat "$W/run-ghost13.out"))"
+grep -q 'done\.' "$W/run-ghost13.out" && ok "a user with no home: the install is not failed (script runs to its end)" || bad "a user with no home: script ran to its end"
+H14="$(fxhome fourteen)"; RP_MAP="$ME $H14
+emptyhome /var/empty
+roothome /var/root
+gonehome $W/not-a-folder"
+for u in emptyhome roothome gonehome; do
+  RP_SUDO="$u"; RP_CONSOLE="$ME"; RP_LAST="$ME"; runpost AU "$SYS_AU" "nh-$u"
+  grep -q "ERROR install: .*user '$u' (SUDO_USER) has no real home folder" "$W/run-nh-$u.out" && copy_kept "$H14" && ok "home of $u does not count (ERROR install:)" || bad "home of $u does not count ($(cat "$W/run-nh-$u.out"))"
+done
+H15="$(fxhome fifteen)"; RP_MAP="$ME $H15"; RP_SUDO=""; RP_CONSOLE="loginwindow"; RP_LAST=""
+runpost AU "$SYS_AU" none15
+copy_kept "$H15" && grep -q 'no per-user copy is looked for (no SUDO_USER, no console user, no last login window user)' "$W/run-none15.out" && ! grep -q 'ERROR install' "$W/run-none15.out" && ok "no user anywhere: said plainly, no error, nothing moved" || bad "no user anywhere ($(cat "$W/run-none15.out"))"
+H7="$(fxhome seven)"; RP_MAP="$ME $H7"; RP_SUDO="$ME"; RP_CONSOLE="$ME"; RP_LAST=""
+RP_SKIP="$W/x-AU/Scripts/plugin-peruser.sh" runpost AU "$SYS_AU" nolib
+copy_kept "$H7" && grep -q 'ERROR install: .*plugin-peruser.sh is missing' "$W/run-nolib.out" && ok "plugin-peruser.sh missing from the scripts: ERROR install:, nothing moved, install not failed" || bad "plugin-peruser.sh missing ($(cat "$W/run-nolib.out"))"
+H16="$(fxhome sixteen)"; RP_MAP="$ME $H16"; RP_SUDO="$ME"; RP_CONSOLE="$ME"; RP_LAST=""
+RP_SKIP="$W/x-AU/Scripts/installer-user.sh" runpost AU "$SYS_AU" nouser
+copy_kept "$H16" && grep -q 'ERROR install: per-user copies of Beat Key.component are left in place: .*installer-user.sh is missing' "$W/run-nouser.out" && ok "installer-user.sh missing from the scripts: ERROR install:, nothing moved, install not failed" || bad "installer-user.sh missing ($(cat "$W/run-nouser.out"))"
+RP_SKIP=""
+
+echo "== the app's postinstall: the cleanup user is the resolved user, Beat Key opens only for someone at the console"
+runapp() {
+  local tag="$1" d="$W/runapp-$1"; shift
+  printf '%s\n' "${RP_MAP:-}" > "$W/homes-$tag"
+  stage_fx "$d" "$HERE/postinstall" "$HERE/installer-user.sh"
+  sed -e "s#^APP=.*#APP=\"$W/fx-app/Beat Key.app\"#" -e 's#/usr/bin/sudo -u "$IU" /bin/sh#/bin/sh#' -e 's#/usr/sbin/pkgutil#/usr/bin/false#g' \
+      -e 's#/bin/launchctl asuser "$UID_" /usr/bin/sudo -u "$U" /usr/bin/open "$APP"#/bin/echo OPENED "$U"#' \
+      -e 's#/bin/ps -axww -o args=#/bin/echo#' -e 's#/usr/bin/pgrep -x [^>]*#/usr/bin/false #g' "$d/postinstall" > "$d/postinstall.fx"
+  mv "$d/postinstall.fx" "$d/postinstall"; chmod 755 "$d/postinstall"
+  for want in 'OPENED "$U"' '/usr/bin/false' '/bin/echo 2>/dev/null' '^APP="'"$W"; do grep -q -- "$want" "$d/postinstall" || bad "app fixture postinstall rewrites applied ($tag: $want)"; done
+  runfx "$d" "$tag" "$W/x.pkg" / /
+}
+mkdir -p "$W/fx-app/Beat Key.app/Contents"
+A1="$W/ahome1"; mkdir -p "$A1"; RP_MAP="$ME $A1"; RP_SUDO="$ME"; RP_CONSOLE="root"; RP_LAST=""
+runapp app1
+grep -q "install user '$ME' (SUDO_USER)" "$W/run-app1.out" && grep -q 'no one is logged in at the console' "$W/run-app1.out" && ! grep -q OPENED "$W/run-app1.out" && ok "app, console root + SUDO_USER: resolved user logged, Beat Key not opened" || bad "app, console root + SUDO_USER ($(cat "$W/run-app1.out"))"
+grep -q 'no one is logged in at the console' "$A1/Library/Logs/Beat Key/install.log" 2>/dev/null && ok "app, console root + SUDO_USER: the line is in the user's install.log" || bad "app, console root + SUDO_USER: the user's install.log"
+A2="$W/ahome2"; mkdir -p "$A2"; RP_MAP="$ME $A2"; RP_SUDO=""; RP_CONSOLE="$ME"; RP_LAST=""
+runapp app2
+grep -q "install user '$ME' (console user)" "$W/run-app2.out" && grep -q "OPENED $ME" "$W/run-app2.out" && ok "app, a console user: Beat Key opens for them" || bad "app, a console user ($(cat "$W/run-app2.out"))"
+A3="$W/ahome3"; mkdir -p "$A3"; RP_MAP="$ME $A3"; RP_SUDO=""; RP_CONSOLE="root"; RP_LAST="$ME"
+runapp app3
+grep -q "install user '$ME' (last login window user)" "$W/run-app3.out" && ! grep -q OPENED "$W/run-app3.out" && grep -q 'not opening Beat Key' "$A3/Library/Logs/Beat Key/install.log" 2>/dev/null && ok "app, console root, no SUDO_USER: last login window user's install.log, not opened" || bad "app, console root, no SUDO_USER ($(cat "$W/run-app3.out"))"
+RP_MAP="$ME $W/ahome4"; RP_SUDO="ghost"; RP_CONSOLE="root"; RP_LAST=""
+runapp app4
+grep -q "ERROR install: user 'ghost' (SUDO_USER) has no real home folder" "$W/run-app4.out" && grep -q 'not opening Beat Key' "$W/run-app4.out" && ok "app, a user with no home: ERROR install:, install not failed" || bad "app, a user with no home ($(cat "$W/run-app4.out"))"
+RP_MAP="$ME $A2"; RP_SUDO="$ME"; RP_CONSOLE="$ME"; RP_LAST=""; RP_SKIP="$HERE/installer-user.sh"
+runapp app5
+grep -q 'ERROR install: .*installer-user.sh is missing' "$W/run-app5.out" && grep -q 'ERROR install: cannot tell who is at the console' "$W/run-app5.out" && ! grep -q OPENED "$W/run-app5.out" && ok "app, installer-user.sh missing: ERROR install:, not opened, install not failed" || bad "app, installer-user.sh missing ($(cat "$W/run-app5.out"))"
+RP_SKIP=""
+! grep -nE '(^|[^a-zA-Z_.-])rm( |$)' "$HERE/installer-user.sh" >/dev/null && ok "installer-user.sh never calls rm" || bad "installer-user.sh never calls rm"
 
 echo "== refusals"
 : > "$W/AAX-NOT-PACE-SIGNED"
