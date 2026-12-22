@@ -5,15 +5,15 @@ final class PluginChordListener {
 
     private let transport: PluginSendListener.Transport
     private let copied: (ClipChord, Int) -> Void
-    private let dragged: (ClipChord, CGRect?) -> Void
+    private let dropped: (ClipChord, CGPoint) -> Void
     private var installed = false
 
     init(transport: PluginSendListener.Transport = .distributed,
          copied: @escaping (ClipChord, Int) -> Void = { ChordIn.shared.copied($0, change: $1) },
-         dragged: @escaping (ClipChord, CGRect?) -> Void = { ChordIn.shared.dragStarted($0, from: $1) }) {
+         dropped: @escaping (ClipChord, CGPoint) -> Void = { ChordIn.shared.dropped($0, at: $1) }) {
         self.transport = transport
         self.copied = copied
-        self.dragged = dragged
+        self.dropped = dropped
     }
 
     func install() {
@@ -32,7 +32,7 @@ final class PluginChordListener {
         let chord = ClipChord(notes: m.notes, bars: m.bars)
         switch m.move {
         case .copied: copied(chord, m.clipboard)
-        case .dragged: dragged(chord, m.frame)
+        case .dropped: if let at = m.at { dropped(chord, at) }
         }
     }
 }

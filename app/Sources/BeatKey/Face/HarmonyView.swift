@@ -280,7 +280,7 @@ struct ChordCell: View {
         .onHover { h in withAnimation(Theme.Motion.hover) { hover = h } }
         .overlay(
             ChordDragSource(file: { actions.chordFile(chord, key) },
-                            ended: { source, at in actions.chordEnded(chord, source, at) },
+                            ended: { actions.chordEnded(chord, $0) },
                             tap: play)
                 .accessibilityHidden(true)
         )

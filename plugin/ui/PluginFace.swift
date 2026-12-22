@@ -149,11 +149,19 @@ enum PluginFace {
             let r = result(m.state)
             let bpm = ChordClip.bpm(r, factor: m.state.factor)
             let p = settings.harmony
-            ChordSend.post(.init(move: .dragged, notes: chord.notes(p.voicing), bars: p.bars, window: ChordSend.windowUnderMouse()), token: m.token, env: m.appEnv)
             let url = ChordClip.write(chord, voicing: p.voicing, bars: p.bars, bpm: bpm, key: key)
             FaceLog.line(m.token, url != nil ? "face: chord \(chord.asciiName) dragged as a MIDI clip"
                                             : "face: chord \(chord.asciiName) MIDI clip could not be written")
             return url
+        }
+        a.chordEnded = { chord, end in
+            switch end {
+            case .cancelled: FaceLog.line(m.token, "face: chord \(chord.asciiName) drag cancelled with Escape")
+            case .ownWindow: return
+            case .dropped(let at):
+                let p = settings.harmony
+                ChordSend.post(.init(move: .dropped, notes: chord.notes(p.voicing), bars: p.bars, at: at), token: m.token, env: m.appEnv)
+            }
         }
         a.copyChord = { chord, key in
             let p = settings.harmony

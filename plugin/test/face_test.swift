@@ -439,12 +439,18 @@ struct FaceTest {
             let chord = Harmony.diatonic("C", quality: .triad)[0]
             let p = FaceSettings.shared.harmony
             check(actions.chordFile(chord, nil) != nil, "the plug-in still writes the .mid")
-            check(sent.count == 1 && sent[0].move == .dragged && sent[0].notes == chord.notes(p.voicing) && sent[0].bars == p.bars,
-                  "a dragged chord reaches the app: \(sent)")
+            check(sent.isEmpty, "nothing is sent while the drag is still held: \(sent)")
+            actions.chordEnded(chord, .cancelled)
+            actions.chordEnded(chord, .ownWindow)
+            check(sent.isEmpty, "a cancelled drag or a drop back on the plug-in sends nothing: \(sent)")
+            actions.chordEnded(chord, .dropped(CGPoint(x: 640, y: 480)))
+            check(sent == [PluginChord.Message(move: .dropped, notes: chord.notes(p.voicing), bars: p.bars, at: CGPoint(x: 640, y: 480))],
+                  "a dropped chord reaches the app with its drop point: \(sent)")
             let copied = PluginChord.Message(move: .copied, notes: [60, 64, 67], bars: 2, clipboard: 9)
             ChordSend.post(copied, token: token, env: env)
             check(sent.last == copied, "a copied chord reaches the app: \(sent)")
             app.running = false
+            actions.chordEnded(chord, .dropped(CGPoint(x: 640, y: 480)))
             check(actions.chordFile(chord, nil) != nil && sent.count == 2, "with no app the .mid is written and nothing is sent")
         }
 
@@ -774,8 +780,7 @@ struct FaceTest {
         let lateMark = logText(logDir).count
         bkp_set_bypass(p, 1)
         usleep(700_000)
-        spin(0.3)
-        check(face.model.state.bypass && String(logText(logDir).dropFirst(lateMark)).contains("ERROR face: a change reached the face"),
+        check(settle { face.model.state.bypass && String(logText(logDir).dropFirst(lateMark)).contains("ERROR face: a change reached the face") },
               "a change held up on the main thread is logged as late")
         bkp_set_bypass(p, 0)
         check(settle { !face.model.state.bypass }, "bypass off after the late one")

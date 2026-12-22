@@ -13,11 +13,11 @@ enum ChordDragGeometry {
 }
 
 enum DragEnd: Equatable {
-    case cancelled, ownCell, elsewhere
+    case cancelled, ownWindow, dropped(CGPoint)
 
-    static func decide(at point: CGPoint, from source: CGRect?, escaped: Bool) -> DragEnd {
+    static func decide(at point: CGPoint, from window: CGRect?, escaped: Bool) -> DragEnd {
         if escaped { return .cancelled }
-        if source?.contains(point) == true { return .ownCell }
-        return .elsewhere
+        if window?.contains(point) == true { return .ownWindow }
+        return .dropped(point)
     }
 }

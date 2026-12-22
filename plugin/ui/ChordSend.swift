@@ -8,11 +8,4 @@ enum ChordSend {
         }
         env.post(PluginChord.name, message.userInfo)
     }
-
-    static func windowUnderMouse() -> [Double] {
-        let at = NSEvent.mouseLocation
-        guard let w = NSApp.window(withWindowNumber: NSWindow.windowNumber(at: at, belowWindowWithWindowNumber: 0)),
-              let top = NSScreen.screens.first?.frame.maxY else { return [] }
-        return [w.frame.minX, top - w.frame.maxY, w.frame.width, w.frame.height].map(Double.init)
-    }
 }
