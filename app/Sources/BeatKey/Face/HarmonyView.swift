@@ -278,8 +278,12 @@ struct ChordCell: View {
         ChordFace(chord: chord, tonic: tonic, lit: flash, hover: hover, copied: copied)
         .contentShape(RoundedRectangle(cornerRadius: Theme.R.cap, style: .continuous))
         .onHover { h in withAnimation(Theme.Motion.hover) { hover = h } }
-        .onTapGesture(perform: play)
-        .onDrag(drag)
+        .overlay(
+            ChordDragSource(file: { actions.chordFile(chord, key) },
+                            ended: { source, at in actions.chordEnded(chord, source, at) },
+                            tap: play)
+                .accessibilityHidden(true)
+        )
         .pointingHand()
         .nativeHelp(HelpText.chordTip(chord.name))
         .accessibilityElement(children: .ignore)
@@ -310,14 +314,6 @@ struct ChordCell: View {
         }
     }
 
-    private func drag() -> NSItemProvider {
-        guard let url = ChordCell.dragFile(chord, key: key, actions: actions) else { NSSound.beep(); return NSItemProvider() }
-        let p = NSItemProvider(object: url as NSURL)
-        p.suggestedName = url.lastPathComponent
-        return p
-    }
-
-    static func dragFile(_ chord: Chord, key: String?, actions: PocketActions) -> URL? { actions.chordFile(chord, key) }
 }
 
 struct MatchToRow: View {

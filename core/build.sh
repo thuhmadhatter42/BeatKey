@@ -35,16 +35,14 @@ check_universal() {   # $1 = Mach-O file
   [ "$a" = "x86_64 arm64" ] || refuse "$1 archs are '$a', want 'x86_64 arm64'"
 }
 
-# The library holds exactly the objects compiled below (OBJS), never whatever else sits in obj/:
-# a source dropped from these lists must not stay linked through its old object.
-OBJS=""
+set --
 
 echo "== core objects (version $VERSION)"
 for f in log fft resample hpcp key midi mel votes tempocnn refine boundary live file worker api; do
   [ -f "src/$f.cpp" ] || refuse "src/$f.cpp is missing"
   clang++ $CXXF -I"$HERE/include" -I"$LSR/include" "-DBK_VERSION=\"$VERSION\"" -c "src/$f.cpp" -o "$OBJ/$f.o"
   check_universal "$OBJ/$f.o"
-  OBJS="$OBJS $OBJ/$f.o"
+  set -- "$@" "$OBJ/$f.o"
 done
 
 echo "== vendored libsamplerate 0.2.2 (medium sinc converter only)"
@@ -52,15 +50,11 @@ for f in samplerate src_sinc src_linear src_zoh; do
   clang $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -DHAVE_CONFIG_H -I"$LSR/beatkey-config" -I"$LSR/include" -I"$LSR/src" \
     -c "$LSR/src/$f.c" -o "$OBJ/lsr_$f.o"
   check_universal "$OBJ/lsr_$f.o"
-  OBJS="$OBJS $OBJ/lsr_$f.o"
+  set -- "$@" "$OBJ/lsr_$f.o"
 done
 
 rm -f "$OUT/libbeatkey.a"
-# libtool's own status decides; its "has no symbols" notes (libsamplerate's empty slices) are dropped
-# from what is printed, everything else it says is shown.  OBJS is split on spaces, so the core's
-# folder must hold none.
-case "$OBJ" in *" "*) refuse "the build folder $OBJ holds a space" ;; esac
-if ! LT=$(libtool -static -o "$OUT/libbeatkey.a" $OBJS 2>&1); then
+if ! LT=$(libtool -static -o "$OUT/libbeatkey.a" "$@" 2>&1); then
   printf '%s\n' "$LT" >&2
   refuse "libtool failed making $OUT/libbeatkey.a"
 fi

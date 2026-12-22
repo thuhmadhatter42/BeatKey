@@ -23,6 +23,7 @@ struct PocketActions {
     var playChord: (Chord) -> Void = { _ in }
     var playNote: (Int) -> Void = { _ in }
     var chordFile: (Chord, String?) -> URL? = { _, _ in nil }
+    var chordEnded: (Chord, CGRect?, CGPoint) -> Void = { _, _, _ in }
     var copyChord: ((Chord, String?) -> Bool)? = nil
     var setHarmony: (HarmonyPrefs) -> Void = { _ in }
     var pickMatchKey: () -> Void = {}
