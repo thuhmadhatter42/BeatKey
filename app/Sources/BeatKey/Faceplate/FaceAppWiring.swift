@@ -140,10 +140,12 @@ extension PocketActions {
             let r = shown()
             let bpm = ChordClip.bpm(r, factor: m.tempoFactor)
             let url = ChordClip.write(chord, voicing: d.chordVoicing, bars: d.chordBars, bpm: bpm, key: key)
-            ChordIn.shared.dragStarted(ClipChord(notes: chord.notes(d.chordVoicing), bars: d.chordBars))
             if url != nil { AppLog.log("\(surface): chord \(chord.asciiName) dragged as a MIDI clip") }
             else { AppLog.log("\(surface): chord \(chord.asciiName) MIDI clip could not be written") }
             return url
+        }
+        chordEnded = { chord, source, at in
+            ChordIn.shared.faceDragEnded(ClipChord(notes: chord.notes(d.chordVoicing), bars: d.chordBars), from: source, at: at)
         }
         copyChord = { chord, key in
             let ok = ChordClip.copy(chord, voicing: d.chordVoicing, bars: d.chordBars, key: key)

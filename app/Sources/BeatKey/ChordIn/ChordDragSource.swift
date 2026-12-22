@@ -1,0 +1,68 @@
+import AppKit
+import SwiftUI
+
+struct ChordDragSource: NSViewRepresentable {
+    let file: () -> URL?
+    let ended: (CGRect?, CGPoint) -> Void
+    let tap: () -> Void
+
+    func makeNSView(context: Context) -> ChordDragView {
+        let view = ChordDragView()
+        apply(to: view)
+        return view
+    }
+
+    func updateNSView(_ view: ChordDragView, context: Context) {
+        apply(to: view)
+    }
+
+    private func apply(to view: ChordDragView) {
+        view.file = file
+        view.ended = ended
+        view.tap = tap
+    }
+}
+
+final class ChordDragView: NSView, NSDraggingSource {
+    var file: () -> URL? = { nil }
+    var ended: (CGRect?, CGPoint) -> Void = { _, _ in }
+    var tap: () -> Void = {}
+    private var mouseDownAt: NSPoint?
+    private var dragging = false
+
+    override func isAccessibilityElement() -> Bool { false }
+
+    override func mouseDown(with event: NSEvent) {
+        mouseDownAt = event.locationInWindow
+        dragging = false
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard !dragging, let start = mouseDownAt else { return }
+        let moved = hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y)
+        guard moved > 3 else { return }
+        dragging = true
+        guard let url = file() else {
+            NSSound.beep()
+            return
+        }
+        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+        item.setDraggingFrame(bounds, contents: nil)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if !dragging { tap() }
+        mouseDownAt = nil
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        .copy
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        let height = ChordDragGeometry.primaryHeight
+        let source = window.map { ChordDragGeometry.globalRect(fromScreen: $0.convertToScreen(convert(bounds, to: nil)), primaryHeight: height) }
+        ended(source, ChordDragGeometry.globalPoint(fromScreen: screenPoint, primaryHeight: height))
+    }
+}

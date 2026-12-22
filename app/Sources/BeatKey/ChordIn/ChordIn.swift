@@ -16,6 +16,10 @@ final class ChordIn {
         awaitDragEnd(chord, from: source, serial: dragSerial)
     }
 
+    func faceDragEnded(_ chord: ClipChord, from source: CGRect?, at point: CGPoint) {
+        finish(chord, from: source, at: point, escaped: ChordIn.escapePressed())
+    }
+
     private func awaitDragEnd(_ chord: ClipChord, from source: CGRect?, serial: Int) {
         RunLoop.main.perform(inModes: [.eventTracking]) { [weak self] in
             RunLoop.main.perform(inModes: [.default]) { self?.dragEnded(chord, from: source, serial: serial) }
@@ -26,13 +30,24 @@ final class ChordIn {
         guard serial == dragSerial else { return }
         guard !CGEventSource.buttonState(.hidSystemState, button: .left) else { return awaitDragEnd(chord, from: source, serial: serial) }
         guard let at = CGEvent(source: nil)?.location else { return }
-        if let e = NSApp.currentEvent, e.type == .keyDown, e.keyCode == KeyCode.escape {
+        finish(chord, from: source, at: at, escaped: ChordIn.escapePressed())
+    }
+
+    private func finish(_ chord: ClipChord, from source: CGRect?, at point: CGPoint, escaped: Bool) {
+        switch DragEnd.decide(at: point, from: source, escaped: escaped) {
+        case .cancelled:
             AppLog.log("chord in (drop): drag cancelled with Escape; nothing written")
+        case .ownCell:
             return
+        case .elsewhere:
+            AppLog.log("chord in (drop): drag session over at \(Int(point.x)),\(Int(point.y))")
+            dropped(chord, at: point)
         }
-        guard source?.contains(at) != true else { return }
-        AppLog.log("chord in (drop): drag session over at \(Int(at.x)),\(Int(at.y))")
-        dropped(chord, at: at)
+    }
+
+    private static func escapePressed() -> Bool {
+        guard let e = NSApp.currentEvent else { return false }
+        return e.type == .keyDown && e.keyCode == KeyCode.escape
     }
 
     private func dropped(_ chord: ClipChord, at point: CGPoint) {

@@ -229,7 +229,7 @@ final class ChordClipKeyTests: XCTestCase {
         let held = HarmonyPanel.chordKey(flipped, hold: hold)
         XCTAssertEqual(held, "Cm")
         let chord = Harmony.diatonic("Cm", quality: .triad)[0]
-        let url = try XCTUnwrap(ChordCell.dragFile(chord, key: held, actions: actions))
+        let url = try XCTUnwrap(actions.chordFile(chord, held))
         XCTAssertEqual(asked, ["Cm"], "the drag did not ask for the held key")
         XCTAssertEqual(try Data(contentsOf: url), ChordClip.data(chord, voicing: .root, bars: 1, bpm: 105, key: "Cm"))
         XCTAssertNotEqual(try Data(contentsOf: url), ChordClip.data(chord, voicing: .root, bars: 1, bpm: 105, key: "Eb"))
