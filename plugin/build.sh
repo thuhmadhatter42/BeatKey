@@ -51,11 +51,12 @@ WEIGHTS="$ROOT/models/deeptemp-k16-3.bkw"
 CORELIB="$ROOT/core/build.noindex/libbeatkey.a"
 ARCHS_FLAGS="-arch arm64 -arch x86_64 -mmacosx-version-min=12.0"
 CF="$ARCHS_FLAGS -Wall -Wextra -Werror -O2 -g -fvisibility=hidden"
-INC="-I$ROOT/core/include -I$HERE/shared"
 DEFS="-DBKP_VERSION=\"$VERSION\""
 [ -f "$WEIGHTS" ] || refuse "no weights at $WEIGHTS"
 rm -rf "$OBJ"
 mkdir -p "$OBJ/au" "$OBJ/vst3" "$OBJ/aax"
+
+with_inc() { "$@" -I"$ROOT/core/include" -I"$HERE/shared"; }
 
 check_universal() {   # $1 = Mach-O file
   a=$(lipo -archs "$1" 2>&1) || { echo "$a" >&2; refuse "lipo failed on $1"; }
@@ -91,7 +92,7 @@ sh "$ROOT/core/build.sh" >/dev/null || refuse "core/build.sh failed (run it alon
 check_universal "$CORELIB"
 
 echo "== the instance layer + the SwiftUI face, one Swift module per format (A6)"
-clang++ -std=c++17 $CF $INC $DEFS -c shared/bkp.cpp -o "$OBJ/bkp.o"
+with_inc clang++ -std=c++17 $CF "$DEFS" -c shared/bkp.cpp -o "$OBJ/bkp.o"
 sh ui/build-face.sh BeatKeyAU "$OBJ/au" "$VERSION" || refuse "the AU face did not build"
 sh ui/build-face.sh BeatKeyVST3 "$OBJ/vst3" "$VERSION" || refuse "the VST3 face did not build"
 sh ui/build-face.sh BeatKeyAAX "$OBJ/aax" "$VERSION" || refuse "the AAX face did not build"
@@ -105,13 +106,13 @@ for f in "$SDK"/src/AudioUnitSDK/*.cpp; do
   # vendored Apple code is compiled as shipped; its warnings are Apple's, ours stay -Werror
   clang++ -std=c++23 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$SDK/include" -c "$f" -o "$OBJ/au/sdk_$n.o"
 done
-clang++ -std=c++23 $CF $INC $DEFS -isystem "$SDK/include" -c au/beatkey_au.cpp -o "$OBJ/au/beatkey_au.o"
-clang -fobjc-arc $CF $INC -c au/beatkey_au_view.m -o "$OBJ/au/beatkey_au_view.o"
+with_inc clang++ -std=c++23 $CF "$DEFS" -isystem "$SDK/include" -c au/beatkey_au.cpp -o "$OBJ/au/beatkey_au.o"
+with_inc clang -fobjc-arc $CF -c au/beatkey_au_view.m -o "$OBJ/au/beatkey_au_view.o"
 AU="$OUT/Beat Key.component"
 bundle_skeleton "$AU" au/Info.plist.in
 clang++ -bundle $ARCHS_FLAGS -o "$AU/Contents/MacOS/Beat Key" "$OBJ"/au/*.o "$OBJ/bkp.o" "$CORELIB" \
   -framework Accelerate -framework AudioToolbox -framework AudioUnit -framework CoreAudio \
-  -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/au/face.ldflags") \
+  -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/au/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/au/exports.txt" || refuse "could not link the AU"
 check_universal "$AU/Contents/MacOS/Beat Key"
 sign_bundle "$AU"
@@ -123,15 +124,15 @@ PI="$HERE/vendor/vst3-pluginterfaces-3.8.1"
 for n in coreiids funknown; do
   clang++ -std=c++17 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$PI" -c "$PI/pluginterfaces/base/$n.cpp" -o "$OBJ/vst3/pi_$n.o"
 done
-clang++ -std=c++17 $CF $INC $DEFS -isystem "$PI" -c vst3/beatkey_vst3.cpp -o "$OBJ/vst3/beatkey_vst3.o"
-clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF $INC -isystem "$PI" -c vst3/beatkey_vst3_view.mm -o "$OBJ/vst3/beatkey_vst3_view.o"
+with_inc clang++ -std=c++17 $CF "$DEFS" -isystem "$PI" -c vst3/beatkey_vst3.cpp -o "$OBJ/vst3/beatkey_vst3.o"
+with_inc clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF -isystem "$PI" -c vst3/beatkey_vst3_view.mm -o "$OBJ/vst3/beatkey_vst3_view.o"
 V3="$OUT/Beat Key.vst3"
 bundle_skeleton "$V3" vst3/Info.plist.in
 sed -e "s/@VERSION@/$VERSION/g" vst3/moduleinfo.json.in > "$V3/Contents/Resources/moduleinfo.json"
 python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$V3/Contents/Resources/moduleinfo.json" \
   || refuse "VST3 moduleinfo.json is not valid JSON"
 clang++ -bundle $ARCHS_FLAGS -o "$V3/Contents/MacOS/Beat Key" "$OBJ"/vst3/*.o "$OBJ/bkp.o" "$CORELIB" \
-  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/vst3/face.ldflags") \
+  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/vst3/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/vst3/exports.txt" || refuse "could not link the VST3"
 check_universal "$V3/Contents/MacOS/Beat Key"
 sign_bundle "$V3"
@@ -143,11 +144,10 @@ sign_bundle "$V3"
 echo "== AAX: Beat Key.aaxplugin"
 AAXSDK="$HERE/vendor/aax-sdk-2.9.0"
 [ -f "$AAXSDK/Interfaces/AAX.h" ] || refuse "AAX SDK subset not found at $AAXSDK"
-case "$AAXSDK" in *" "*) refuse "the repo path has a space ($AAXSDK); the AAX flags cannot name it" ;; esac
-AAXI="-I$AAXSDK/Interfaces -I$AAXSDK/Interfaces/ACF -I$AAXSDK/Libs/AAXLibrary/include"
 LOBJ="$OUT/aaxlib"; AAXLIB="$LOBJ/libAAXLibrary.a"
-LF="$ARCHS_FLAGS -std=c++17 -O2 -g -fvisibility=hidden -fPIC -w -DMAC_VERSION=1 $AAXI"
-STAMP="flags=$LF|cc=$(clang++ --version | head -1)|src=$(cat "$AAXSDK"/Libs/AAXLibrary/source/* "$AAXSDK"/Interfaces/ACF/CACFClassFactory.cpp | shasum | cut -c1-40)"
+set -- $ARCHS_FLAGS -std=c++17 -O2 -g -fvisibility=hidden -fPIC -w -DMAC_VERSION=1 \
+  -I"$AAXSDK/Interfaces" -I"$AAXSDK/Interfaces/ACF" -I"$AAXSDK/Libs/AAXLibrary/include"
+STAMP="flags=$*|cc=$(clang++ --version | head -1)|src=$(cat "$AAXSDK"/Libs/AAXLibrary/source/* "$AAXSDK"/Interfaces/ACF/CACFClassFactory.cpp | shasum | cut -c1-40)"
 if [ -f "$AAXLIB" ] && [ -f "$LOBJ/stamp" ] && [ "$(cat "$LOBJ/stamp")" = "$STAMP" ]; then
   echo "AAXLibrary: reused (same sources, flags, compiler)"
 else
@@ -161,28 +161,27 @@ else
            AAX_VPageTable AAX_VPrivateDataAccess AAX_VPropertyMap AAX_VTask AAX_VTransport AAX_VViewContainer; do
     f="$AAXSDK/Libs/AAXLibrary/source/$s.cpp"
     [ -f "$f" ] || refuse "AAX SDK subset is missing Libs/AAXLibrary/source/$s.cpp"
-    # vendored Avid code is compiled as shipped; its warnings are Avid's, ours stay -Werror
-    clang++ $LF -c "$f" -o "$LOBJ/$s.o" || refuse "could not compile AAXLibrary source $s.cpp"
+    clang++ "$@" -c "$f" -o "$LOBJ/$s.o" || refuse "could not compile AAXLibrary source $s.cpp"
   done
-  clang++ $LF -x objective-c++ -fno-objc-arc -c "$AAXSDK/Libs/AAXLibrary/source/AAX_CAutoreleasePool.OSX.mm" -o "$LOBJ/AAX_CAutoreleasePool.OSX.o" \
+  clang++ "$@" -x objective-c++ -fno-objc-arc -c "$AAXSDK/Libs/AAXLibrary/source/AAX_CAutoreleasePool.OSX.mm" -o "$LOBJ/AAX_CAutoreleasePool.OSX.o" \
     || refuse "could not compile AAX_CAutoreleasePool.OSX.mm"
-  clang++ $LF -c "$AAXSDK/Interfaces/ACF/CACFClassFactory.cpp" -o "$LOBJ/CACFClassFactory.o" || refuse "could not compile CACFClassFactory.cpp"
+  clang++ "$@" -c "$AAXSDK/Interfaces/ACF/CACFClassFactory.cpp" -o "$LOBJ/CACFClassFactory.o" || refuse "could not compile CACFClassFactory.cpp"
   libtool -static -o "$AAXLIB" "$LOBJ"/*.o 2>"$LOBJ/libtool.err" || { cat "$LOBJ/libtool.err" >&2; refuse "libtool could not archive AAXLibrary"; }
   printf '%s' "$STAMP" > "$LOBJ/stamp"
   echo "AAXLibrary: built from the vendored sources"
 fi
-clang++ $ARCHS_FLAGS -std=c++17 -O2 -g -fvisibility=hidden -w -DMAC_VERSION=1 $AAXI -c "$AAXSDK/Interfaces/AAX_Exports.cpp" -o "$OBJ/aax/sdk_AAX_Exports.o" \
+clang++ "$@" -c "$AAXSDK/Interfaces/AAX_Exports.cpp" -o "$OBJ/aax/sdk_AAX_Exports.o" \
   || refuse "could not compile Interfaces/AAX_Exports.cpp"
-XI="-isystem $AAXSDK/Interfaces -isystem $AAXSDK/Interfaces/ACF -DMAC_VERSION=1 -Wno-multichar"
-clang++ -std=c++17 $CF $INC $DEFS $XI -c aax/beatkey_aax.cpp -o "$OBJ/aax/beatkey_aax.o"
-clang++ -std=c++17 $CF $INC $DEFS $XI "-DBKP_AAX_VERSION_INT=$AUVERSION" -c aax/beatkey_aax_describe.cpp -o "$OBJ/aax/beatkey_aax_describe.o"
-clang++ -std=c++17 $CF $INC $DEFS $XI -c aax/beatkey_aax_audiosuite.cpp -o "$OBJ/aax/beatkey_aax_audiosuite.o"
-clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF $INC $XI -c aax/beatkey_aax_view.mm -o "$OBJ/aax/beatkey_aax_view.o"
+with_aax() { with_inc "$@" -isystem "$AAXSDK/Interfaces" -isystem "$AAXSDK/Interfaces/ACF" -DMAC_VERSION=1 -Wno-multichar; }
+with_aax clang++ -std=c++17 $CF "$DEFS" -c aax/beatkey_aax.cpp -o "$OBJ/aax/beatkey_aax.o"
+with_aax clang++ -std=c++17 $CF "$DEFS" "-DBKP_AAX_VERSION_INT=$AUVERSION" -c aax/beatkey_aax_describe.cpp -o "$OBJ/aax/beatkey_aax_describe.o"
+with_aax clang++ -std=c++17 $CF "$DEFS" -c aax/beatkey_aax_audiosuite.cpp -o "$OBJ/aax/beatkey_aax_audiosuite.o"
+with_aax clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF -c aax/beatkey_aax_view.mm -o "$OBJ/aax/beatkey_aax_view.o"
 AX="$OUT/Beat Key.aaxplugin"
 bundle_skeleton "$AX" aax/Info.plist.in
 printf 'TDMwPTul' > "$AX/Contents/PkgInfo"
 clang++ -bundle $ARCHS_FLAGS -o "$AX/Contents/MacOS/Beat Key" "$OBJ"/aax/*.o "$OBJ/bkp.o" "$AAXLIB" "$CORELIB" \
-  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/aax/face.ldflags") \
+  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/aax/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/aax/exports.txt" || refuse "could not link the AAX"
 check_universal "$AX/Contents/MacOS/Beat Key"
 sign_bundle "$AX"

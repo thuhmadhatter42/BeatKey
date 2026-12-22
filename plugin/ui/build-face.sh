@@ -27,13 +27,12 @@ SDK=$(xcrun --sdk macosx --show-sdk-path) || refuse "no macOS SDK"
 SWIFTC=$(xcrun --find swiftc) || refuse "no swiftc"
 TOOLCHAIN_LIB=$(cd "$(dirname "$SWIFTC")/../lib/swift/macosx" && pwd) || refuse "no Swift toolchain lib folder"
 
-SRCS="$ROOT/app/Sources/BeatKeyShared/*.swift $ROOT/app/Sources/BeatKey/House/Glow.swift $ROOT/app/Sources/BeatKey/Face/*.swift $HERE/*.swift"
+set -- "$ROOT"/app/Sources/BeatKeyShared/*.swift "$ROOT/app/Sources/BeatKey/House/Glow.swift" "$ROOT"/app/Sources/BeatKey/Face/*.swift "$HERE"/*.swift
 for a in arm64 x86_64; do
-  # shellcheck disable=SC2086
   "$SWIFTC" -parse-as-library -module-name "$MOD" -target "$a-apple-macos12.0" -sdk "$SDK" -swift-version 5 \
     -O -wmo -g -emit-object -o "$OUT/face-$a.o" \
     -import-objc-header "$HERE/FaceBridge.h" -I "$ROOT/core/include" -I "$PLUGIN/shared" \
-    $SRCS || refuse "swiftc failed for $MOD ($a)"
+    "$@" || refuse "swiftc failed for $MOD ($a)"
 done
 lipo -create "$OUT/face-arm64.o" "$OUT/face-x86_64.o" -output "$OUT/face.o" || refuse "lipo failed"
 rm -f "$OUT/face-arm64.o" "$OUT/face-x86_64.o"
@@ -42,6 +41,5 @@ clang -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -std=c11 -Wall -Wextra 
   -I"$ROOT/core/include" -I"$PLUGIN/shared" "-DBKP_VERSION=\"$VERSION\"" \
   -c "$PLUGIN/shared/bkp_view.c" -o "$OUT/bkp_view.o" || refuse "bkp_view.c failed"
 
-# the OS's Swift runtime (/usr/lib/swift, in macOS 12) + the toolchain's static back-deploy shims
-printf '%s\n' "-L$SDK/usr/lib/swift -L$TOOLCHAIN_LIB -framework SwiftUI -framework AppKit -framework Combine" > "$OUT/face.ldflags"
+printf '"%s"\n' "-L$SDK/usr/lib/swift" "-L$TOOLCHAIN_LIB" -framework SwiftUI -framework AppKit -framework Combine > "$OUT/face.ldflags"
 echo "face: $MOD -> $OUT/face.o + bkp_view.o"

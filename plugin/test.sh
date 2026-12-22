@@ -71,7 +71,7 @@ if [ $# -eq 0 ]; then
     "$TMP/pi_coreiids.o" "$TMP/pi_funknown.o" "$TMP/face-harness/face.o" "$TMP/face-harness/bkp_view.o" "$TMP/beatkey_vst3_view.o" \
     "$ROOT/core/build.noindex/libbeatkey.a" \
     -L"$TMP" -ltripwire -Wl,-rpath,"$TMP" -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation \
-    $(cat "$TMP/face-harness/face.ldflags") \
+    "@$TMP/face-harness/face.ldflags" \
     -o "$TMP/vst3_harness"
   for slice in arm64 x86_64; do
     echo "== run vst3_harness: $slice slice"
@@ -85,7 +85,7 @@ if [ $# -eq 0 ]; then
     "$TMP/pi_coreiids.o" "$TMP/pi_funknown.o" "$TMP/face-harness/face.o" "$TMP/face-harness/bkp_view.o" "$TMP/beatkey_vst3_view.o" \
     "$ROOT/core/build.noindex/libbeatkey.a" \
     -L"$TMP" -ltripwire -Wl,-rpath,"$TMP" -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation \
-    $(cat "$TMP/face-harness/face.ldflags") \
+    "@$TMP/face-harness/face.ldflags" \
     -o "$TMP/vst3_harness_midi"
   for slice in arm64 x86_64; do
     echo "== run vst3_harness (MIDI): $slice slice"
@@ -107,7 +107,7 @@ if [ $# -eq 0 ]; then
   lipo -create "$TMP/face-test/ft-arm64.o" "$TMP/face-test/ft-x86_64.o" -output "$TMP/face-test/ft.o"
   clang++ $CXXF -I"$ROOT/core/include" "-DBKP_VERSION=\"$VERSION\"" -c "$HERE/shared/bkp.cpp" -o "$TMP/face-test/bkp.o"
   clang++ $ARCHS "$TMP/face-test/ft.o" "$TMP/face-test/bkp_view.o" "$TMP/face-test/bkp.o" "$ROOT/core/build.noindex/libbeatkey.a" \
-    -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$TMP/face-test/face.ldflags") \
+    -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation "@$TMP/face-test/face.ldflags" \
     -o "$TMP/face_test" || fail "face_test did not link"
   # BKP_FACE_TEST_OUT=<file>: keep a copy of the binary (to run it on another Mac, e.g. Sofia's macOS 12)
   [ -n "$BKP_FACE_TEST_OUT" ] && cp "$TMP/face_test" "$BKP_FACE_TEST_OUT"

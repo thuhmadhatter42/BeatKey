@@ -88,11 +88,10 @@ SR=44100,48000,88200,96000,176400,192000
 BS=16,32,64,128,256,512,1024,2048
 for slice in arm64 x86_64; do
   for kind in vst3 au; do
-    if [ $kind = vst3 ]; then target=$V3_DST; extra="--vst3validator $VALIDATOR"; else target=$AU_DST; extra=""; fi
+    if [ $kind = vst3 ]; then target=$V3_DST; set -- --vst3validator "$VALIDATOR"; else target=$AU_DST; set --; fi
     log="$LOGS/pluginval-$kind-$slice.txt"
-    # no trailing slash on the path (A1.2): it would find 0 plug-ins and fail falsely
     arch -$slice "$PLUGINVAL" --strictness-level 10 --skip-gui-tests --verbose --timeout-ms 120000 \
-      --sample-rates $SR --block-sizes $BS $extra --validate "$target" > "$log" 2>&1 \
+      --sample-rates $SR --block-sizes $BS "$@" --validate "$target" > "$log" 2>&1 \
       || { tail -40 "$log"; fail "pluginval $kind ($slice)"; }
     need "$log" "SUCCESS" "pluginval $kind ($slice)"
     need "$log" "^Num plugins found: 1$" "pluginval $kind ($slice) found the plug-in"
