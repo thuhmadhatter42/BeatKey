@@ -273,9 +273,15 @@ private struct FinderLink: View {
     }
 }
 
+enum HandCursor {
+    static func show(_ on: Bool) {
+        if on { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+    }
+}
+
 extension View {
     func pointingHand() -> some View {
-        onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+        onHover(perform: HandCursor.show)
     }
 }
 
