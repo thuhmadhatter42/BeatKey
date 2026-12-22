@@ -144,8 +144,12 @@ extension PocketActions {
             else { AppLog.log("\(surface): chord \(chord.asciiName) MIDI clip could not be written") }
             return url
         }
-        chordEnded = { chord, source, at in
-            ChordIn.shared.faceDragEnded(ClipChord(notes: chord.notes(d.chordVoicing), bars: d.chordBars), from: source, at: at)
+        chordEnded = { chord, end in
+            switch end {
+            case .cancelled: AppLog.log("\(surface): chord \(chord.asciiName) drag cancelled with Escape; nothing written")
+            case .ownWindow: return
+            case .dropped(let at): ChordIn.shared.dropped(ClipChord(notes: chord.notes(d.chordVoicing), bars: d.chordBars), at: at)
+            }
         }
         copyChord = { chord, key in
             let ok = ChordClip.copy(chord, voicing: d.chordVoicing, bars: d.chordBars, key: key)

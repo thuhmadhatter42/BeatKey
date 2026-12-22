@@ -29,12 +29,12 @@ final class ChordDragEndTests: XCTestCase {
         XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 1200, y: 850), from: nil, escaped: true), .cancelled)
     }
 
-    func testADropBackOnTheSourceCellWritesNothing() {
-        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 20, y: 775), from: cell, escaped: false), .ownCell)
+    func testADropBackOnTheSourceWindowWritesNothing() {
+        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 20, y: 775), from: cell, escaped: false), .ownWindow)
     }
 
     func testADropElsewhereIsHandedToTheWriter() {
-        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 1200, y: 850), from: cell, escaped: false), .elsewhere)
-        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 1200, y: 850), from: nil, escaped: false), .elsewhere)
+        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 1200, y: 850), from: cell, escaped: false), .dropped(CGPoint(x: 1200, y: 850)))
+        XCTAssertEqual(DragEnd.decide(at: CGPoint(x: 1200, y: 850), from: nil, escaped: false), .dropped(CGPoint(x: 1200, y: 850)))
     }
 }

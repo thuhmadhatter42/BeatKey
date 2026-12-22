@@ -142,6 +142,16 @@ bool wait_readings(bkp_instance *p, uint64_t want) {
     return false;
 }
 
+bool wait_heard(bkp_instance *p, double secs) {
+    for (int i = 0; i < 3000; i++) {
+        bk_snapshot s;
+        bkp_snapshot(p, &s);
+        if (s.has_reading && s.reading.secs >= secs) return true;
+        sleep_ms(10);
+    }
+    return false;
+}
+
 // Waits until the reading carries a BPM (12 s heard; the worker may lag the feed under Rosetta).
 bool wait_bpm(bkp_instance *p) {
     for (int i = 0; i < 3000; i++) {
@@ -473,7 +483,7 @@ void test_state() {
     bkp_instance *a = make("TEST");
     CHECK(bkp_prepare(a, 44100) == 0, "prepare failed");
     feed(a, clip(44100, 14.0, 128), 44100);
-    CHECK(wait_bpm(a), "no BPM reading to save");
+    CHECK(wait_heard(a, 14.0) && wait_bpm(a), "no reading of the whole clip to save");
     bkp_set_pin(a, "Ebm");
     bkp_set_tempo_mult(a, 1);
     const std::vector<uint8_t> blob = save(a);

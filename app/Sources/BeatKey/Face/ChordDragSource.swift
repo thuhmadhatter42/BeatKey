@@ -1,9 +1,10 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 struct ChordDragSource: NSViewRepresentable {
     let file: () -> URL?
-    let ended: (CGRect?, CGPoint) -> Void
+    let ended: (DragEnd) -> Void
     let tap: () -> Void
 
     func makeNSView(context: Context) -> ChordDragView {
@@ -25,7 +26,7 @@ struct ChordDragSource: NSViewRepresentable {
 
 final class ChordDragView: NSView, NSDraggingSource {
     var file: () -> URL? = { nil }
-    var ended: (CGRect?, CGPoint) -> Void = { _, _ in }
+    var ended: (DragEnd) -> Void = { _ in }
     var tap: () -> Void = {}
     private var mouseDownAt: NSPoint?
     private var dragging = false
@@ -72,7 +73,13 @@ final class ChordDragView: NSView, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
         let height = ChordDragGeometry.primaryHeight
-        let source = window.map { ChordDragGeometry.globalRect(fromScreen: $0.convertToScreen(convert(bounds, to: nil)), primaryHeight: height) }
-        ended(source, ChordDragGeometry.globalPoint(fromScreen: screenPoint, primaryHeight: height))
+        ended(DragEnd.decide(at: ChordDragGeometry.globalPoint(fromScreen: screenPoint, primaryHeight: height),
+                             from: window.map { ChordDragGeometry.globalRect(fromScreen: $0.frame, primaryHeight: height) },
+                             escaped: escapePressed()))
+    }
+
+    private func escapePressed() -> Bool {
+        guard let e = NSApp.currentEvent else { return false }
+        return e.type == .keyDown && Int(e.keyCode) == kVK_Escape
     }
 }

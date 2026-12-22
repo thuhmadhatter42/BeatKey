@@ -5,52 +5,13 @@ final class ChordIn {
 
     private let queue = DispatchQueue(label: "beatkey.chord-in")
     private let paste = ChordPaste()
-    private var dragSerial = 0
 
     func copied(_ chord: ClipChord, change: Int = NSPasteboard.general.changeCount) {
         paste.arm(chord, change: change) { [weak self] chord, pid in self?.pasted(chord, pid: pid) }
     }
 
-    func dragStarted(_ chord: ClipChord, from source: CGRect? = nil) {
-        dragSerial += 1
-        awaitDragEnd(chord, from: source, serial: dragSerial)
-    }
-
-    func faceDragEnded(_ chord: ClipChord, from source: CGRect?, at point: CGPoint) {
-        finish(chord, from: source, at: point, escaped: ChordIn.escapePressed())
-    }
-
-    private func awaitDragEnd(_ chord: ClipChord, from source: CGRect?, serial: Int) {
-        RunLoop.main.perform(inModes: [.eventTracking]) { [weak self] in
-            RunLoop.main.perform(inModes: [.default]) { self?.dragEnded(chord, from: source, serial: serial) }
-        }
-    }
-
-    private func dragEnded(_ chord: ClipChord, from source: CGRect?, serial: Int) {
-        guard serial == dragSerial else { return }
-        guard !CGEventSource.buttonState(.hidSystemState, button: .left) else { return awaitDragEnd(chord, from: source, serial: serial) }
-        guard let at = CGEvent(source: nil)?.location else { return }
-        finish(chord, from: source, at: at, escaped: ChordIn.escapePressed())
-    }
-
-    private func finish(_ chord: ClipChord, from source: CGRect?, at point: CGPoint, escaped: Bool) {
-        switch DragEnd.decide(at: point, from: source, escaped: escaped) {
-        case .cancelled:
-            AppLog.log("chord in (drop): drag cancelled with Escape; nothing written")
-        case .ownCell:
-            return
-        case .elsewhere:
-            AppLog.log("chord in (drop): drag session over at \(Int(point.x)),\(Int(point.y))")
-            dropped(chord, at: point)
-        }
-    }
-
-    private static func escapePressed() -> Bool {
-        guard let e = NSApp.currentEvent else { return false }
-        return e.type == .keyDown && e.keyCode == KeyCode.escape
-    }
-
-    private func dropped(_ chord: ClipChord, at point: CGPoint) {
+    func dropped(_ chord: ClipChord, at point: CGPoint) {
+        AppLog.log("chord in (drop): drag session over at \(Int(point.x)),\(Int(point.y))")
         guard let pid = ChordMouse.owner(at: point), let writer = ClipWriters.writer(pid: pid) else { return }
         queue.async {
             guard self.allowed() else { return }
