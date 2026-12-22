@@ -438,7 +438,9 @@ struct KeyWheel: View {
             if !Pocket.snapshot {
                 MouseTracker { p in
                     let id = p.flatMap(KeyWheel.section(at:))
-                    if id != hovered { hovered = id }
+                    guard id != hovered else { return }
+                    if onChoose != nil, let on = KeyWheel.handChange(from: hovered, to: id) { HandCursor.show(on) }
+                    hovered = id
                 }
             }
         }
@@ -453,6 +455,10 @@ struct KeyWheel: View {
         let s = KeyWheel.slot(i, minor: minor)
         let info = info(s.pc, minor: minor)
         return HelpTip(title: info.title, body: info.why)
+    }
+
+    static func handChange(from old: Int?, to new: Int?) -> Bool? {
+        (old == nil) == (new == nil) ? nil : new != nil
     }
 
     static func section(at p: CGPoint) -> Int? {
@@ -636,14 +642,12 @@ private struct KeyWheelSection: View {
             if manual, let clear = onClear {
                 Button(action: clear) { body }
                     .buttonStyle(KeyWheelPress())
-                    .pointingHand()
                     .accessibility(label: Text(spoken + role))
                     .accessibility(hint: Text("Resets the manual selection: Beat Key detects the key again"))
                     .accessibility(addTraits: .isSelected)
             } else if let choose = onChoose {
                 Button(action: { choose(name) }) { body }
                     .buttonStyle(KeyWheelPress())
-                    .pointingHand()
                     .accessibility(label: Text(spoken + role))
                     .accessibility(hint: Text("Makes it the key"))
                     .accessibility(addTraits: rank == 0 ? .isSelected : [])
