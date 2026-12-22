@@ -47,8 +47,18 @@ final class ChordDragView: NSView, NSDraggingSource {
             return
         }
         let item = NSDraggingItem(pasteboardWriter: url as NSURL)
-        item.setDraggingFrame(bounds, contents: nil)
+        item.setDraggingFrame(bounds, contents: preview())
         beginDraggingSession(with: [item], event: event, source: self)
+    }
+
+    private func preview() -> NSImage? {
+        guard let root = window?.contentView else { return nil }
+        let area = convert(bounds, to: root)
+        guard let rep = root.bitmapImageRepForCachingDisplay(in: area) else { return nil }
+        root.cacheDisplay(in: area, to: rep)
+        let image = NSImage(size: bounds.size)
+        image.addRepresentation(rep)
+        return image
     }
 
     override func mouseUp(with event: NSEvent) {
