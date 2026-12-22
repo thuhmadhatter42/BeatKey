@@ -127,6 +127,22 @@ final class WheelClickTests: XCTestCase {
     func testPlugQuick() throws { try run("plugin quick", app: false, human: false) }
     func testAppSong() throws { try run("app song", app: true, human: false, moved: true, focus: true, song: true) }
 
+    func testHandShowsOverTheWheelAndLeavesWithThePointer() throws {
+        var actions = PocketActions()
+        actions.pinKey = { _, _, _ in }
+        let (w, h) = host(HarmonyPanel.wheel(PocketState(), actions: actions),
+                          size: CGSize(width: KeyWheel.side, height: KeyWheel.side), titled: false)
+        defer { w.orderOut(nil); w.contentView = nil }
+        let t = try XCTUnwrap(trackers(h).first)
+        let before = NSCursor.current
+        t.mouseMoved(with: event(.mouseMoved, cmPoint(t), w))
+        pump()
+        XCTAssertEqual(NSCursor.current, .pointingHand)
+        t.mouseExited(with: event(.mouseMoved, NSPoint(x: -5, y: -5), w))
+        pump()
+        XCTAssertEqual(NSCursor.current, before)
+    }
+
     func testOneHandForTheWholeWheel() {
         XCTAssertEqual(KeyWheel.handChange(from: nil, to: 6), true)
         XCTAssertNil(KeyWheel.handChange(from: 6, to: 19))
