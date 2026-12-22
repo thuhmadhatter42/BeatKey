@@ -17,9 +17,13 @@ MIN=${2:-10}
 SLICE=${3:-$(uname -m)}
 WEIGHTS="$HERE/../models/deeptemp-k16-3.bkw"
 [ -f "$WEIGHTS" ] || refuse "no weights at $WEIGHTS"
-# whole bench tracks are 120 s of 44.1 kHz mono float32 = 21168000 bytes
-FILES=$(find "$PCM" -name '*.f32' -size +20000k -size -22000k | sort | head -4)
-[ "$(echo "$FILES" | grep -c .)" = 4 ] || refuse "fewer than four whole bench tracks in $PCM"
+set --
+while IFS= read -r f; do
+  [ -z "$f" ] || set -- "$@" "$f"
+done <<LIST
+$(find "$PCM" -name '*.f32' -size +20000k -size -22000k | sort | head -4)
+LIST
+[ $# = 4 ] || refuse "fewer than four whole bench tracks in $PCM"
 
 sh "$HERE/build.sh"
 OUT="$HERE/build.noindex"
@@ -28,5 +32,4 @@ clang++ -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -std=c++17 -Wall -Wex
   -I"$HERE/include" -I"$LSR/include" "$HERE/test/soak.cpp" "$OUT/libbeatkey.a" -framework Accelerate -o "$OUT/soak"
 mkdir -p "$OUT/soak-$SLICE"
 echo "== soak, $SLICE slice, $MIN minutes, four analyzers (44.1 / 48 / 96 / 48 kHz)"
-# shellcheck disable=SC2086
-arch -"$SLICE" "$OUT/soak" "$WEIGHTS" "$MIN" "$OUT/soak-$SLICE" $FILES
+arch -"$SLICE" "$OUT/soak" "$WEIGHTS" "$MIN" "$OUT/soak-$SLICE" "$@"

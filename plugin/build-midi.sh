@@ -1,9 +1,3 @@
-# plugin/build-midi.sh: Beat Key MIDI, the MIDI variant (plan step 15).  SOURCED by plugin/build.sh after the
-# plain AU and VST3, never run alone: it uses that script's variables (OUT, OBJ, CF, INC, DEFS, SDK, PI,
-# CORELIB, ARCHS_FLAGS, VERSION, AUVERSION, AAXLIB, XI), its helpers (bundle_skeleton, check_universal,
-# sign_bundle, pace_sign, refuse) and its objects (the AU SDK objects, the VST3 interface objects, AAX_Exports,
-# the instance layer's bkp.o).
-#
 #   plugin/build.noindex/Beat Key MIDI.component   AU    (aumf BtKM FLRc, factory BeatKeyMIDIAUFactory)
 #   plugin/build.noindex/Beat Key MIDI.vst3        VST3  (class 42744B794D49444956535433464C5263)
 #   plugin/build.noindex/Beat Key MIDI.aaxplugin   AAX Native (FLRc BtKM, a local MIDI output node), PACE-signed by
@@ -21,40 +15,40 @@ sh ui/build-face.sh BeatKeyAUMIDI "$OBJ/au-midi" "$VERSION" || refuse "the AU MI
 sh ui/build-face.sh BeatKeyVST3MIDI "$OBJ/vst3-midi" "$VERSION" || refuse "the VST3 MIDI face did not build"
 
 echo "== AU: Beat Key MIDI.component"
-clang++ -std=c++23 $CF $INC $DEFS -DBKP_MIDI=1 -isystem "$SDK/include" -c au/beatkey_au.cpp -o "$OBJ/au-midi/beatkey_au.o"
-clang -fobjc-arc $CF $INC -DBKP_MIDI=1 -c au/beatkey_au_view.m -o "$OBJ/au-midi/beatkey_au_view.o"
+with_inc clang++ -std=c++23 $CF "$DEFS" -DBKP_MIDI=1 -isystem "$SDK/include" -c au/beatkey_au.cpp -o "$OBJ/au-midi/beatkey_au.o"
+with_inc clang -fobjc-arc $CF -DBKP_MIDI=1 -c au/beatkey_au_view.m -o "$OBJ/au-midi/beatkey_au_view.o"
 AUM="$OUT/Beat Key MIDI.component"
 bundle_skeleton "$AUM" au/Info-MIDI.plist.in
 clang++ -bundle $ARCHS_FLAGS -o "$AUM/Contents/MacOS/Beat Key" "$OBJ"/au-midi/*.o "$OBJ"/au/sdk_*.o "$OBJ/bkp.o" "$CORELIB" \
   -framework Accelerate -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreMIDI \
-  -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/au-midi/face.ldflags") \
+  -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/au-midi/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/au/exports-MIDI.txt" || refuse "could not link the AU MIDI"
 check_universal "$AUM/Contents/MacOS/Beat Key"
 sign_bundle "$AUM"
 
 echo "== VST3: Beat Key MIDI.vst3"
-clang++ -std=c++17 $CF $INC $DEFS -DBKP_MIDI=1 -isystem "$PI" -c vst3/beatkey_vst3.cpp -o "$OBJ/vst3-midi/beatkey_vst3.o"
-clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF $INC -DBKP_MIDI=1 -isystem "$PI" -c vst3/beatkey_vst3_view.mm -o "$OBJ/vst3-midi/beatkey_vst3_view.o"
+with_inc clang++ -std=c++17 $CF "$DEFS" -DBKP_MIDI=1 -isystem "$PI" -c vst3/beatkey_vst3.cpp -o "$OBJ/vst3-midi/beatkey_vst3.o"
+with_inc clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF -DBKP_MIDI=1 -isystem "$PI" -c vst3/beatkey_vst3_view.mm -o "$OBJ/vst3-midi/beatkey_vst3_view.o"
 V3M="$OUT/Beat Key MIDI.vst3"
 bundle_skeleton "$V3M" vst3/Info-MIDI.plist.in
 sed -e "s/@VERSION@/$VERSION/g" vst3/moduleinfo-MIDI.json.in > "$V3M/Contents/Resources/moduleinfo.json"
 python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$V3M/Contents/Resources/moduleinfo.json" \
   || refuse "VST3 MIDI moduleinfo.json is not valid JSON"
 clang++ -bundle $ARCHS_FLAGS -o "$V3M/Contents/MacOS/Beat Key" "$OBJ"/vst3-midi/*.o "$OBJ"/vst3/pi_*.o "$OBJ/bkp.o" "$CORELIB" \
-  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/vst3-midi/face.ldflags") \
+  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/vst3-midi/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/vst3/exports.txt" || refuse "could not link the VST3 MIDI"
 check_universal "$V3M/Contents/MacOS/Beat Key"
 sign_bundle "$V3M"
 
 echo "== AAX: Beat Key MIDI.aaxplugin"
-clang++ -std=c++17 $CF $INC $DEFS $XI -DBKP_MIDI=1 -c aax/beatkey_aax.cpp -o "$OBJ/aax-midi/beatkey_aax.o"
-clang++ -std=c++17 $CF $INC $DEFS $XI -DBKP_MIDI=1 "-DBKP_AAX_VERSION_INT=$AUVERSION" -c aax/beatkey_aax_describe.cpp -o "$OBJ/aax-midi/beatkey_aax_describe.o"
-clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF $INC $XI -DBKP_MIDI=1 -c aax/beatkey_aax_view.mm -o "$OBJ/aax-midi/beatkey_aax_view.o"
+with_aax clang++ -std=c++17 $CF "$DEFS" -DBKP_MIDI=1 -c aax/beatkey_aax.cpp -o "$OBJ/aax-midi/beatkey_aax.o"
+with_aax clang++ -std=c++17 $CF "$DEFS" -DBKP_MIDI=1 "-DBKP_AAX_VERSION_INT=$AUVERSION" -c aax/beatkey_aax_describe.cpp -o "$OBJ/aax-midi/beatkey_aax_describe.o"
+with_aax clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF -DBKP_MIDI=1 -c aax/beatkey_aax_view.mm -o "$OBJ/aax-midi/beatkey_aax_view.o"
 AXM="$OUT/Beat Key MIDI.aaxplugin"
 bundle_skeleton "$AXM" aax/Info-MIDI.plist.in
 printf 'TDMwPTul' > "$AXM/Contents/PkgInfo"
 clang++ -bundle $ARCHS_FLAGS -o "$AXM/Contents/MacOS/Beat Key" "$OBJ"/aax-midi/*.o "$OBJ/aax/sdk_AAX_Exports.o" "$OBJ/bkp.o" "$AAXLIB" "$CORELIB" \
-  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation $(cat "$OBJ/aax-midi/face.ldflags") \
+  -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation "@$OBJ/aax-midi/face.ldflags" \
   -Wl,-exported_symbols_list,"$HERE/aax/exports.txt" || refuse "could not link the AAX MIDI"
 check_universal "$AXM/Contents/MacOS/Beat Key"
 sign_bundle "$AXM"
