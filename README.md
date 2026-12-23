@@ -59,7 +59,7 @@ Permissions, all optional. First launch shows one list (`Permissions/PermissionG
 - **Microphone**: listening to a microphone or audio interface.
 - **System Audio Recording** (macOS 14.2 or newer): listening to what the Mac plays, or to one app. It is sound only; Beat Key doesn't ask for your screen. On macOS 13 to 14.1 the permission is **Screen Recording**, because those versions offer no sound-only way.
 - **Accessibility**: Send to DAW for Pro Tools, Logic Pro and Studio One (Beat Key fills in their tempo and key controls). Without it, Beat Key asks once and sends nothing.
-- **Song names** (Spotify, browser tabs; Automation): off unless allowed. macOS asks once per player.
+- **Song names** (Spotify, browser tabs; Automation): off unless allowed. macOS asks once per player. When Listen is on one app, only that app is asked and only its track changes start a new song; on System Audio or an input, every open player counts.
 
 The sections below are for the command-line version.
 

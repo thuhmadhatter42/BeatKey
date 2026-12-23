@@ -306,22 +306,34 @@ final class NowPlayingWatcher: NowPlayingWatching {
 
     private let queue = DispatchQueue(label: "com.jshriver.beatkey.now-playing")
     private var said = Set<String>()
+    private let source: LiveSource
+    private let tracks: [PlayerTrack]
+
+    init(source: LiveSource, tracks: [PlayerTrack] = PlayerTrack.all) {
+        self.source = source
+        self.tracks = tracks.filter { source.hears($0.format.bundleID) }
+    }
+
+    static func browsersToAsk(source: LiveSource, running: Set<String>) -> [(id: String, prefix: String, script: String)] {
+        browsers.filter { running.contains($0.id) && source.hears($0.id) }
+    }
 
     func start(onChange: @escaping (String) -> Void) {
         said = []
-        PlayerTrack.all.forEach { $0.onChange = onChange }
+        tracks.forEach { $0.onChange = onChange }
     }
 
     func stop() {
-        PlayerTrack.all.forEach { $0.onChange = nil }
+        tracks.forEach { $0.onChange = nil }
     }
 
     func ask(_ answer: @escaping (String?) -> Void) {
-        let known = PlayerTrack.all.compactMap(\.playing)
+        let known = tracks.compactMap(\.playing)
         let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier })
+        let toAsk = NowPlayingWatcher.browsersToAsk(source: source, running: running)
         queue.async {
             var failures: [(String, NSDictionary?)] = []
-            let tabs = NowPlayingWatcher.askBrowsers(running: running) { failures.append(($0, $1)) }
+            let tabs = NowPlayingWatcher.askBrowsers(toAsk) { failures.append(($0, $1)) }
             DispatchQueue.main.async {
                 for (id, err) in failures { NowPlayingWatcher.noteFailure(id, err, said: &self.said) }
                 answer(TitleTracker.current(known + tabs))
@@ -329,9 +341,9 @@ final class NowPlayingWatcher: NowPlayingWatching {
         }
     }
 
-    static func askBrowsers(running: Set<String>, failed: (String, NSDictionary?) -> Void) -> [NowPlayingEntry] {
+    static func askBrowsers(_ asked: [(id: String, prefix: String, script: String)], failed: (String, NSDictionary?) -> Void) -> [NowPlayingEntry] {
         var out: [NowPlayingEntry] = []
-        for p in browsers where running.contains(p.id) {
+        for p in asked {
             if automationRefused(p.id) { failed(p.id, [NSAppleScript.errorNumber: -1743]); continue }
             var err: NSDictionary?
             guard let s = NSAppleScript(source: p.script) else { failed(p.id, nil); continue }
