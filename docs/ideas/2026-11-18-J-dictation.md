@@ -1,6 +1,6 @@
 # J's ideas, dictated 2026-11-18 02:51 — Beat Key side
 
-Source: J's voice dictation in the beat_dl session. **Status 2026-11-18 18:59: every Beat Key idea below (1-6) is BUILT in 0.1.77 (published 18:51); the Artemis side (idea 5's receiver, `handoff/...`) is still open.** Artemis part: `handoff/TO-ARTEMIS-2026-11-18-beat-key-button.md`.
+Source: J's voice dictation in the beat_dl session. **Status 2026-11-18 18:59: every Beat Key idea below (1-6) is BUILT in 0.1.77 (published 18:51); the Artemis side (idea 5's receiver, `handoff/...`) is still open.** Artemis part: `handoff/TO-ARTEMIS-2026-11-18-beat-key-button.md`. [CLOSED 2026-12-20: Artemis receives Beat Key's readings (`~/artemis/app/src/tempo/tempo.m`), see `docs/protocol-beatkey-broadcast.md`; this settles the "still open" Artemis lines here and in §5.]
 
 ## 1. Drop many files at once
 - **[BUILT 0.1.77]** one drop/open path (Intake.receive → Engine.submit) with a queue: window, menu bar icon, pocket, Mini, Dock icon, Open With. Studio D 3 files at once PASS (0.1.75); real-Mac drop on the menu-bar/Dock icon not hand-tested.
@@ -27,7 +27,7 @@ Source: J's voice dictation in the beat_dl session. **Status 2026-11-18 18:59: e
 - Picking one = Listen hears only that app (today it hears every app, SystemAudio.swift:65).
 
 ## 4. Help text far shorter
-- **[BUILT 0.1.77]** Board Talk written (docs/BOARD-TALK.md), all 69 tips rewritten, `HelpTip.maxBody` = 60. **Still open:** the length rule has not been checked against real Pro Tools tooltips (the Studio D capture never landed: two tries ended locked/cut off); HarmonyView wheel "why" strings are still verbose.
+- **[BUILT 0.1.77]** Board Talk written (docs/BOARD-TALK.md), all 69 tips rewritten, `HelpTip.maxBody` = 60. **Still open:** the length rule has not been checked against real Pro Tools tooltips (the Studio D capture never landed: two tries ended locked/cut off); HarmonyView wheel "why" strings are still verbose. [CLOSED 2026-11-20: J closed the tooltip-length check, `docs/BOARD-TALK.md`.]
 - J: current descriptions read "psychotic, very verbose". Model them on Pro Tools hover tooltips: a few words, not ten-word pop-ups.
 - J offered: open Pro Tools on Studio D and hover controls to see their length. (Studio D window = his offer this session only.)
 - J 03:00 picked "Look on Studio D": Sonnet agent capturing Pro Tools tooltips word for word (evidence → docs/research/pt-tooltips-2026-11-18/ on its worktree branch, stops by 04:45).

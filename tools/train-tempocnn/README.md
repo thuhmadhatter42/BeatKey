@@ -3,7 +3,7 @@
 A PyTorch copy of the shipped TempoCNN, trained on harvested beats and exported back to an `.npz`
 that `tempocnn_np.py` loads unchanged. Torch lives only in `.venv/` here; the analyzer that ships
 (`bin/python`) never gets it. Nothing in `bpm.py`, `tempocnn_np.py`, `deps.sh` or `models/deeptemp-k16-3.*`
-is touched: shipping a fine-tuned model is a separate decision (§8).
+is touched by these scripts: shipping a fine-tuned model is a separate decision (§8). It was taken once: the ftC fine-tune shipped in Beat Key 0.1.40 (2026-11-09, `models/README.md`).
 
 No audio file names are printed, logged or committed: tracks are known by an opaque id.
 
