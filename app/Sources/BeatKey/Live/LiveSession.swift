@@ -237,6 +237,11 @@ enum LiveSource: Equatable {
         }
     }
 
+    func hears(_ bundleID: String) -> Bool {
+        if case .app(let id) = self { return id == bundleID }
+        return true
+    }
+
     static func from(stored s: String?) -> LiveSource? {
         guard let s = s else { return nil }
         if s == "system" { return .system }
@@ -434,7 +439,7 @@ final class LiveController: ObservableObject {
          runningAppIDs: @escaping () -> Set<String> = AudioApps.runningBundleIDs) {
         self.runningAppIDs = runningAppIDs
         self.settings = settings
-        self.songs = songs ?? SongTracker(makeWatcher: { settings.songNames && NowPlayingWatcher.inApp ? NowPlayingWatcher() : nil }, now: now)
+        self.songs = songs ?? SongTracker(makeWatcher: { settings.songNames && NowPlayingWatcher.inApp ? NowPlayingWatcher(source: settings.source) : nil }, now: now)
         self.launch = launch
         self.makeCapture = makeCapture
         self.now = now

@@ -3,14 +3,15 @@ import Foundation
 struct PlayerFormat {
     let label: String
     let key: String
+    let bundleID: String
     let note: Notification.Name
     let requiredKeys: [String]
     let identityKey: String?
 
-    static let spotify = PlayerFormat(label: "spotify", key: "spotify",
+    static let spotify = PlayerFormat(label: "spotify", key: "spotify", bundleID: "com.spotify.client",
                                       note: Notification.Name("com.spotify.client.PlaybackStateChanged"),
                                       requiredKeys: ["Name", "Track ID"], identityKey: "Track ID")
-    static let music = PlayerFormat(label: "apple music", key: "music",
+    static let music = PlayerFormat(label: "apple music", key: "music", bundleID: "com.apple.Music",
                                     note: Notification.Name("com.apple.Music.playerInfo"),
                                     requiredKeys: ["Name"], identityKey: "PersistentID")
 
