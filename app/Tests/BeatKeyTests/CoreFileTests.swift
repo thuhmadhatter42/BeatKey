@@ -353,6 +353,21 @@ final class CoreFileTests: XCTestCase {
         XCTAssertNotNil(r.bpmExact)
         let log = try String(contentsOf: LinksLog.url(), encoding: .utf8)
         XCTAssertEqual(log, LinksLog.line(url: "https://y/1", name: r.name))
+        XCTAssertEqual(r.link, "https://y/1")
+    }
+
+    func testFinishDownloadWithTheLinksFileOffWritesNoneAndStillCarriesTheLink() throws {
+        let rd = try reader()
+        let jobs = CoreFileJobs(reader: { rd }, linksFile: { false })
+        let downloads = dir.appendingPathComponent("Downloads")
+        try FileManager.default.createDirectory(at: downloads, withIntermediateDirectories: true)
+        setenv("BEATKEY_DOWNLOADS", downloads.path, 1)
+        defer { unsetenv("BEATKEY_DOWNLOADS") }
+        let file = clickWav("Downloads/Off.wav", secs: 15)
+        let (ev, _) = runJob { jobs.finishDownload(file, url: "https://y/off", onEvent: $0, onExit: $1) }
+        guard case .done(let r)? = ev.last else { return XCTFail("\(ev)") }
+        XCTAssertEqual(r.link, "https://y/off")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: LinksLog.url().path))
     }
 
     func testFinishDownloadWithNoReadingKeepsTheName() throws {
@@ -364,7 +379,7 @@ final class CoreFileTests: XCTestCase {
         defer { unsetenv("BEATKEY_DOWNLOADS") }
         let file = clickWav("Downloads/Tiny.wav", secs: 2)
         let (ev, _) = runJob { jobs.finishDownload(file, url: "u", onEvent: $0, onExit: $1) }
-        XCTAssertEqual(ev.last, .done(Result(file: file, name: "Tiny.wav", bpm: nil, keys: [])))
+        XCTAssertEqual(ev.last, .done(Result(file: file, name: "Tiny.wav", bpm: nil, keys: [], link: "u")))
         XCTAssertEqual(try String(contentsOf: LinksLog.url(), encoding: .utf8), LinksLog.line(url: "u", name: "Tiny.wav"))
     }
 }

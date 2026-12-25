@@ -9,6 +9,7 @@ struct SettingsView: View {
     @ObservedObject var rename: RenameSettings
     @ObservedObject private var help = HelpSettings.shared
     @ObservedObject private var downloadFormat = DownloadFormatSettings.shared
+    @ObservedObject private var linksLog = LinksLogSettings.shared
     @ObservedObject private var keySound = KeySoundSettings.shared
     @State private var devices: [InputDevice] = InputDevice.all()
 
@@ -85,6 +86,11 @@ struct SettingsView: View {
                     }
                 }
                 .helpTip(HelpText.settingsDownloadFormat)
+                SettingsRow("DL LINKS text file") {
+                    Toggle("", isOn: Binding(get: { linksLog.writesFile }, set: { linksLog.set($0) }))
+                        .labelsHidden().toggleStyle(PaletteToggleStyle())
+                }
+                .helpTip(HelpText.settingsLinksFile)
             }
             SettingsGroup("File names") {
                 SettingsRow("Add key + BPM") {

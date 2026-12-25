@@ -30,7 +30,7 @@ Everything is under the menus or in Settings (Beat Key > Settings, ⌘,). The gl
 - **Tuning.** The display shows how many cents sharp or flat the track sits against a reference pitch. Reading > Reference Pitch: A = 432, 436, 438, 440, 442, 444, 450, or Custom (400 to 480 Hz).
 - **Files.** MP3, WAV, AIFF, FLAC, M4A, AAC, OGG, CAF, MP4, M4V, MOV and MIDI (.mid). For video the audio track is read. The file isn't changed unless you allow it: after a reading Beat Key can ask to add the key and BPM to the file name (`Beat (141.0 BPM Ebm F# Bbm).wav`). Settings > File names: Ask me each time, Always or Never; files already tagged are left alone, and a file inside a Pro Tools session's Audio Files folder always asks first.
 - **Analyze a File.** File > Analyze a File… (⌃⌥⌘F, global), drop files on the window or the Dock icon, Open With, or in Finder right-click > Services > Analyze with Beat Key.
-- **Recent readings.** File > Recent Readings puts an earlier reading back on the display. Clear Menu empties it.
+- **Recent readings.** File > Recent Readings puts an earlier reading back on the display. A downloaded song keeps its link: its entry offers Show Reading, Copy Link and Open Link. File > Save Links to Downloads (also in the RECENT menu) writes every kept link (up to 1000) to `(YY-M-D) SAVED LINKS.txt`, never over an existing file. Clear Menu empties the readings and the links.
 - **Send to DAW.** Reading > Send to DAW (⌃⌥⌘S) sends the decimal BPM and top key to the DAW you used last; Send to All DAWs (⌃⌥⌘D) sends to every open one. What each gets:
   - Ableton Live 12: tempo and key. Live 11: tempo only. Through a small Remote Script Beat Key installs by itself (quit and reopen Live once).
   - REAPER: tempo (REAPER has no project key). Bitwig Studio: tempo (no project key). Each through a script Beat Key offers to install (REAPER: a ReaScript you start once; Bitwig: a controller you add once).
@@ -83,7 +83,7 @@ Paste a link when prompted. Only download audio you own or have permission to us
 - There is one analyzer and no backup method. If Essentia or its tempo model is missing, `bpm.py` prints `The analyzer is incomplete. Run Doctor.` on stderr, exits 2 and prints no BPM (Beat Key shows the same sentence; its Beat Key › Run Doctor checks the install).
 - **The command-line version runs on every Apple Silicon Mac (macOS 11+) and Intel Macs on macOS 10.15+** (the Beat Key app needs macOS 12+). First launch checks the macOS version and chip and installs the build of each tool that runs there; after a macOS update it switches by itself. ffmpeg: arm64 9.0.2 on macOS 12+, our arm64 7.1.1 build on macOS 11 (`tools/build-old-mac/ffmpeg-arm64.sh`), evermeet 7.1.1 on Intel.
 - The file is automatically renamed with BPM and keys included
-- Each successful download is appended to `~/Downloads/(YY-M-D) DL LINKS.txt` as an `Input URL` / `Downloaded` entry
+- Each successful download is appended to `~/Downloads/(YY-M-D) DL LINKS.txt` as an `Input URL` / `Downloaded` entry (Settings > Download > DL LINKS text file turns this off; on by default)
 
 For example, downloads on May 12, 2026 are logged to:
 

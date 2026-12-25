@@ -403,8 +403,10 @@ extension PocketActions {
         }
         a.showRecents = {
             log("recent readings menu")
-            PopupMenu.show(recents.readings.map { r in PopupMenu.Item(title: r.title) { showAgain(r) } }
-                           + [.separator, PopupMenu.Item(title: "Clear Menu") { recents.clear() }])
+            PopupMenu.show(RecentsMenu.popup(recents, busy: engine.state.isBusy, show: showAgain) {
+                close()
+                RecentsMenu.saveLinks(recents)
+            })
         }
         a.openWindow = {
             log("open beat key (the window)")
@@ -612,14 +614,12 @@ private struct PocketSizeKey: PreferenceKey {
     static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
 }
 
-/// A small NSMenu popped up at the mouse, for pickers inside the popover (a SwiftUI Menu on
-/// macOS 12 flattens its label to plain text).
 enum PopupMenu {
     struct Item {
         var title: String
         var checked = false
+        var enabled = true
         var action: (() -> Void)?
-        /// A parent item: opens these as a submenu (no action of its own).
         var submenu: [Item]?
         static let separator = Item(title: "", action: nil)
         init(title: String, checked: Bool = false, action: (() -> Void)?) {
@@ -643,6 +643,7 @@ enum PopupMenu {
             if let sub = it.submenu {
                 let mi = NSMenuItem(title: it.title, action: nil, keyEquivalent: "")
                 mi.state = it.checked ? .on : .off
+                mi.isEnabled = it.enabled
                 mi.submenu = menu(sub)
                 m.addItem(mi)
                 continue
@@ -651,8 +652,9 @@ enum PopupMenu {
             let mi = NSMenuItem(title: it.title, action: #selector(Target.fire), keyEquivalent: "")
             let t = Target(act)
             mi.target = t
-            mi.representedObject = t   // the item keeps its target alive
+            mi.representedObject = t
             mi.state = it.checked ? .on : .off
+            mi.isEnabled = it.enabled
             m.addItem(mi)
         }
         return m

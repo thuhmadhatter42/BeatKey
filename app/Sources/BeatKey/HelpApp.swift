@@ -60,6 +60,7 @@ extension HelpText {
     static let settingsSongNames = HelpTip(title: "SONG NAMES", body: "Title from Spotify or a YouTube tab. macOS asks per app.")
     static let settingsRename = HelpTip(title: "FILE NAMES", body: "Add key + BPM to names. Pro Tools session files: asks first.")
     static let settingsDownloadFormat = HelpTip(title: "DOWNLOAD FORMAT", body: "File type DOWNLOAD saves. Plug-in downloads follow it.")
+    static let settingsLinksFile = HelpTip(title: "DL LINKS FILE", body: "Each download's link, added to a dated text file.")
     static let settingsOpenAtLogin = HelpTip(title: "OPEN AT LOGIN", body: "Start Beat Key at login.")
     static let settingsShortcuts = HelpTip(title: "SHORTCUTS", body: "Quick Keys: every shortcut. Click one, type new keys.")
 
@@ -104,7 +105,7 @@ extension HelpText {
                     tips: [pitchToFit, keyWheel, notesHeard, chords, quality, voicing, bars, borrowed, matchTo, matchShift, mini]),
         HelpSection(title: "Beat Key Mini", tips: [miniPanel, miniSound]),
         HelpSection(title: "Settings",
-                    tips: [settingsHighContrast, settingsKeySound, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsOpenAtLogin,
+                    tips: [settingsHighContrast, settingsKeySound, settingsListenTo, settingsChannel, settingsStartOver, settingsSongNames, settingsRename, settingsDownloadFormat, settingsLinksFile, settingsOpenAtLogin,
                            settingsShortcuts]),
         HelpSection(title: "Permissions guide",
                     tips: [permissionGuide] + PermissionKind.needed.map(permission)),

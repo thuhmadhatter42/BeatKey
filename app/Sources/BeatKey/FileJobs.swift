@@ -53,18 +53,51 @@ enum FileTag {
     }
 }
 
-/// The links log a download adds to: "<Downloads>/(YY-M-D) DL LINKS.txt", one entry per
-/// download, "Input URL: <url>\nDownloaded: <name>\n\n". BEATKEY_DOWNLOADS overrides the folder.
 enum LinksLog {
     static func url(now: Date = Date(), env: [String: String] = ProcessInfo.processInfo.environment) -> URL {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: now)
-        return Doctor.downloadsFolder(env: env)
-            .appendingPathComponent("(\(c.year! % 100)-\(c.month!)-\(c.day!)) DL LINKS.txt")
+        Doctor.downloadsFolder(env: env).appendingPathComponent("\(stamp(now)) DL LINKS.txt")
+    }
+
+    private static func stamp(_ day: Date) -> String {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: day)
+        return "(\(c.year! % 100)-\(c.month!)-\(c.day!))"
+    }
+
+    static func save(_ links: [SavedLink], to folder: URL, now: Date = Date()) throws -> URL {
+        let data = Data(links.map { line(url: $0.url, name: $0.name) }.joined().utf8)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var copy = 1
+        while true {
+            let file = folder.appendingPathComponent("\(stamp(now)) SAVED LINKS\(copy == 1 ? "" : " \(copy)").txt")
+            do {
+                try data.write(to: file, options: .withoutOverwriting)
+                return file
+            } catch CocoaError.fileWriteFileExists {
+                copy += 1
+            }
+        }
+    }
+
+    static func entries(in folder: URL) -> [(url: String, name: String)] {
+        let input = "Input URL: ", done = "Downloaded: "
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names
+            .filter { $0.range(of: #"^\(\d{2}-\d{1,2}-\d{1,2}\) DL LINKS\.txt$"#, options: .regularExpression) != nil }
+            .flatMap { file -> [(url: String, name: String)] in
+                guard let text = try? String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8) else {
+                    AppLog.log("links log could not be read: \(file)")
+                    return []
+                }
+                let lines = text.components(separatedBy: "\n")
+                return zip(lines, lines.dropFirst()).compactMap { a, b in
+                    guard a.hasPrefix(input), b.hasPrefix(done) else { return nil }
+                    return (String(a.dropFirst(input.count)), String(b.dropFirst(done.count)))
+                }
+            }
     }
 
     static func line(url: String, name: String) -> String { "Input URL: \(url)\nDownloaded: \(name)\n\n" }
 
-    /// Never costs the download: a failure is logged.
     static func append(url: String, name: String, to file: URL = LinksLog.url()) {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -96,16 +129,20 @@ final class CoreFileJobs: FileJobs {
     private let reader: () -> FileReader
     private let downloader: () -> Downloader
     private let tagger: () -> AudioConverting
+    private let linksFile: () -> Bool
     /// One job at a time, off the main thread.
     private let queue = DispatchQueue(label: "com.jshriver.beatkey.files", qos: .userInitiated)
 
     init(runtime: Runtime) {
+        linksFile = { LinksLogSettings.saved() }
         reader = { FileReader(binDir: runtime.binDir) }
         downloader = { Downloader.appDefault(runtime) }
         tagger = { Downloader.appDefault(runtime).converter }
     }
 
-    init(reader: @escaping () -> FileReader, downloader: (() -> Downloader)? = nil, tagger: (() -> AudioConverting)? = nil) {
+    init(reader: @escaping () -> FileReader, downloader: (() -> Downloader)? = nil, tagger: (() -> AudioConverting)? = nil,
+         linksFile: @escaping () -> Bool = { LinksLogSettings.saved() }) {
+        self.linksFile = linksFile
         self.reader = reader
         let make = downloader ?? { Downloader.appDefault(.appDefault()) }
         self.downloader = make
@@ -144,8 +181,6 @@ final class CoreFileJobs: FileJobs {
         }
     }
 
-    /// After a download: read the file, tag its name (replacing an older copy), add it to the
-    /// links log; `done`, or `error` when the install is damaged or the file vanished.
     func finishDownload(_ file: URL, url: String, onEvent: @escaping (Event) -> Void, onExit: @escaping (Int32) -> Void) {
         queue.async { self.finish(file, url: url, onEvent: onEvent, onExit: onExit) }
     }
@@ -156,8 +191,7 @@ final class CoreFileJobs: FileJobs {
             let r: Result
             switch self.reader().read(file) {
             case .incomplete(let why):
-                // the download stands under its own name; the user is told what to do
-                LinksLog.append(url: url, name: file.lastPathComponent)
+                logLink(url, file)
                 onEvent(.error(why)); onExit(0)
                 return
             case .reading(let got):
@@ -184,13 +218,18 @@ final class CoreFileJobs: FileJobs {
             } else {
                 AppLog.log("no BPM for the download \(file.lastPathComponent); kept under its own name")
             }
-            LinksLog.append(url: url, name: final.lastPathComponent)
-            let done = r.bpm == nil
+            logLink(url, final)
+            var done = r.bpm == nil
                 ? Result(file: final, name: final.lastPathComponent, bpm: nil, keys: [])
                 : Result(file: final, name: final.lastPathComponent, bpm: r.bpm, keys: r.keys,
                          bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma, ranking: r.ranking)
+            done.link = url
             onEvent(.done(done)); onExit(0)
         }
+    }
+
+    private func logLink(_ url: String, _ file: URL) {
+        if linksFile() { LinksLog.append(url: url, name: file.lastPathComponent) }
     }
 
     func rename(_ item: RenameItem, onEvent: @escaping (Event) -> Void, onExit: @escaping (Int32) -> Void) {

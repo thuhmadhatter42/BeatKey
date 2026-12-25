@@ -116,6 +116,18 @@ final class PluginDownloadTests: XCTestCase {
         XCTAssertTrue(w.progress.allSatisfy { $0.requestID == "r1" && $0.ok && !$0.final })
     }
 
+    func testPlugInDownloadLandsInRecentsWithItsLink() {
+        let w = Wire(), box = Box()
+        var linked = Self.reading
+        linked.link = "https://youtu.be/abc"
+        let l = make(FakeJobs([[.stage("downloading"), .done(linked)]]), wire: w, box: box)
+        let store = RecentStore(defaults: UserDefaults(suiteName: TestPrefs.name("plugin-links-"))!)
+        l.recents = store
+        l.handle(request("r-link", bundle: "com.ableton.live", name: "Live"))
+        wait { !w.finals.isEmpty }
+        XCTAssertEqual(store.readings.map(\.link), ["https://youtu.be/abc"])
+    }
+
     func testProToolsWithPlacementImportsAndDoesNotReveal() {
         let w = Wire(), box = Box()
         let place = DownloadPlacement(destination: .newTrack, location: .spot)

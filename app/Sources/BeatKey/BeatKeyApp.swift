@@ -47,19 +47,18 @@ struct BeatKeyApp: App {
                 .onAppear(perform: launch)
         }
         .commands {
-            // one window: no File > New; the File menu is for reading files instead
             CommandGroup(replacing: .newItem) {
                 Button("Analyze a File…") { Intake.analyzeAFile() }
                     .quickKey("analyzeFile")
                     .disabled(engine.state.isBusy)
                 Menu("Recent Readings") {
-                    ForEach(Array(recents.readings.enumerated()), id: \.offset) { _, r in
-                        Button(r.title) { showAgain(r) }.disabled(engine.state.isBusy)
-                    }
+                    PopupMenuItems(items: RecentsMenu.entries(recents, busy: engine.state.isBusy, show: showAgain))
                     Divider()
-                    Button("Clear Menu") { recents.clear() }
+                    Button(RecentsMenu.clearTitle) { recents.clear() }
                 }
                 .disabled(recents.readings.isEmpty)
+                Button(RecentsMenu.saveTitle) { RecentsMenu.saveLinks(recents) }
+                    .disabled(recents.links.isEmpty)
                 ExportMidiMenuItem(engine: engine, live: live, model: model)
             }
             CommandMenu("Reading") {
@@ -205,10 +204,17 @@ struct BeatKeyApp: App {
         Binding(get: { tuning.reference == hz }, set: { _ in tuning.reference = hz })
     }
 
-    /// File › Recent Readings: put an earlier reading back on the LCD.
+    private func readOldLinks() {
+        guard recents.needsLinks else { return }
+        let (store, folder) = (recents, Doctor.downloadsFolder(env: ProcessInfo.processInfo.environment))
+        DispatchQueue.global(qos: .utility).async {
+            let entries = LinksLog.entries(in: folder)
+            DispatchQueue.main.async { store.attach(entries, downloadedTo: folder) }
+        }
+    }
+
     private func showAgain(_ r: Reading) { BeatKeyApp.showAgain(r, engine: engine, model: model) }
 
-    /// One path for File › Recent Readings and the popover's RECENT list.
     static func showAgain(_ r: Reading, engine: Engine, model: FaceplateModel) {
         guard !engine.state.isBusy else { NSSound.beep(); return }
         model.lastAction = .analyze
@@ -249,7 +255,8 @@ struct BeatKeyApp: App {
             }
             return
         }
-        // Debug: open the real login window straight away (a login test). Saves the real cookie file.
+        PluginDownloadListener.shared.recents = recents
+        readOldLinks()
         if env["BEATKEY_OPEN_LOGIN"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [login] in
                 LoginLog.write("login window opened (BEATKEY_OPEN_LOGIN)")

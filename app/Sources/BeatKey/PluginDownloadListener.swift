@@ -3,6 +3,7 @@ import Foundation
 
 final class PluginDownloadListener {
     static let shared = PluginDownloadListener()
+    var recents: RecentStore?
 
     typealias Transport = PluginSendListener.Transport
 
@@ -261,6 +262,7 @@ final class PluginDownloadListener {
     }
 
     private func downloaded(_ r: Result, _ run: Run) {
+        recents?.record(r)
         let file = r.file
         let bpm = r.bpmExact.map { String(format: "%.2f", $0) } ?? r.bpm ?? ""
         let key = r.keys.first?.0 ?? ""
