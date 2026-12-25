@@ -171,12 +171,12 @@ final class ReadingTests: XCTestCase {
         XCTAssertNil(Faceplate.confidenceLine(res([])))
     }
 
-    func testAWholeReadingIsUnsureUnderSeventyPercent() {
+    func testAWholeReadingIsUnsureUnderTheCutOff() {
         func whole(_ percent: Int, _ path: String = "/x/beat.wav") -> Result {
             Result(file: URL(fileURLWithPath: path), name: "beat.wav", bpm: "90.0", keys: [("Cm", percent), ("Eb", 9), ("Gm", 4)])
         }
-        XCTAssertEqual(Faceplate.confidenceLine(whole(69)), "UNSURE · Cm 69 · Eb 9 · Gm 4")
-        XCTAssertEqual(Faceplate.confidenceLine(whole(70)), "LOCKED 70%")
+        XCTAssertEqual(Faceplate.confidenceLine(whole(34)), "UNSURE · Cm 34 · Eb 9 · Gm 4")
+        XCTAssertEqual(Faceplate.confidenceLine(whole(35)), "LOCKED 35%")
         XCTAssertEqual(KeyConfidence.of(Reading(whole(30)).result), .unsure, "a file from Recent Readings")
         XCTAssertEqual(KeyConfidence.of(Reading(whole(30, "/live/1700000000000")).result), .locked, "a Listen entry keeps its lamp")
     }

@@ -23,7 +23,7 @@ extension Tempo {
 enum KeyConfidence: Equatable {
     case locked, unsure, none
 
-    static let lockedMin = 70
+    static let lockedMin = 35
 
     static func of(_ r: Result) -> KeyConfidence {
         guard let top = r.keys.first else { return .none }

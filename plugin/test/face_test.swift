@@ -216,12 +216,12 @@ struct FaceTest {
             heard.sameKey = 0
             heard.file = "beat.wav"
             check(lamp(heard)?.lamp == .unsure, "a weak whole file: \(lamp(heard)?.status ?? "nil")")
-            heard.top[0].percent = 70
-            check(lamp(heard)?.lamp == .locked && lamp(heard)?.status == "LOCKED 70%", "a sure whole file: \(lamp(heard)?.status ?? "nil")")
+            heard.top[0].percent = 35
+            check(lamp(heard)?.lamp == .locked && lamp(heard)?.status == "LOCKED 35%", "a sure whole file: \(lamp(heard)?.status ?? "nil")")
             heard.file = nil
             heard.clips = true
             check(lamp(heard)?.lamp == .locked, "a sure clip: \(lamp(heard)?.status ?? "nil")")
-            heard.top[0].percent = 69
+            heard.top[0].percent = 34
             check(lamp(heard)?.lamp == .unsure, "a weak clip: \(lamp(heard)?.status ?? "nil")")
         }
 
