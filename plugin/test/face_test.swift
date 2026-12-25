@@ -267,16 +267,13 @@ struct FaceTest {
         check(!FaceSurface.plugin.showsFileControls && !FaceSurface.plugin.showsListen && !FaceSurface.plugin.showsSettings
               && !FaceSurface.plugin.showsMini, "hidden in a host: Open Audio + FIND, HOLD + LISTEN, SETTINGS, MINI")
 
-        // Advanced: the harmony column, the view wider, never taller
         let settings = FaceSettings.shared
         let wasAdvanced = settings.advanced
         settings.advanced = true
-        spin(0.4)
-        check(face.frame.size == FaceHostView.size && face.frame.width > def.width, "Advanced resizes the view: \(face.frame.size)")
+        check(settle { face.frame.size == FaceHostView.size && face.frame.width > def.width }, "Advanced resizes the view: \(face.frame.size)")
         render(face, shots + "/face-advanced.png")
         settings.advanced = false
-        spin(0.4)
-        check(face.frame.size == def, "Advanced off: back to \(def)")
+        check(settle { face.frame.size == def }, "Advanced off: back to \(def)")
 
         settings.scale = FaceGrip.scale(from: settings.scale, dx: 60, dy: 88, full: full)
         spin(0.2)
