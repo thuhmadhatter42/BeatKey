@@ -7,8 +7,10 @@ final class AccentSettings: ObservableObject {
     private let defaults: UserDefaults
     static let minInterval = 1.0 / 30
 
+    @Published private(set) var picked: Accent = .amber
     @Published private(set) var effective: Accent = .amber
     @Published var panelOpen = false
+    private(set) var clamped = false
 
     private var pending: Accent?
     private var lastApply = Date.distantPast
@@ -51,8 +53,14 @@ final class AccentSettings: ObservableObject {
     }
 
     private func apply(_ a: Accent, persist: Bool) {
+        let (shown, wasClamped) = a.readable()
+        if wasClamped && !clamped {
+            AppLog.log("accent: \(a.described) too dark for the LCD (\(String(format: "%.1f", a.contrast(with: .lcd))):1), shown as \(shown.described)")
+        }
+        clamped = wasClamped
         lastApply = Date()
-        if effective != a { effective = a }
+        if picked != a { picked = a }
+        if effective != shown { effective = shown }
         if persist {
             defaults.set([a.r, a.g, a.b], forKey: AccentSettings.key)
         }
@@ -76,7 +84,7 @@ final class AccentPanel: NSObject {
         p.showsAlpha = false
         p.isContinuous = true
         p.setTarget(nil); p.setAction(nil)
-        p.color = settings.effective.nsColor
+        p.color = settings.picked.nsColor
         p.setTarget(self)
         p.setAction(#selector(changed(_:)))
         p.accessoryView = resetView()
@@ -88,7 +96,7 @@ final class AccentPanel: NSObject {
         NSApp.activate(ignoringOtherApps: true)
         p.orderFront(nil)
         settings.panelOpen = true
-        AppLog.log("accent: colour panel open (\(settings.effective.described))")
+        AppLog.log("accent: colour panel open (\(settings.picked.described))")
     }
 
     @objc private func changed(_ sender: NSColorPanel) {
@@ -113,7 +121,8 @@ final class AccentPanel: NSObject {
         p.accessoryView = nil
         if let o = closeObserver { NotificationCenter.default.removeObserver(o); closeObserver = nil }
         settings.panelOpen = false
-        AppLog.log("accent: colour panel closed, \(settings.effective.described)")
+        AppLog.log("accent: colour panel closed, \(settings.picked.described)"
+                   + (settings.clamped ? " (shown as \(settings.effective.described))" : ""))
     }
 
     private func resetView() -> NSView {

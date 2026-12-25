@@ -230,7 +230,7 @@ struct BeatKeyApp: App {
         model.follow(live)             // each live song reads at x1
         HelpText.checkAtLaunch()
         let accent = AccentSettings.shared   // the saved display colour (its one owner loads it once)
-        if accent.effective != .amber { AppLog.log("accent: \(accent.effective.described) restored") }
+        if accent.picked != .amber { AppLog.log("accent: \(accent.picked.described) restored") }
         let env = ProcessInfo.processInfo.environment
         if let fake = env["BEATKEY_FAKE_STATE"], !fake.isEmpty {
             FakeState.apply(fake, engine: engine, model: model)

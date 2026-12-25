@@ -66,21 +66,105 @@ final class AccentTests: XCTestCase {
         XCTAssertEqual(NSColor(Palette(accent: Accent(255, 255, 120)).ink).usingColorSpace(.sRGB)!.redComponent, 25.5 / 255, accuracy: 0.01)
     }
 
-    func testAPickIsShownExactlyAsPicked() {
+    private func shown(_ pick: Accent) -> Accent {
         let a = AccentSettings(defaults: defaults)
-        a.set(Accent(255, 0, 0))
-        XCTAssertEqual(a.effective.r, 255); XCTAssertEqual(a.effective.g, 0); XCTAssertEqual(a.effective.b, 0)
-        XCTAssertEqual(defaults.array(forKey: AccentSettings.key) as? [Double], [255, 0, 0])
-        let shown = NSColor(Palette(accent: a.effective).a1).usingColorSpace(.sRGB)!
-        XCTAssertEqual(shown.redComponent * 255, 255, accuracy: 0.01)
-        XCTAssertEqual(shown.greenComponent * 255, 0, accuracy: 0.01)
-        XCTAssertEqual(shown.blueComponent * 255, 0, accuracy: 0.01)
-        XCTAssertEqual(AccentSettings(defaults: defaults).effective, Accent(255, 0, 0))
-        for dark in [Accent(10, 20, 90), Accent(0, 0, 255), Accent(0, 0, 0)] {
-            a.set(dark)
-            XCTAssertEqual(a.effective, dark, dark.described)
+        a.set(pick)
+        return a.effective
+    }
+
+    private func hsbPick(_ degrees: Int, _ s: Double, _ v: Double) -> Accent {
+        WheelColor(hue: Double(degrees % 360), saturation: s, value: v).accent
+    }
+
+    private func needed(_ pick: Accent) -> Double {
+        let high = max(pick.r, pick.g, pick.b), low = min(pick.r, pick.g, pick.b)
+        guard high > low else { return 7.0 }
+        let c = NSColor(srgbRed: CGFloat(pick.r / 255), green: CGFloat(pick.g / 255), blue: CGFloat(pick.b / 255), alpha: 1)
+        let degrees = Double(min(c.hueComponent, 1 - c.hueComponent)) * 360
+        guard degrees < 60 else { return 7.0 }
+        return 7.0 - (7.0 - 4.946) * (1 + cos(Double.pi * degrees / 60)) / 2 * (high - low) / high
+    }
+
+    private func everyPick() -> [Accent] {
+        var picks = [Accent(0, 0, 0), Accent(1, 1, 1), Accent(30, 30, 30), Accent(128, 128, 128), Accent(255, 255, 255),
+                     Accent(100, 0, 0), Accent(90, 0, 40), Accent(10, 20, 90), Accent(0, 0, 255)]
+        for degrees in 0..<360 {
+            for s in [1.0, 0.8, 0.5] {
+                for v in [1.0, 0.6, 0.2, 0.05] { picks.append(hsbPick(degrees, s, v)) }
+            }
         }
-        XCTAssertEqual(Accent(255, 0, 0).litCap.mid, Accent(255, 0, 0))
+        return picks
+    }
+
+    func testEveryPickReadsOnEveryDarkGround() {
+        let grounds: [(String, Accent, Double)] = [("lcd", .lcd, 1.0), ("backdrop", Plate.backdrop, 0.98),
+                                                   ("surface", Plate.surface, 0.91), ("raised", Plate.raised, 0.87)]
+        var failures: [String] = []
+        for pick in everyPick() {
+            let out = shown(pick), floor = needed(pick)
+            for (name, ground, share) in grounds where out.contrast(with: ground) < floor * share - 0.01 {
+                failures.append("\(pick.described) shown \(out.described) on \(name): \(out.contrast(with: ground)) < \(floor * share)")
+            }
+            if out.contrast(with: out.ink) < 4.5 { failures.append("ink on \(out.described): \(out.contrast(with: out.ink))") }
+        }
+        XCTAssertEqual(failures.count, 0, failures.prefix(8).joined(separator: "\n"))
+    }
+
+    func testTrueRedStaysTrueRed() {
+        XCTAssertEqual(shown(Accent(255, 0, 0)), Accent(255, 0, 0))
+        XCTAssertEqual(shown(Accent(255, 38, 0)), Accent(255, 38, 0))
+        for dark in [Accent(100, 0, 0), Accent(230, 0, 0), Accent(40, 0, 0)] {
+            let out = shown(dark)
+            XCTAssertEqual(out.r, 255, accuracy: 0.5, dark.described)
+            XCTAssertLessThan(out.g, 1, dark.described)
+            XCTAssertLessThan(out.b, 1, dark.described)
+        }
+        let brick = shown(Accent(200, 30, 30))
+        XCTAssertLessThan(brick.g, 45)
+        XCTAssertEqual(brick.g, brick.b, accuracy: 0.5)
+    }
+
+    func testColoursAwayFromRedLookAsTheyDidBefore() {
+        let before: [(Accent, Accent)] = [
+            (Accent(10, 20, 90), Accent(129.28, 144.996, 255)),
+            (Accent(0, 0, 255), Accent(141.59, 141.59, 255)),
+            (Accent(0, 0, 0), Accent(153.662, 153.662, 153.662)),
+            (Accent(128, 128, 128), Accent(153.662, 153.662, 153.662)),
+            (Accent(0, 90, 30), Accent(0, 177.997, 59.332)),
+            (Accent(90, 0, 120), Accent(217.507, 105.03, 255)),
+            (Accent(177.8911820950342, 123.1433059226538, 255), Accent(180.216, 127.119, 255)),
+        ]
+        for (pick, old) in before {
+            let out = shown(pick)
+            XCTAssertEqual(out.r, old.r, accuracy: 0.01, pick.described)
+            XCTAssertEqual(out.g, old.g, accuracy: 0.01, pick.described)
+            XCTAssertEqual(out.b, old.b, accuracy: 0.01, pick.described)
+        }
+    }
+
+    func testNoJumpBetweenNeighbouringHues() {
+        for s in [1.0, 0.8, 0.6, 0.3] {
+            for v in [1.0, 0.7, 0.5, 0.2, 0.05] {
+                var last = shown(hsbPick(0, s, v))
+                for degrees in 1...360 {
+                    let out = shown(hsbPick(degrees, s, v))
+                    let step = max(abs(out.r - last.r), abs(out.g - last.g), abs(out.b - last.b))
+                    XCTAssertLessThan(step, 11, "s \(s) v \(v) hue \(degrees): \(last.described) to \(out.described)")
+                    last = out
+                }
+            }
+        }
+    }
+
+    func testTheSavedPickIsNeverOverwritten() {
+        for pick in [Accent(10, 20, 90), Accent(100, 0, 0), Accent(0, 0, 0)] {
+            let a = AccentSettings(defaults: defaults)
+            a.set(pick)
+            XCTAssertNotEqual(a.effective, pick, "\(pick.described) is shown lifted")
+            XCTAssertEqual(AccentSettings.load(defaults), pick)
+            XCTAssertEqual(AccentSettings(defaults: defaults).effective, a.effective)
+            XCTAssertEqual(AccentSettings.load(defaults), pick)
+        }
     }
 
     func testStepsAndHighContrastFollowTheAccent() {
@@ -161,7 +245,9 @@ final class AccentTests: XCTestCase {
         let picks: [(String, Accent)] = [("amber", .amber), ("blue", Accent(70, 150, 255)), ("green", Accent(60, 225, 120)),
                                          ("red", Accent(255, 0, 0)), ("navy", Accent(10, 20, 90))]
         for (name, a) in picks {
-            palette.accent = a
+            let shownAs = AccentSettings(defaults: defaults)
+            shownAs.set(a)
+            palette.accent = shownAs.effective
             try write(FaceplateFace(state: s, picked: [], url: .constant(""), fieldFocused: .constant(false),
                                     pickFocused: .constant(false)), "window-\(name)")
             try write(PocketView(state: s), "pocket-\(name)")
