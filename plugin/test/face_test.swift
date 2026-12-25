@@ -257,7 +257,7 @@ struct FaceTest {
         check(face.frame.size == def, "back at the default size")
         let wheel = PluginFace.actions(face.model, settings: settings)
         func stored() -> Accent {
-            FaceSettings(defaults: UserDefaults(suiteName: ProcessInfo.processInfo.environment["BKP_FACE_SUITE"] ?? "")).accent
+            FaceSettings(defaults: UserDefaults(suiteName: ProcessInfo.processInfo.environment["BKP_FACE_SUITE"] ?? "")).picked
         }
         wheel.color()
         wheel.pickColor(Accent(64, 170, 255), false)
@@ -273,6 +273,13 @@ struct FaceTest {
               "pure red is shown and saved exactly as picked, 255,0,0")
         spin(0.2)
         render(face, shots + "/face-red.png")
+        wheel.pickColor(Accent(10, 20, 90), true)
+        func saved() -> [Double]? {
+            UserDefaults(suiteName: ProcessInfo.processInfo.environment["BKP_FACE_SUITE"] ?? "")?.array(forKey: FaceSettings.key) as? [Double]
+        }
+        check(settings.accent.contrast(with: .lcd) >= 6.99 && saved() == [10, 20, 90]
+              && PluginFace.state(face.model, settings: settings).wheelColor == Accent(10, 20, 90),
+              "dark blue is shown lifted, saved and on the wheel as picked: shown \(settings.accent.described)")
         wheel.pickColor(.amber, true)
         check(settings.accent == .amber && stored() == .amber, "Reset to Amber")
         wheel.color()

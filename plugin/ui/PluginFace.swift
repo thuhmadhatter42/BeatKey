@@ -96,7 +96,7 @@ enum PluginFace {
         p.harmony = settings.harmony
         p.help = settings.help
         p.colorOpen = m.colorOpen
-        p.wheelColor = m.colorOpen ? settings.accent : nil
+        p.wheelColor = m.colorOpen ? settings.picked : nil
         p.status = status(m)
         p.sessionTempo = s.hostTempo.map(PluginSend.bpmText)
         if m.downloadMenuOpen {
@@ -184,7 +184,7 @@ enum PluginFace {
         a.toggleAdvanced = { settings.advanced.toggle() }
         a.color = {
             m.colorOpen.toggle()
-            FaceLog.line(m.token, "face: COLOR wheel \(m.colorOpen ? "open" : "closed"), \(settings.accent.described)")
+            FaceLog.line(m.token, "face: COLOR wheel \(m.colorOpen ? "open" : "closed"), \(settings.picked.described)")
         }
         a.pickColor = { settings.set($0, done: $1) }
         a.report = { m.report() }

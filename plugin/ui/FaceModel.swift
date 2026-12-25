@@ -307,12 +307,14 @@ final class FaceSettings: ObservableObject {
 
     private let defaults: UserDefaults?
     @Published private(set) var accent: Accent = .amber
+    private(set) var picked: Accent = .amber
 
     init(defaults: UserDefaults? = UserDefaults(suiteName: FaceSettings.suite)) {
         self.defaults = defaults
         if let raw = defaults?.object(forKey: FaceSettings.key) {
             if let a = raw as? [Double], a.count == 3, a.allSatisfy({ $0.isFinite }) {
-                accent = Accent(a[0], a[1], a[2])
+                picked = Accent(a[0], a[1], a[2])
+                accent = picked.readable().accent
             } else {
                 FaceLog.line(0, "face: stored \(FaceSettings.key) unreadable (\(raw)); amber")
             }
@@ -321,11 +323,13 @@ final class FaceSettings: ObservableObject {
     }
 
     func set(_ a: Accent, done: Bool = true) {
-        if accent != a { accent = a }
+        let shown = a.readable().accent
+        picked = a
+        if accent != shown { accent = shown }
         guard done else { return }
         if a == .amber { defaults?.removeObject(forKey: FaceSettings.key) }
         else { defaults?.set([a.r, a.g, a.b], forKey: FaceSettings.key) }
-        FaceLog.line(0, "face: colour \(a.described)")
+        FaceLog.line(0, "face: colour \(a.described)" + (shown != a ? " (shown as \(shown.described))" : ""))
     }
 
     // MARK: the face's other remembered choices (same suite, every Beat Key plug-in on this Mac)

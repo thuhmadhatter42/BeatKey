@@ -24,6 +24,8 @@ public struct Accent: Hashable {
 
     public static let amber = Accent(255, 176, 32)
     public static let lcd = Accent(12, 10, 6)
+    public static let minContrast = 7.0
+    public static let redReach = 60.0
     public static let amberInk = Accent(26, 18, 6)
     public static let lightInk = Accent(246, 244, 238)
 
@@ -56,6 +58,64 @@ public struct Accent: Hashable {
         let top = Accent(r + (255 - r) * 0.6, g + (255 - g) * 0.6, b + (255 - b) * 0.6)
         let legend = ink == Accent.lightInk ? Accent.lightInk : Accent(r * 0.23, g * 0.23, b * 0.23)
         return (top, self, Accent(r * 0.75, g * 0.75, b * 0.75), legend)
+    }
+
+    public var contrastFloor: Double {
+        let (h, s, _) = hsb
+        let fromRed = min(h, 1 - h) * 360
+        guard fromRed < Accent.redReach else { return Accent.minContrast }
+        let red = Accent(255, 0, 0).contrast(with: .lcd)
+        let pull = (1 + cos(.pi * fromRed / Accent.redReach)) / 2 * s
+        return Accent.minContrast - (Accent.minContrast - red) * pull
+    }
+
+    public func readable() -> (accent: Accent, clamped: Bool) {
+        let least = contrastFloor
+        if contrast(with: .lcd) >= least { return (self, false) }
+        var (h, s, v) = hsb
+        func at(_ s: Double, _ v: Double) -> Accent { Accent.fromHSB(h, s, v) }
+        func ok(_ a: Accent) -> Bool { a.contrast(with: .lcd) >= least }
+        if ok(at(s, 1)) {
+            var lo = v, hi = 1.0
+            for _ in 0..<24 { let m = (lo + hi) / 2; if ok(at(s, m)) { hi = m } else { lo = m } }
+            v = hi
+        } else {
+            v = 1
+            var lo = 0.0, hi = s
+            for _ in 0..<24 { let m = (lo + hi) / 2; if ok(at(m, 1)) { lo = m } else { hi = m } }
+            s = lo
+        }
+        if h.isNaN { h = 0 }
+        return (at(s, v), true)
+    }
+
+    public var hsb: (Double, Double, Double) {
+        let (R, G, B) = (r / 255, g / 255, b / 255)
+        let mx = max(R, G, B), mn = min(R, G, B), d = mx - mn
+        var h = 0.0
+        if d > 0 {
+            if mx == R { h = ((G - B) / d).truncatingRemainder(dividingBy: 6) }
+            else if mx == G { h = (B - R) / d + 2 }
+            else { h = (R - G) / d + 4 }
+            h /= 6
+            if h < 0 { h += 1 }
+        }
+        return (h, mx == 0 ? 0 : d / mx, mx)
+    }
+
+    public static func fromHSB(_ h: Double, _ s: Double, _ v: Double) -> Accent {
+        let i = floor(h * 6), f = h * 6 - i
+        let p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s)
+        let (R, G, B): (Double, Double, Double)
+        switch Int(i) % 6 {
+        case 0: (R, G, B) = (v, t, p)
+        case 1: (R, G, B) = (q, v, p)
+        case 2: (R, G, B) = (p, v, t)
+        case 3: (R, G, B) = (p, q, v)
+        case 4: (R, G, B) = (t, p, v)
+        default: (R, G, B) = (v, p, q)
+        }
+        return Accent(R * 255, G * 255, B * 255)
     }
 
     public init?(_ ns: NSColor) {
