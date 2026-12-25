@@ -539,6 +539,19 @@ final class LiveTests: XCTestCase {
         XCTAssertNil(session.state.result?.keyInUse)
     }
 
+    func testASoundWithNothingTonalStillShowsItsTempo() {
+        var drums = reading()
+        drums.keys = []
+        drums.keyLocked = false
+        let m = MenuBarReadout.of(live: .reading(drums), source: "Mic", factor: .one, choice: nil, ruling: nil)
+        XCTAssertEqual(m?.text, "128.0")
+        XCTAssertEqual(m?.lamp, .listening)
+        drums.keyLocked = true
+        var log = SongLog(started: t0)
+        log.feed(drums, secs: 1)
+        XCTAssertEqual(log.entry()?.bpm, "128.0", "a short song with nothing tonal is still kept in Recent Readings")
+    }
+
     func testSnapshotLinesFollowTheStreamOrder() {
         var l = SnapshotLines()
         XCTAssertEqual(kinds(l.next(snap(seq: 1, readings: 1))), ["reading"])

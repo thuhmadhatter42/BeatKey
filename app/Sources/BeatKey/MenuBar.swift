@@ -67,10 +67,7 @@ struct MenuBarReadout: Equatable {
         case .reading(let r), .held(let r), .stopped(let r):
             let m = of(r, factor: factor, lamp: live.lamp, status: live.status(source: source), held: held,
                        choice: choice, ruling: ruling)
-            // No key in the menu bar until Beat Key is sure (green): an unsure guess is not a key.
-            // The coloured key says how far along it is; the popover still shows the top 3.
-            // A Manual Key Selection is not a guess: its key shows at once.
-            guard m.text != nil, live.lamp == .locked || held || m.manual else {
+            guard m.text != nil, live.lamp == .locked || held || m.manual || r.keys.isEmpty else {
                 return MenuBarReadout(text: nil, lamp: live.lamp ?? .listening, detail: m.detail)
             }
             return m
