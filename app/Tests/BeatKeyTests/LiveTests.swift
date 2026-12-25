@@ -517,6 +517,28 @@ final class LiveTests: XCTestCase {
         }
     }
 
+    func testAReadingWithNothingTonalNamesNoKeyAndNeverLocks() throws {
+        var s = snap(seq: 1, readings: 1)
+        withUnsafeMutableBytes(of: &s.reading.keys) { raw in
+            let keys = raw.bindMemory(to: bk_key.self)
+            for (i, name) in ["C", "Am", "G"].enumerated() {
+                withUnsafeMutableBytes(of: &keys[i].name) { $0.copyBytes(from: Array(name.utf8) + [0]) }
+                keys[i].percent = 0
+            }
+        }
+        XCTAssertEqual(bk_reading_key(&s.reading), -1)
+        let line = SnapshotLines.reading(s.reading)
+        let event = try XCTUnwrap(LiveEvent.parse(line: line, song: LiveSession.songFile(1)))
+        guard case .reading(let r) = event else { return XCTFail("not a reading: \(event)") }
+        XCTAssertTrue(r.keys.isEmpty, "\(r.keys)")
+        XCTAssertEqual(r.bpm, "128.0")
+        var session = LiveSession()
+        session.begin(why: "test")
+        for _ in 0..<KeyLock.readings { session.feed(event) }
+        XCTAssertEqual(session.state.lamp, .listening)
+        XCTAssertNil(session.state.result?.keyInUse)
+    }
+
     func testSnapshotLinesFollowTheStreamOrder() {
         var l = SnapshotLines()
         XCTAssertEqual(kinds(l.next(snap(seq: 1, readings: 1))), ["reading"])

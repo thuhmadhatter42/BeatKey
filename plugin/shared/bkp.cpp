@@ -822,7 +822,8 @@ int bkp_set_ruled_out(bkp_instance *p, uint32_t mask) {
     if (bk_analyzer *a = p->live.load()) bk_analyzer_set_ruled_out(a, mask);
     if (p->has_held) {
         p->held.ruled_out = mask;
-        p->held_idx.store(key_choice(-1, true, p->held), std::memory_order_relaxed);
+        const int key = key_choice(-1, true, p->held);
+        if (p->held_idx.exchange(key, std::memory_order_relaxed) != key) p->held.same_key = 1;
     }
     if (p->has_given) {
         p->given.ruled_out = mask;

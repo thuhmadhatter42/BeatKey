@@ -25,11 +25,12 @@ enum PluginFace {
 
     static func result(_ s: FaceState) -> Result? {
         guard s.alive, s.hasReading || s.pin != nil else { return nil }
-        let keys = s.top.map { (KeyChoice.autoTuneName($0.name), $0.percent) }
+        let keys = KeyConfidence.named(s.top.map { (KeyChoice.autoTuneName($0.name), $0.percent) })
         let raw = s.bpm.map { $0 / s.factor.multiplier }
         let file = songFile(s.song)
         var r = Result(file: file, name: s.file ?? "Track input", bpm: raw.map { String(format: "%.1f", $0) }, keys: keys,
-                       bpmExact: s.bpmExact ? raw : nil, tuningCents: s.tuningCents, chroma: s.chroma, ranking: s.ranking)
+                       bpmExact: s.bpmExact ? raw : nil, tuningCents: s.tuningCents, chroma: s.chroma,
+                       keyLocked: s.file != nil || s.clips ? nil : s.sameKey >= KeyLock.readings, ranking: s.ranking)
         r = KeyRuling(file: file, name: r.name, mask: s.ruledOut).applied(to: r)
         if let pin = s.pin, let k = KeyNames.parse(pin) {
             let shown = r.keys

@@ -80,6 +80,17 @@ final class PluginAnalyzeTests: XCTestCase {
         XCTAssertEqual(logLines(), [])
     }
 
+    func testImportingASoundWithNothingTonalAnswersWithTheTempoAndNoKey() {
+        let drums = Result(file: beat, name: "beat.wav", bpm: "128.0", keys: [], bpmExact: 128.01)
+        let w = PluginDownloadTests.Wire()
+        make(FakeJobs([.analyzed(drums)]), w).handle(request(.importAudio, path: beat.path))
+        wait { !w.finals.isEmpty }
+        let reading = PluginReading(name: "beat.wav", keys: [], percents: [], bpm: 128, bpmExact: 128.01, tuningCents: nil, chroma: nil)
+        XCTAssertEqual(w.finals, [.init(requestID: "r", final: true, ok: true, message: "Read beat.wav.", path: beat.path, bpm: "128.01", key: "",
+                                        reading: reading)])
+        XCTAssertEqual(PluginReading(reading.userInfo), reading)
+    }
+
     func testImportFailuresEachSayWhyAndWriteOneLogLine() throws {
         let note = dir.appendingPathComponent("notes.txt")
         try Data([0]).write(to: note)

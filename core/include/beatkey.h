@@ -72,19 +72,20 @@ typedef struct bk_key {
 } bk_key;
 
 typedef struct bk_reading {
-    bk_key keys[3];          /* best first.  Files: 0.1 steps.  Live: whole numbers */
-    int    has_tuning;       /* 0 when no tuning could be measured */
-    double tuning_cents;     /* against A = 440, -50..+50, + = sharp */
-    double chroma[12];       /* C..B, 0..1: the notes heard */
-    int    has_bpm;          /* live: 0 until 12 s have been heard.  Files: always 1 */
-    double bpm;              /* TempoCNN's whole BPM (0 = clip too short for a tempo) */
+    bk_key keys[3];
+    int    has_tuning;
+    double tuning_cents;
+    double chroma[12];
+    int    has_bpm;
+    double bpm;
     int    has_bpm_exact;
-    double bpm_exact;        /* refined to 0.01 BPM */
-    double secs;             /* live: seconds of sound behind the reading.  Files: the clip's length */
+    double bpm_exact;
+    double secs;
     int    has_ranking;
     int8_t rank[24];
     double share[24];
     uint32_t ruled_out;
+    uint32_t same_key;
 } bk_reading;
 
 /* The 24 key names the core reads out ("C".."B", "Cm".."Bm" in Auto-Tune's spelling): the index

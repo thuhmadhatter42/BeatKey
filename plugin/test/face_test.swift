@@ -108,6 +108,11 @@ struct FaceTest {
         check(HelpText.chords.body == "Click to copy MIDI. Drag into a track or MIDI editor.", "plug-in CHORDS tip: \(HelpText.chords.body)")
         check(HelpText.chordTip("C").contains("copy it as MIDI"), "plug-in chord tip says copy")
         check(HelpText.chords.body.count <= HelpTip.maxBody && HelpText.keyboard.body.count <= HelpTip.maxBody, "plug-in tips <= 60")
+        var untuned = FaceState()
+        untuned.alive = true
+        untuned.hasReading = true
+        untuned.top = [.init(name: "C", percent: 0), .init(name: "Am", percent: 0), .init(name: "G", percent: 0)]
+        check(PluginFace.result(untuned)?.keys.isEmpty == true, "a sound with nothing tonal shows a key: \(PluginFace.result(untuned)?.keys.first?.0 ?? "nil")")
         let req = PluginSend.Request(requestID: "abc", bpm: 141.98, hostBundleID: "com.ableton.live", hostName: "Live", hostPid: 42)
         let back = PluginSend.Request.decode(req.userInfo)
         check(back.request == req && back.refusal == nil, "send request round trip")
@@ -193,6 +198,33 @@ struct FaceTest {
             check(shown != nil && st.bpm != nil && abs(shown! - st.bpm!) < 0.051,
                   "\(f): LCD shows \(shown.map { "\($0)" } ?? "nil"), the instance's BPM in use is \(st.bpm.map { "\($0)" } ?? "nil")")
         }
+        func lamp(_ s: FaceState) -> (lamp: Lamp, status: String, source: String)? {
+            guard case .result(_, _, _, _, let o) = PluginFace.readout(s, cycle: {}) else { return nil }
+            return o.live
+        }
+        do {
+            var heard = FaceState()
+            heard.alive = true
+            heard.hasReading = true
+            heard.readings = 1
+            heard.top = [.init(name: "C", percent: 31), .init(name: "G", percent: 20), .init(name: "Am", percent: 9)]
+            check(lamp(heard)?.lamp == .unsure && lamp(heard)?.status == "UNSURE · C 31 · G 20 · Am 9", "one live reading: \(lamp(heard)?.status ?? "nil")")
+            heard.sameKey = KeyLock.readings - 1
+            check(lamp(heard)?.lamp == .unsure, "one reading short of the lock: \(lamp(heard)?.status ?? "nil")")
+            heard.sameKey = KeyLock.readings
+            check(lamp(heard)?.lamp == .locked && lamp(heard)?.status == "LOCKED 31%", "the same key long enough: \(lamp(heard)?.status ?? "nil")")
+            heard.sameKey = 0
+            heard.file = "beat.wav"
+            check(lamp(heard)?.lamp == .unsure, "a weak whole file: \(lamp(heard)?.status ?? "nil")")
+            heard.top[0].percent = 70
+            check(lamp(heard)?.lamp == .locked && lamp(heard)?.status == "LOCKED 70%", "a sure whole file: \(lamp(heard)?.status ?? "nil")")
+            heard.file = nil
+            heard.clips = true
+            check(lamp(heard)?.lamp == .locked, "a sure clip: \(lamp(heard)?.status ?? "nil")")
+            heard.top[0].percent = 69
+            check(lamp(heard)?.lamp == .unsure, "a weak clip: \(lamp(heard)?.status ?? "nil")")
+        }
+
         face.model.setFactor(.double)
         face.model.togglePin("Am")
         check(settle { face.model.state.pin == "Am" && face.model.state.factor == .double }, "pin Am reached the face")
@@ -214,6 +246,8 @@ struct FaceTest {
                 check(st.ruledOut == KeyRanking.bit(KeyRanking.index(of: top) ?? -1), "the ruling reaches the face: \(st.ruledOut)")
                 check(st.key != nil && st.key != top, "key in use after ruling \(top) out: \(st.key ?? "nil")")
                 check(shown?.keys.count == 3 && shown?.keys.contains { $0.0 == top } == false, "the face's three choices still hold \(top)")
+                check(st.sameKey >= 1 && st.sameKey < KeyLock.readings && lamp(st)?.lamp == .unsure,
+                      "the next key is shown sure after \(st.sameKey) readings: \(lamp(st)?.status ?? "nil")")
                 check(shown?.keyInUse?.name == st.key, "the face and the sends name different keys: \(shown?.keyInUse?.name ?? "nil") vs \(st.key ?? "nil")")
                 face.model.clearRuledOut()
                 check(settle { face.model.state.ruledOut == 0 }, "bringing the keys back woke the face with no refresh")
@@ -594,6 +628,14 @@ struct FaceTest {
         spin(4) { !face.model.reading }
         check(face.model.line?.kind == .error && face.model.line?.text == "Select a clip in the Pro Tools Edit window first.", "nothing selected: \(face.model.line?.text ?? "nil")")
         check(face.model.state.file == "beat.wav" && errLog().count == quiet, "a refusal keeps the reading; the app logged it")
+        face.model.newSong()
+
+        let drums = PluginReading(name: "drums.wav", keys: [], percents: [], bpm: 90, bpmExact: nil, tuningCents: nil, chroma: nil)
+        check(drums.give(to: token, how: "IMPORT AUDIO"), "the instance refused a tempo with no key")
+        check(settle { face.model.state.file == "drums.wav" }, "a reading with no key reached the face")
+        let toneless = face.model.state
+        check(toneless.key == nil && PluginFace.result(toneless)?.keys.isEmpty == true && toneless.bpm.map { abs($0 - 90) < 0.001 } == true,
+              "a sound with nothing tonal: key \(toneless.key ?? "none"), BPM \(toneless.bpm.map { "\($0)" } ?? "nil")")
         face.model.newSong()
 
         func oneLine(_ what: String, _ source: String, _ text: String, _ run: () -> Void) {

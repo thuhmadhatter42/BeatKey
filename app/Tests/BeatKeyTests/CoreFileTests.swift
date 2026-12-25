@@ -1,4 +1,5 @@
 import Foundation
+import CBeatKey
 import XCTest
 @testable import BeatKey
 
@@ -285,6 +286,36 @@ final class CoreFileTests: XCTestCase {
         XCTAssertNil(res.tuningCents)
         guard case .reading(let bad) = r.read(make("bad.mid", Data("RIFF....".utf8))) else { return XCTFail("refused") }
         XCTAssertNil(bad.bpm)
+    }
+
+    func testAMidiFileWithTooFewNotesNamesNoKey() throws {
+        guard FileManager.default.fileExists(atPath: CoreTestSupport.weights.path) else { throw XCTSkip("no core weights") }
+        var trk: [UInt8] = [0, 0x90, 60, 90, 0x60, 0x80, 60, 0, 0, 0x90, 64, 90, 0x60, 0x80, 64, 0]
+        trk += [0, 0xFF, 0x2F, 0]
+        var f: [UInt8] = Array("MThd".utf8) + [0, 0, 0, 6, 0, 1, 0, 1, 0x01, 0xE0] + Array("MTrk".utf8)
+        f += [0, 0, 0, UInt8(trk.count)] + trk
+        let r = FileReader(binDir: dir, weights: CoreTestSupport.weights)
+        guard case .reading(let res) = r.read(make("two.mid", Data(f))) else { return XCTFail("refused") }
+        XCTAssertEqual(res.bpm, "120.0")
+        XCTAssertTrue(res.keys.isEmpty, "\(res.keys)")
+        XCTAssertNil(res.keyInUse)
+        XCTAssertNil(RenameItem.make(res, choice: nil))
+    }
+
+    func testAnAudioReadingWithNothingTonalNamesNoKey() {
+        var raw = bk_reading()
+        withUnsafeMutableBytes(of: &raw.keys) { bytes in
+            let keys = bytes.bindMemory(to: bk_key.self)
+            for (i, name) in ["C", "Am", "G"].enumerated() {
+                withUnsafeMutableBytes(of: &keys[i].name) { $0.copyBytes(from: Array(name.utf8) + [0]) }
+            }
+        }
+        raw.has_bpm = 1
+        raw.bpm = 90
+        let res = FileReader.result(raw, file: make("drums.wav"), midi: false)
+        XCTAssertEqual(res.bpm, "90.0")
+        XCTAssertTrue(res.keys.isEmpty, "\(res.keys)")
+        XCTAssertNil(RenameItem.make(res, choice: nil))
     }
 
     // MARK: analyze job + the step after a download

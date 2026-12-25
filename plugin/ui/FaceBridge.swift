@@ -264,6 +264,7 @@ struct FaceState: Equatable {
     var song: UInt64 = 0
     var readings: UInt64 = 0
     var hasReading = false
+    var sameKey = 0
     var stale = false
     var silent = false
     var error = false
@@ -305,6 +306,7 @@ struct FaceState: Equatable {
         f.midiSounding = s.midi_sounding >= 0 ? bk_key_name(s.midi_sounding).map { String(cString: $0) } : nil
         if f.hasReading {
             let r = s.snap.reading
+            f.sameKey = Int(r.same_key)
             f.top = [r.keys.0, r.keys.1, r.keys.2].compactMap { k in
                 let n = cString(k.name)
                 return n.isEmpty ? nil : Choice(name: n, percent: Int(k.percent.rounded()))

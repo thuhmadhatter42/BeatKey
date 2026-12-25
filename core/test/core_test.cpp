@@ -563,6 +563,9 @@ void test_live() {
         }
     }
     CHECK(want_readings.size() >= 10, "the direct run made %zu readings", want_readings.size());
+    std::vector<uint32_t> want_same;
+    for (size_t i = 0; i < want_readings.size(); i++)
+        want_same.push_back(i && want_readings[i].keys[0].name == want_readings[i - 1].keys[0].name ? want_same.back() + 1 : 1);
 
     {
         bk::Votes v(bk::kTempoClasses);
@@ -717,6 +720,8 @@ void test_live() {
         const bool got = await_seq(a, waker, seq + 1, s);
         CHECK(got, "chunk %zu: expected a snapshot after seq %llu, the worker gave none for %lld s", i, (unsigned long long)seq, (long long)kStall.count());
         CHECK(!got || s.readings == readings_after[i], "chunk %zu: expected %zu readings, got %llu", i, readings_after[i], (unsigned long long)s.readings);
+        const uint32_t same = readings_after[i] ? want_same[readings_after[i] - 1] : 0;
+        CHECK(!got || s.reading.same_key == same, "chunk %zu: the key was first %u readings in a row, want %u", i, s.reading.same_key, same);
         kept_up = kept_up && got && s.readings == readings_after[i];
         if (!got) break;
     }
@@ -781,6 +786,7 @@ void test_live() {
         CHECK(s.reading.ruled_out == mask, "the snapshot's ruled_out is %08x, want %08x", s.reading.ruled_out, mask);
         CHECK(bk_reading_key(&s.reading) == next, "the reading names %d, want the next best %d", bk_reading_key(&s.reading), next);
         CHECK(bk_analyzer_key(a) == next, "the audio thread's key is %d, want %d", bk_analyzer_key(a), next);
+        CHECK(s.reading.same_key == 1, "the next key took over the ruled-out key's %u readings", s.reading.same_key);
         CHECK(bk_key_index(s.reading.keys[0].name) == next && s.reading.rank[0] == next,
               "the key in use %s is not first in the reading", s.reading.keys[0].name);
         CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the rule-out");
@@ -804,6 +810,24 @@ void test_live() {
     CHECK(s.silent == 1, "4 s of zeros did not read as silence");
     CHECK(s.silence_db <= -50.0, "silence_db %.1f", s.silence_db);
     CHECK(log_has_since(mark, "silence: 3 s under -50 dB"), "no log line for the silence");
+
+    for (int song = 0; song < 2; song++) {
+        const uint64_t seq_song = s.seq;
+        bk_analyzer_new_song(a);
+        CHECK(await_seq(a, waker, seq_song + 1, s), "new song %d gave no snapshot", song);
+        int key = -1, heard = 0;
+        uint32_t same = 0;
+        for (size_t off = 0; off + chunk <= x.size() && heard < 3; off += chunk) {
+            const uint64_t before = s.readings;
+            if (!push_chunk(a, waker, x.data() + off, chunk, s)) break;
+            if (s.readings == before) continue;
+            heard++;
+            same = bk_reading_key(&s.reading) == key ? same + 1 : 1;
+            key = bk_reading_key(&s.reading);
+            CHECK(s.reading.same_key == same, "new song %d, reading %d: the key was first %u readings in a row, want %u", song, heard, s.reading.same_key, same);
+        }
+        CHECK(heard == 3, "new song %d gave %d readings", song, heard);
+    }
 
     // garbage from the host: refused, said, heard as silence; the analyzer keeps going
     std::vector<float> garbage(chunk, NAN);

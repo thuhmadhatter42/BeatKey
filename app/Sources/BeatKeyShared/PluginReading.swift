@@ -29,7 +29,7 @@ public struct PluginReading: Equatable {
 
     public init?(_ info: [String: Any]) {
         guard let name = info["name"] as? String, let keys = info["keys"] as? [String], let percents = info["percents"] as? [Double],
-              keys.count == percents.count, !keys.isEmpty, let bpm = info["bpm"] as? Double, bpm.isFinite, bpm > 0 else { return nil }
+              keys.count == percents.count, let bpm = info["bpm"] as? Double, bpm.isFinite, bpm > 0 else { return nil }
         let chroma = info["chroma"] as? [Double]
         self.init(name: name, keys: keys, percents: percents, bpm: bpm, bpmExact: info["bpmExact"] as? Double,
                   tuningCents: info["tuningCents"] as? Double, chroma: chroma?.count == 12 ? chroma : nil)

@@ -46,7 +46,10 @@ final class MenuBarTests: XCTestCase {
 
     func testLampFromKeys() {
         let url = URL(fileURLWithPath: "/x")
-        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 30)])), .locked)
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 30)])), .unsure)
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 69)])), .unsure)
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 70)])), .locked)
+        XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 30)], keyLocked: true)), .locked)
         XCTAssertEqual(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [("Cm", 95)], keyLocked: false)), .unsure)
         XCTAssertNil(Lamp.of(Result(file: url, name: "x", bpm: nil, keys: [])))
     }

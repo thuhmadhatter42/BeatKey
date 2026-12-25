@@ -7,15 +7,17 @@ extension PluginReading {
     }
 
     private var cReading: bk_reading? {
-        guard keys.count >= 3, percents.count >= 3 else { return nil }
+        let toneless = keys.isEmpty && percents.isEmpty
+        let names = toneless ? ["C", "Am", "G"] : keys, shares = toneless ? [0, 0, 0] : percents
+        guard names.count >= 3, shares.count >= 3 else { return nil }
         func key(_ i: Int) -> bk_key? {
-            let index = keys[i].withCString { bk_key_index($0) }
+            let index = names[i].withCString { bk_key_index($0) }
             guard let name = bk_key_name(index) else { return nil }
             var k = bk_key()
             withUnsafeMutableBytes(of: &k.name) { out in
                 for (j, b) in String(cString: name).utf8.prefix(out.count - 1).enumerated() { out[j] = b }
             }
-            k.percent = percents[i]
+            k.percent = shares[i]
             return k
         }
         guard let a = key(0), let b = key(1), let c = key(2) else { return nil }

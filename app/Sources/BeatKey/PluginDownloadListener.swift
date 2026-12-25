@@ -188,7 +188,7 @@ final class PluginDownloadListener {
     }
 
     private func analyzed(_ r: Result, _ run: Run) {
-        guard let bpm = r.bpm.flatMap(Double.init), !r.keys.isEmpty else {
+        guard let bpm = r.bpm.flatMap(Double.init) else {
             let denied = r.readError == "permission"
             fail(run, run.req.kind.source, log: denied ? "macOS refused to let Beat Key read the file" : "no BPM or key in \(r.name)",
                  tell: denied ? "macOS won't let Beat Key read \(r.name). Allow it in System Settings, Privacy & Security, Files and Folders."
@@ -199,7 +199,7 @@ final class PluginDownloadListener {
                                     bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma)
         finish(run, .init(requestID: run.req.requestID, final: true, ok: true,
                           message: run.clips > 1 ? "Read \(r.name), the first of \(run.clips) clips." : "Read \(r.name).",
-                          path: r.file.path, bpm: String(format: "%.2f", r.bpmExact ?? bpm), key: r.keys[0].0, reading: reading))
+                          path: r.file.path, bpm: String(format: "%.2f", r.bpmExact ?? bpm), key: r.keys.first?.0 ?? "", reading: reading))
     }
 
     private var jobs: FileJobs {

@@ -126,8 +126,6 @@ struct FileReader {
         return false
     }
 
-    /// The row app_run.py made from bpm.py's lines: BPM as bpm.py printed it ("128.0"), keys as
-    /// whole percentages (Python's round: half to even), the extras only with a BPM.
     static func result(_ r: bk_reading, file: URL, midi: Bool) -> Result {
         var keys: [(String, Int)] = []
         withUnsafeBytes(of: r.keys) { raw in
@@ -137,7 +135,7 @@ struct FileReader {
             }
         }
         let chroma: [Double]? = midi ? nil : withUnsafeBytes(of: r.chroma) { Array($0.bindMemory(to: Double.self)) }
-        return Result(file: file.resolvingSymlinksInPath(), name: file.lastPathComponent, bpm: "\(r.bpm)", keys: keys,
+        return Result(file: file.resolvingSymlinksInPath(), name: file.lastPathComponent, bpm: "\(r.bpm)", keys: KeyConfidence.named(keys),
                       bpmExact: r.has_bpm_exact != 0 ? r.bpm_exact : nil,
                       tuningCents: r.has_tuning != 0 ? r.tuning_cents : nil,
                       chroma: chroma, tagged: FileTag.isTagged(file.lastPathComponent), ranking: KeyRanking(r))

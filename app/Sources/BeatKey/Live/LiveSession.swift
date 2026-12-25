@@ -36,9 +36,11 @@ enum LiveEvent: Equatable {
             return .sound(db: db, after: after)
         case "error": return .error((obj["message"] as? String) ?? "The analyzer stopped.")
         case "reading":
-            // keys, bpm, bpm_exact, tuning_cents, chroma: the same parser as files.
-            // "LIVE" is the label (the DAW track's and the MIDI file's name), not the identity.
-            return Event.reading(obj, file: song, name: "LIVE").map { .reading($0) }
+            return Event.reading(obj, file: song, name: "LIVE").map {
+                var r = $0
+                r.keyLocked = true
+                return .reading(r)
+            }
         default: return nil
         }
     }

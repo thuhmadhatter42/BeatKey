@@ -5,22 +5,14 @@ struct Result: Equatable {
     let name: String
     let bpm: String?
     var keys: [(String, Int)]
-    /// "permission" when macOS refused to let the helper read the file.
     var readError: String? = nil
-    /// The BPM to 0.01 (bpm is the whole-number-ish value the file name carries); nil = not measured.
     var bpmExact: Double? = nil
     var bpmSteady: Double? = nil
-    /// Tuning in cents against A = 440 Hz (+ = sharp); nil = not confident enough to say.
     var tuningCents: Double? = nil
-    /// The 12 pitch-class strengths (C, C#, ... B; 0...1) the key was read from; nil = the
-    /// analyzer sent none (older helper, MIDI file): Notes Heard is hidden.
     var chroma: [Double]? = nil
-    /// The user's pinned key on this reading (`respelled` attaches it; nil = none, or it belongs to
-    /// another reading). `keys` stays the detector's own list.
     var pin: ManualKey? = nil
-    /// The file's name already carries Beat Key's own key + BPM tag (the helper's recogniser said so).
     var tagged: Bool = false
-    var keyLocked: Bool = true
+    var keyLocked: Bool? = nil
     var ranking: KeyRanking? = nil
     var ruledOut: UInt32 = 0
 
@@ -84,13 +76,9 @@ enum Event: Equatable {
         return out
     }
 
-    /// The reading every analyzer line carries, from a done / analyzed line and from the live
-    /// stream's `reading` (LiveEvent.parse, CoreLive.swift): keys, bpm, bpm_exact, tuning_cents,
-    /// chroma, error. One parser for both, so a field added to one is read from both.
-    /// nil = the keys are malformed (the whole line is ignored).
     static func reading(_ obj: [String: Any], file: URL, name: String) -> Result? {
         guard let keys = keyList(obj["keys"]) else { return nil }
-        return Result(file: file, name: name, bpm: obj["bpm"] as? String, keys: keys,
+        return Result(file: file, name: name, bpm: obj["bpm"] as? String, keys: KeyConfidence.named(keys),
                       readError: obj["error"] as? String,
                       bpmExact: (obj["bpm_exact"] as? NSNumber)?.doubleValue,
                       tuningCents: (obj["tuning_cents"] as? NSNumber)?.doubleValue,

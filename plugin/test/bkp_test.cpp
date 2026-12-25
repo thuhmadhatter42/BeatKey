@@ -90,6 +90,7 @@ bk_reading kept_in_session(bk_reading r) {
     memset(r.rank, 0, sizeof r.rank);
     memset(r.share, 0, sizeof r.share);
     r.ruled_out = 0;
+    r.same_key = 0;
     return r;
 }
 
@@ -367,6 +368,8 @@ void test_live() {
             if (!moved) sleep_ms(10);
         }
         CHECK(moved, "key in use '%s' after ruling %s out, want %s", key, bk_key_name(top), bk_key_name(next));
+        bkp_snapshot(p, &s);
+        CHECK(s.reading.same_key >= 1 && s.reading.same_key < 5, "the next key took over %u readings in a row", s.reading.same_key);
         CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the ruling");
         bkp_set_pin(p, "F#m");
         CHECK(bkp_key_in_use(p, key, sizeof key) == 0 && strcmp(key, "F#m") == 0, "a pin does not beat the ruling: '%s'", key);
@@ -429,7 +432,7 @@ void test_ruled_across_rate() {
     bkp_instance *p = make("TEST");
     CHECK(bkp_prepare(p, 44100) == 0, "prepare failed");
     feed(p, clip(44100, 16.0, 120), 44100);
-    CHECK(wait_readings(p, 5) && wait_bpm(p), "no reading before the ruling");
+    CHECK(wait_readings(p, 5) && wait_bpm(p) && wait_heard(p, 16.0), "no reading before the ruling");
     bk_snapshot s;
     bkp_snapshot(p, &s);
     CHECK(s.reading.has_ranking == 1, "no ranking in the live reading");
@@ -444,6 +447,7 @@ void test_ruled_across_rate() {
         if (!moved) sleep_ms(10);
     }
     CHECK(moved, "the analyzer never took the ruling");
+    const uint32_t same = s.reading.same_key;
     size_t mark = log_mark();
     CHECK(bkp_prepare(p, 48000) == 0, "prepare at 48000 failed");
     CHECK(log_has_since(mark, "sample rate 44100 -> 48000 Hz"), "no log line for the rate change");
@@ -451,6 +455,11 @@ void test_ruled_across_rate() {
     CHECK(!log_has_since(mark, "ERROR ruleout"), "the carry failed");
     bkp_snapshot(p, &s);
     CHECK(s.reading.ruled_out == mask, "held reading lost the mask on the rate change: %06x", s.reading.ruled_out);
+    CHECK(same == 1 && s.reading.same_key == same, "held reading went from %u readings in a row to %u on the rate change", same, s.reading.same_key);
+    CHECK(bkp_set_ruled_out(p, mask | (1u << next)) == 0, "ruling the held key out was refused");
+    bkp_snapshot(p, &s);
+    CHECK(bk_reading_key(&s.reading) != next && s.reading.same_key == 1, "the held reading's next key took over %u readings in a row", s.reading.same_key);
+    CHECK(bkp_set_ruled_out(p, mask) == 0, "bringing the held key back was refused");
     feed(p, clip(48000, 16.0, 120), 48000);
     CHECK(wait_readings(p, 5) && wait_bpm(p), "no reading from the new analyzer");
     bkp_snapshot(p, &s);
@@ -509,6 +518,8 @@ void test_state() {
     const bk_reading saved = kept_in_session(sa.reading), restored = kept_in_session(sb.reading);
     CHECK(memcmp(&saved, &restored, sizeof saved) == 0, "restored reading differs from the saved one");
     CHECK(sb.reading.has_ranking == 0, "a session state carried a ranking it has no room for");
+    CHECK(sa.reading.same_key >= 1 && sb.reading.same_key == 0, "a restored reading counts %u readings in a row, the live one %u", sb.reading.same_key,
+          sa.reading.same_key);
     double ba = 0, bb = 0;
     bkp_bpm_in_use(a, &ba);
     bkp_bpm_in_use(b, &bb);

@@ -111,12 +111,21 @@ void to_public(const LiveReading &r, bk_reading &out) {
     out.secs = r.secs;
 }
 
+uint32_t in_a_row(const bk_reading &r, int before, uint32_t with_this) {
+    const int key = bk_reading_key(&r);
+    if (key < 0) return 0;
+    return key == before ? with_this : 1;
+}
+
 void apply(bk_analyzer &a, const std::vector<LiveEvent> &events, bk_snapshot &s, double ms) {
     for (const LiveEvent &e : events) {
         switch (e.type) {
         case LiveEvent::Reading: {
+            const int before = s.reading_song == s.song ? bk_reading_key(&s.reading) : -1;
+            const uint32_t same = s.reading.same_key;
             to_public(e.reading, s.reading);
             s.reading.ruled_out = a.live.ruled_out();
+            s.reading.same_key = in_a_row(s.reading, before, same + 1);
             s.has_reading = 1;
             s.readings++;
             s.reading_song = s.song;
@@ -190,11 +199,13 @@ bool serve(bk_analyzer &a) {
         }
         const int64_t ruled = a.ruled_request.exchange(-1);
         if (ruled >= 0 && (uint32_t)ruled != a.live.ruled_out()) {
+            const int before = bk_reading_key(&s.reading);
             a.live.set_ruled_out((uint32_t)ruled);
             s.reading.ruled_out = a.live.ruled_out();
             KeyRank rank;
             KeyGuess keys[3];
             if (a.live.key_in_use(rank, keys)) keys_to_public(keys, rank, s.reading);
+            s.reading.same_key = in_a_row(s.reading, before, s.reading.same_key);
             changed = true;
             logf(a.id.c_str(), "ruleout: %d key(s) ruled out for this song, mask %06x", __builtin_popcount(a.live.ruled_out()), a.live.ruled_out());
         }

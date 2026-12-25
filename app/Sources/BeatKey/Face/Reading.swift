@@ -23,9 +23,15 @@ extension Tempo {
 enum KeyConfidence: Equatable {
     case locked, unsure, none
 
+    static let lockedMin = 70
+
     static func of(_ r: Result) -> KeyConfidence {
-        guard r.keys.first != nil else { return .none }
-        return r.keyLocked ? .locked : .unsure
+        guard let top = r.keys.first else { return .none }
+        return r.keyLocked ?? (top.1 >= lockedMin) ? .locked : .unsure
+    }
+
+    static func named(_ keys: [(String, Int)]) -> [(String, Int)] {
+        (keys.first?.1 ?? 0) > 0 ? keys : []
     }
 }
 
@@ -44,7 +50,6 @@ extension Faceplate {
 
 // MARK: recent readings
 
-/// One saved reading (the last 30 are kept, newest first).
 struct Reading: Codable, Equatable {
     struct Key: Codable, Equatable { let name: String; let percent: Int }
     let path: String
@@ -52,7 +57,6 @@ struct Reading: Codable, Equatable {
     let bpm: String?
     let bpmExact: Double?
     let tuningCents: Double?
-    /// Absent in readings saved before 0.1.37 (decodes as nil).
     let chroma: [Double]?
     let keys: [Key]
     let ranking: KeyRanking?
@@ -67,15 +71,15 @@ struct Reading: Codable, Equatable {
     }
 
     var result: Result {
-        Result(file: URL(fileURLWithPath: path), name: name, bpm: bpm, keys: keys.map { ($0.name, $0.percent) },
-               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma, ranking: ranking)
+        Result(file: URL(fileURLWithPath: path), name: name, bpm: bpm, keys: KeyConfidence.named(keys.map { ($0.name, $0.percent) }),
+               bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma,
+               keyLocked: path.hasPrefix("/live/") ? true : nil, ranking: ranking)
     }
 
-    /// The menu title: name, then what was read.
     var title: String {
         var parts = [name]
         if let b = Tempo.text(result) { parts.append("\(b) BPM") }
-        if let k = keys.first { parts.append(k.name) }
+        if let k = result.keys.first { parts.append(k.0) }
         return parts.joined(separator: " · ")
     }
 }

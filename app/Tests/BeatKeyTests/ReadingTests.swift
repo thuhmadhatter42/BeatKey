@@ -171,6 +171,23 @@ final class ReadingTests: XCTestCase {
         XCTAssertNil(Faceplate.confidenceLine(res([])))
     }
 
+    func testAWholeReadingIsUnsureUnderSeventyPercent() {
+        func whole(_ percent: Int, _ path: String = "/x/beat.wav") -> Result {
+            Result(file: URL(fileURLWithPath: path), name: "beat.wav", bpm: "90.0", keys: [("Cm", percent), ("Eb", 9), ("Gm", 4)])
+        }
+        XCTAssertEqual(Faceplate.confidenceLine(whole(69)), "UNSURE · Cm 69 · Eb 9 · Gm 4")
+        XCTAssertEqual(Faceplate.confidenceLine(whole(70)), "LOCKED 70%")
+        XCTAssertEqual(KeyConfidence.of(Reading(whole(30)).result), .unsure, "a file from Recent Readings")
+        XCTAssertEqual(KeyConfidence.of(Reading(whole(30, "/live/1700000000000")).result), .locked, "a Listen entry keeps its lamp")
+    }
+
+    func testARecentReadingSavedWithNothingTonalNamesNoKey() {
+        let saved = Reading(Result(file: URL(fileURLWithPath: "/x/drums.wav"), name: "drums.wav", bpm: "90.0",
+                                   keys: [("C", 0), ("Am", 0), ("G", 0)]))
+        XCTAssertTrue(saved.result.keys.isEmpty)
+        XCTAssertEqual(saved.title, "drums.wav · 90.0 BPM")
+    }
+
     func testKeyLockSettlesAfterFiveSame() {
         var l = KeyLock()
         for _ in 0..<4 { XCTAssertFalse(l.feed("Cm")) }
