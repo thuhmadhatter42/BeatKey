@@ -36,7 +36,8 @@ enum AudioApps {
         return on + off
     }
 
-    static func owner(of proc: AudioProcess, among apps: [AudioApp], parentOf: (pid_t) -> pid_t?) -> AudioApp? {
+    static func owner(of proc: AudioProcess, among apps: [AudioApp], parentOf: (pid_t) -> pid_t?,
+                      responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> AudioApp? {
         if let hit = apps.first(where: { $0.pid == proc.pid }) { return hit }
         if let id = proc.bundleID,
            let hit = apps.first(where: { id == $0.bundleID || id.hasPrefix($0.bundleID + ".") }) { return hit }
@@ -49,17 +50,18 @@ enum AudioApps {
         return nil
     }
 
-    static func playingIDs(processes: [AudioProcess], apps: [AudioApp], parentOf: (pid_t) -> pid_t?) -> Set<String> {
+    static func playingIDs(processes: [AudioProcess], apps: [AudioApp], parentOf: (pid_t) -> pid_t?,
+                           responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> Set<String> {
         Set(processes.filter(\.isPlaying).compactMap { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID })
     }
 
     static func objects(of bundleID: String, processes: [AudioProcess], apps: [AudioApp],
-                        parentOf: (pid_t) -> pid_t?) -> [AudioObjectID] {
+                        parentOf: (pid_t) -> pid_t?, responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> [AudioObjectID] {
         processes.filter { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID == bundleID }.map(\.object).sorted()
     }
 
     static func listing(apps: [AudioApp], processes: [AudioProcess]?,
-                        parentOf: (pid_t) -> pid_t?) -> Listing {
+                        parentOf: (pid_t) -> pid_t?, responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> Listing {
         guard let procs = processes else {
             noteUnavailable()
             let l = Listing(apps: ordered(apps, playing: []), playingCount: 0)
@@ -128,6 +130,8 @@ enum AudioApps {
         let n = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size))
         return n == Int32(MemoryLayout<proc_bsdinfo>.size) ? pid_t(info.pbi_ppid) : nil
     }
+
+    static func responsiblePID(_ pid: pid_t) -> pid_t? { nil }
 
     // MARK: the "can't say what is playing" log, once
 
