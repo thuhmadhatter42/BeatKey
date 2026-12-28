@@ -208,7 +208,7 @@ final class FaceModel: ObservableObject {
         if state.clips {
             if state.analyzing { return ("Reading the selection…", .info) }
             if !state.hasReading { return ("Select a clip, then press Analyze.", .info) }
-            return ("", .info)
+            return (state.bpm == nil ? state.noBPMLine : "", .info)
         }
         if state.bypass { return ("Bypassed. Not listening.", .info) }
         if state.stale { return ("New song. Listening…", .info) }
@@ -225,7 +225,7 @@ final class FaceModel: ObservableObject {
     func sendBPM() {
         guard !sendingBPM else { return }
         guard let bpm = state.bpm else {
-            show("No BPM yet.", kind: .error)
+            show(state.noBPMLine, kind: .error)
             FaceLog.send(token, what: "BPM", value: "-", ok: false, outcome: "SEND BPM pressed with no BPM yet; nothing sent")
             return
         }
