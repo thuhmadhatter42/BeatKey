@@ -72,11 +72,11 @@ final class TapPermission {
             record(granted: true)
         } catch let f as TapFault {
             if !(f.isPermission && state == .denied) { AppLog.log("\(f.logLine) (asking for system audio recording)") }
-            record(granted: false)
+            if f.isPermission { record(granted: false) }
         } catch {
             AppLog.log("ERROR ask for system audio recording: \(error)")
-            record(granted: false)
         }
         lock.lock(); asking = false; lock.unlock()
+        if state == .notDetermined { PermissionEvents.announce() }
     }
 }
