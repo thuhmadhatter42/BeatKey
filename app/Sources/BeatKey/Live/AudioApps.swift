@@ -43,21 +43,25 @@ enum AudioApps {
            let hit = apps.first(where: { id == $0.bundleID || id.hasPrefix($0.bundleID + ".") }) { return hit }
         var pid = proc.pid
         for _ in 0..<8 {
-            guard let parent = parentOf(pid), parent > 1 else { return nil }
+            guard let parent = parentOf(pid), parent > 1 else { break }
             if let hit = apps.first(where: { $0.pid == parent }) { return hit }
             pid = parent
         }
-        return nil
+        guard let responsible = responsibleFor(proc.pid) else { return nil }
+        return apps.first { $0.pid == responsible }
     }
 
     static func playingIDs(processes: [AudioProcess], apps: [AudioApp], parentOf: (pid_t) -> pid_t?,
                            responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> Set<String> {
-        Set(processes.filter(\.isPlaying).compactMap { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID })
+        Set(processes.filter(\.isPlaying).compactMap {
+            owner(of: $0, among: apps, parentOf: parentOf, responsibleFor: responsibleFor)?.bundleID
+        })
     }
 
     static func objects(of bundleID: String, processes: [AudioProcess], apps: [AudioApp],
                         parentOf: (pid_t) -> pid_t?, responsibleFor: (pid_t) -> pid_t? = { _ in nil }) -> [AudioObjectID] {
-        processes.filter { owner(of: $0, among: apps, parentOf: parentOf)?.bundleID == bundleID }.map(\.object).sorted()
+        processes.filter { owner(of: $0, among: apps, parentOf: parentOf, responsibleFor: responsibleFor)?.bundleID == bundleID }
+            .map(\.object).sorted()
     }
 
     static func listing(apps: [AudioApp], processes: [AudioProcess]?,
@@ -68,7 +72,7 @@ enum AudioApps {
             AppLog.log("add app: list built, \(l.apps.count) apps, playing-now unknown (A-Z only)")
             return l
         }
-        let playing = playingIDs(processes: procs, apps: apps, parentOf: parentOf)
+        let playing = playingIDs(processes: procs, apps: apps, parentOf: parentOf, responsibleFor: responsibleFor)
         let l = Listing(apps: ordered(apps, playing: playing), playingCount: apps.filter { playing.contains($0.bundleID) }.count)
         AppLog.log("add app: list built, \(l.apps.count) apps, \(l.playingCount) playing")
         return l
@@ -77,7 +81,7 @@ enum AudioApps {
     // MARK: the system
 
     static func current() -> Listing {
-        listing(apps: openApps(), processes: processes(), parentOf: parentPID)
+        listing(apps: openApps(), processes: processes(), parentOf: parentPID, responsibleFor: responsiblePID)
     }
 
     /// Every open regular (Dock) app with a bundle id, one per bundle id; Beat Key itself is left
@@ -122,7 +126,8 @@ enum AudioApps {
     }
 
     static func objects(of bundleID: String) -> [AudioObjectID] {
-        objects(of: bundleID, processes: processes() ?? [], apps: openApps(), parentOf: parentPID)
+        objects(of: bundleID, processes: processes() ?? [], apps: openApps(), parentOf: parentPID,
+                responsibleFor: responsiblePID)
     }
 
     static func parentPID(_ pid: pid_t) -> pid_t? {
@@ -131,7 +136,32 @@ enum AudioApps {
         return n == Int32(MemoryLayout<proc_bsdinfo>.size) ? pid_t(info.pbi_ppid) : nil
     }
 
-    static func responsiblePID(_ pid: pid_t) -> pid_t? { nil }
+    private typealias ResponsibleCall = @convention(c) (pid_t) -> pid_t
+
+    private static let responsibleCall: ResponsibleCall? = {
+        guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else {
+            AppLog.log("ERROR audio processes: this macOS does not say which app a helper works for; Safari's sound can't be told apart")
+            return nil
+        }
+        return unsafeBitCast(found, to: ResponsibleCall.self)
+    }()
+
+    private static let refusedLock = NSLock()
+    private static var refusedLogged = false
+
+    static func responsiblePID(_ pid: pid_t) -> pid_t? {
+        guard let call = responsibleCall else { return nil }
+        let app = call(pid)
+        guard app > 0 else {
+            refusedLock.lock(); defer { refusedLock.unlock() }
+            if !refusedLogged {
+                refusedLogged = true
+                AppLog.log("ERROR audio processes: macOS did not say which app process \(pid) works for")
+            }
+            return nil
+        }
+        return app == pid ? nil : app
+    }
 
     // MARK: the "can't say what is playing" log, once
 
