@@ -19,6 +19,9 @@ exec > >(while IFS= read -r l; do printf '%s %s\n' "$(date '+%F %T')" "$l" >>"$B
 STAGE=checks
 stage() { STAGE="$*"; echo "== $*"; }
 trap 'rc=$?; [ "$rc" -eq 0 ] || echo "build.sh: FAILED (exit $rc) during: $STAGE (log $BUILD_LOG)"' EXIT
+if git -C "$ROOT" rev-parse -q --verify "refs/tags/Beat-Key-$VER" >/dev/null; then
+  echo "Beat Key $VER is already released (tag Beat-Key-$VER): raise VERSION; a released installer is never built over"; exit 1
+fi
 IDENTITY="${SIGN_IDENTITY:-Developer ID Application: J Shriver (9WTFGV63S2)}"
 PROFILE="${NOTARY_PROFILE:-artemis-notary}"
 NOTARIZE=1
