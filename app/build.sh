@@ -183,6 +183,9 @@ grep -q '@executable_path/../Frameworks' <<<"$RPATHS" \
   || { echo "BeatKey has no @executable_path/../Frameworks rpath"; exit 1; }
 # ---- END sparkle ----
 
+stage "build paths out of the app"
+LEAKS="$(LC_ALL=C grep -rlaF -e "$ROOT" -e "$ROOT_P" "$OUTAPP" || true)"
+[ -z "$LEAKS" ] || { echo "ERROR build: these files in the app carry this repo's path: $LEAKS"; exit 1; }
 stage "sign app"
 codesign --force --options runtime --timestamp --entitlements "$APP/entitlements-app.plist" \
   --sign "$IDENTITY" "$OUTAPP"

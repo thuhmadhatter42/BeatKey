@@ -8,7 +8,10 @@ import pathlib
 import shutil
 import struct
 import subprocess
+import sys
 import unittest
+
+sys.dont_write_bytecode = True
 
 RES = pathlib.Path(__file__).resolve().parent.parent / "app" / "Sources" / "BeatKey" / "Resources"
 
