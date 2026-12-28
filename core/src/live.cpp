@@ -224,7 +224,7 @@ void LiveAnalyzer::use_voted_key(LiveReading &r) {
     key_votes_.push_back(r.rank);
     if (key_votes_.size() > kKeyVoteLimit) key_votes_.erase(key_votes_.begin(), key_votes_.end() - (long)kKeyVoteLimit);
     vote();
-    promote(r.rank, r.keys, key_in_use_);
+    key_in_use(r.rank, r.keys);
 }
 
 void LiveAnalyzer::set_ruled_out(uint32_t mask) {
@@ -234,7 +234,8 @@ void LiveAnalyzer::set_ruled_out(uint32_t mask) {
 
 bool LiveAnalyzer::key_in_use(KeyRank &rank, KeyGuess keys[3]) const {
     if (!last_ranked_) return false;
-    rank = key_votes_.back();
+    rank = *std::find_if(key_votes_.rbegin(), key_votes_.rend(),
+                         [this](const KeyRank &v) { return first_allowed(v, ruled_) == key_in_use_; });
     promote(rank, keys, key_in_use_);
     return true;
 }

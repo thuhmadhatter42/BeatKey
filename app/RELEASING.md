@@ -25,16 +25,18 @@ release must carry an `appcast.xml`, or update checks fail with a 404.
 
 1. Bump `VERSION` (last number +1). The version is both `CFBundleVersion` and
    `CFBundleShortVersionString`, and Sparkle compares it, so it must only go up.
-2. Build: `app/build.sh`. It ends with `app/build/Beat-Key-<ver>.pkg`, the ONE installer: the download for
+2. Commit everything on `main` (tracked files clean).
+3. Build: `app/build.sh`. It ends with `app/build/Beat-Key-<ver>.pkg`, the ONE installer: the download for
    people and the Sparkle update. It is signed (`Developer ID Installer: J Shriver (9WTFGV63S2)`, override
    `PKG_SIGN_IDENTITY`), notarized and stapled. `app/build/appcast.xml` has one item for that pkg, EdDSA-signed
    (`sign_update` on the pkg), enclosure
    `https://github.com/thuhmadhatter42/BeatKey/releases/download/Beat-Key-<ver>/Beat-Key-<ver>.pkg` with
    `sparkle:installationType="package"`. There is no DMG. `--no-notarize` stops after signing the pkg and writes no appcast.
-3. Commit everything (the script needs HEAD on `main` with tracked files clean), then publish with
-   `bash tools/publish.sh`, which reads `VERSION`. Since 0.1.62 it does all of this in three phases
+   Its last step writes the version and the commit it was built from to `app/build/built-from`.
+   Any commit after this step means building again.
+4. Publish with `bash tools/publish.sh`, which reads `VERSION`. Since 0.1.62 it does all of this in three phases
    and logs to `app/build/publish-<ver>.log`:
-   - checks, nothing changed anywhere: pkg stapled and signed (`pkgutil --check-signature`), `appcast.xml` names `<ver>`
+   - checks, nothing changed anywhere: HEAD on `main`, tracked files clean, `app/build/built-from` names HEAD, pkg stapled and signed (`pkgutil --check-signature`), `appcast.xml` names `<ver>`
      with the pkg as its enclosure, the tag `Beat-Key-<ver>` and the GitHub release do not exist yet, Sofia reachable and not
      already holding `Beat-Key-<ver>.pkg`;
    - publish: tag, push `main` and the tag, the pkg to Sofia

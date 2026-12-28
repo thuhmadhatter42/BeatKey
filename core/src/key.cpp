@@ -19,13 +19,14 @@ const char *const kMinor[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#",
 const double kBgateMajor[12] = {1.00, 0.00, 0.42, 0.00, 0.53, 0.37, 0.00, 0.77, 0.00, 0.38, 0.21, 0.30};
 const double kBgateMinor[12] = {1.00, 0.00, 0.36, 0.39, 0.00, 0.38, 0.00, 0.74, 0.27, 0.00, 0.42, 0.23};
 
-const float kPcpThreshold = 0.2f;        // PCP_THRESHOLD, compared in float32 as numpy does
+const float kPcpThreshold = 0.2f;
 const double kDecisiveMargin = 0.20;
 const double kFifthNoteAbsent = 0.20;
 const double kFifthNotePresent = 0.35;
 const double kParallelThirdRatio = 1.3;
-const double kRetuneCents = 5.0;         // TUNING_RETUNE_CENTS
-const double kTuningMinHz = 200.0;       // TUNING_MIN_HZ
+const double kFlatNotes = 0.10;
+const double kRetuneCents = 5.0;
+const double kTuningMinHz = 200.0;
 
 using Scores = KeyScores;
 
@@ -111,6 +112,14 @@ int audio_winner(const Scores &scores, const std::array<float, 12> &ungated) {
     if (sub_note >= kFifthNotePresent * (double)top && dom_note <= kFifthNoteAbsent * (double)top) return sub;
     if (dom_note >= kFifthNotePresent * (double)top && sub_note <= kFifthNoteAbsent * (double)top) return dom;
     return k1;
+}
+
+bool flat(const std::array<float, 12> &notes) {
+    const std::vector<double> v(notes.begin(), notes.end());
+    const double mean = np::mean(v);
+    double sum = 0;
+    for (double n : v) sum += (n - mean) * (n - mean);
+    return std::sqrt(sum / 12) < kFlatNotes * mean;
 }
 
 int third_of(int key) { return (key / 2 + (key % 2 ? 3 : 4)) % 12; }
@@ -212,15 +221,16 @@ KeyReading key_reading(const std::vector<HpcpFrame> &frames_440, const std::vect
     float top = 0.0f;
     for (const HpcpFrame &f : *H)
         for (float v : f) top = std::max(top, v);
-    if (H->empty() || top == 0.0f) {
+    const bool heard_any = !H->empty() && top > 0.0f;
+    const HpcpFrame avg = heard_any ? mean_frames(*H, 0, H->size()) : HpcpFrame{};
+    const std::array<float, 12> ungated = hpcp_to_pcp12(avg, false);
+    if (!heard_any || flat(ungated)) {
         out.keys[0] = {"C", 0.0};
         out.keys[1] = {"Am", 0.0};
         out.keys[2] = {"G", 0.0};
     } else {
-        const HpcpFrame avg = mean_frames(*H, 0, H->size());
         const std::array<float, 12> pcp = hpcp_to_pcp12(avg, true);
         const Scores scores = key_scores(pcp.data());
-        const std::array<float, 12> ungated = hpcp_to_pcp12(avg, false);
         const int win = audio_winner(scores, ungated);
         double heard[12];
         for (int i = 0; i < 12; i++) heard[i] = (double)ungated[(size_t)i];

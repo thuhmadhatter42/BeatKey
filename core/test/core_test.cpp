@@ -22,6 +22,7 @@
 #include <cstring>
 #include <fstream>
 #include <mutex>
+#include <random>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -89,11 +90,9 @@ void write_bytes(const std::string &path, const std::string &bytes) {
 
 void sleep_ms(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-// A made-up clip: an A-minor chord with a click every beat at `bpm`.  Deterministic.
-std::vector<float> clip(double rate, double secs, double bpm) {
+std::vector<float> clip(double rate, double secs, double bpm, const std::vector<double> &notes = {220.0, 261.6256, 329.6276}) {
     const size_t n = (size_t)(rate * secs);
     std::vector<float> x(n);
-    const double notes[3] = {220.0, 261.6256, 329.6276};
     const double beat = 60.0 / bpm;
     for (size_t i = 0; i < n; i++) {
         const double t = (double)i / rate;
@@ -103,6 +102,13 @@ std::vector<float> clip(double rate, double secs, double bpm) {
         v += 0.5 * std::exp(-since * 60.0) * std::sin(2 * M_PI * 1800.0 * since);
         x[i] = (float)v;
     }
+    return x;
+}
+
+std::vector<float> noise(double rate, double secs, unsigned seed) {
+    std::mt19937 gen(seed);
+    std::vector<float> x((size_t)(rate * secs));
+    for (float &v : x) v = 0.2f * ((float)gen() / 4294967296.0f - 0.5f);
     return x;
 }
 
@@ -473,6 +479,11 @@ void test_file() {
     std::vector<float> zeros(48000 * 5, 0.0f);
     CHECK(bk_analyze_buffer(zeros.data(), zeros.size(), 48000, &r, err, sizeof err) == BK_OK, "silence: %s", err);
     CHECK(std::string(r.keys[0].name) == "C" && r.keys[0].percent == 0.0, "silence key %s %.1f", r.keys[0].name, r.keys[0].percent);
+    for (unsigned seed = 0; seed < 4; seed++) {
+        const std::vector<float> hiss = noise(48000, 20.0, seed);
+        CHECK(bk_analyze_buffer(hiss.data(), hiss.size(), 48000, &r, err, sizeof err) == BK_OK, "noise: %s", err);
+        CHECK(r.keys[0].percent == 0.0, "noise %u named %s at %.1f%%", seed, r.keys[0].name, r.keys[0].percent);
+    }
 
     // refusals
     mark = log_mark();
@@ -622,6 +633,31 @@ void test_live() {
         std::vector<bk::LiveEvent> flush;
         one.new_song("title", flush);
         CHECK(one.ruled_out() == 0, "a new song kept the keys ruled out");
+    }
+
+    {
+        const size_t step = bk::LiveAnalyzer::chunk_samples(44100);
+        std::vector<float> song = clip(44100, 14.0, 120);
+        const std::vector<float> turn = clip(44100, 30.0, 120, {293.6648, 369.9944, 440.0});
+        song.insert(song.end(), turn.begin(), turn.end());
+        bk::LiveAnalyzer one(44100);
+        std::vector<bk::LiveEvent> ev;
+        int readings = 0, below = 0, changes = 0;
+        std::string last;
+        for (size_t at = 0; at + step <= song.size(); at += step) {
+            ev.clear();
+            one.push(song.data() + at, step, ev);
+            for (const bk::LiveEvent &e : ev) {
+                if (e.type != bk::LiveEvent::Reading) continue;
+                const bk::KeyGuess *k = e.reading.keys;
+                readings++;
+                below += k[0].percent < std::max(k[1].percent, k[2].percent);
+                changes += !last.empty() && last != k[0].name;
+                last = k[0].name;
+            }
+        }
+        CHECK(readings >= 15 && changes >= 1, "the clip made %d readings and %d key changes", readings, changes);
+        CHECK(below == 0, "the key in use showed a lower percentage than a key under it in %d of %d readings", below, readings);
     }
 
     {

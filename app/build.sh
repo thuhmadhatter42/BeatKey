@@ -19,6 +19,9 @@ exec > >(while IFS= read -r l; do printf '%s %s\n' "$(date '+%F %T')" "$l" >>"$B
 STAGE=checks
 stage() { STAGE="$*"; echo "== $*"; }
 trap 'rc=$?; [ "$rc" -eq 0 ] || echo "build.sh: FAILED (exit $rc) during: $STAGE (log $BUILD_LOG)"' EXIT
+if git -C "$ROOT" rev-parse -q --verify "refs/tags/Beat-Key-$VER" >/dev/null; then
+  echo "Beat Key $VER is already released (tag Beat-Key-$VER): raise VERSION; a released installer is never built over"; exit 1
+fi
 IDENTITY="${SIGN_IDENTITY:-Developer ID Application: J Shriver (9WTFGV63S2)}"
 PROFILE="${NOTARY_PROFILE:-artemis-notary}"
 NOTARIZE=1
@@ -46,6 +49,11 @@ for f in "$APP/icon/BeatKey.icns" "$APP/icon/Assets.xcassets/AppIcon.appiconset/
   [ -f "$f" ] || { echo "missing $f (icon: app/icon/BeatKey.icns from source-golden-key.png)"; exit 1; }
 done
 echo "== $APP_NAME $VER"
+
+SOURCE="$(git -C "$ROOT" rev-parse HEAD)" || { echo "could not read the commit this build is made from"; exit 1; }
+CHANGED="$(git -C "$ROOT" status --porcelain --untracked-files=no)" || { echo "could not ask git for uncommitted changes"; exit 1; }
+[ -z "$CHANGED" ] || SOURCE="$SOURCE-dirty"
+echo "built from $SOURCE"
 
 stage "analysis core (core/build.sh: libbeatkey.a, what the app links)"
 sh "$ROOT/core/build.sh"
@@ -198,7 +206,7 @@ stage "pkg"
 # postinstall opens Beat Key for the logged-in user, except when Sparkle is installing (Sparkle relaunches) (log lines "Beat Key postinstall:" in /var/log/install.log and
 # in ~/Library/Logs/Beat Key/install.log; the plug-in packages log the same way).
 PK="$B/pkg-stage"
-rm -rf "$PK" "$PKG"
+rm -rf "$PK" "$PKG" "$B/built-from"
 mkdir -p "$PK/root" "$PK/scripts" "$PK/pkgs"
 ditto "$OUTAPP" "$PK/root/$APP_NAME.app"
 cp "$APP/pkg/postinstall" "$PK/scripts/postinstall"; chmod 755 "$PK/scripts/postinstall"
@@ -284,4 +292,5 @@ xmllint --noout "$APPCAST"
   "$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$ENC")"
 echo "appcast: $APPCAST"
 # ---- END sparkle ----
+printf '%s %s\n' "$VER" "$SOURCE" > "$B/built-from"
 echo "done: $PKG"
