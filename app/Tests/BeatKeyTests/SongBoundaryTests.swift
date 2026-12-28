@@ -219,6 +219,28 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertNil(tracker.song?.title)
     }
 
+    func testNewSongAsksForTheNameAgain() {
+        var clock = t0
+        let w = FakeWatcher()
+        let tracker = SongTracker(makeWatcher: { w }, now: { clock })
+        let recents = store()
+        tracker.recents = recents
+        tracker.begin(signal: FakeSignal())
+        tracker.observe(.ready)
+        w.asks[0]("X - One")
+        clock += 5
+        XCTAssertTrue(tracker.newSong())
+        XCTAssertNil(tracker.title)
+        guard w.asks.count == 2 else { return XCTFail("New Song asked for no name: \(w.asks.count) ask(s)") }
+        w.asks[1]("X - One")
+        XCTAssertTrue(tracker.observe(.boundary(LiveBoundary(reason: .title))), "the analyzer's answer to New Song")
+        XCTAssertEqual(tracker.title, "X - One")
+        clock += 30
+        tracker.observe(.reading(reading("Am", 90)))
+        tracker.end()
+        XCTAssertEqual(recents.readings.map(\.name), ["X - One"])
+    }
+
     func testSpotifyNotificationGivesTheTrackOnlyWhilePlaying() {
         let f = PlayerFormat.spotify
         XCTAssertEqual(f.note.rawValue, "com.spotify.client.PlaybackStateChanged")
