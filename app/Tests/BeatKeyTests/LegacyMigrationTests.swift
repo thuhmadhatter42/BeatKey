@@ -110,6 +110,30 @@ final class LegacyMigrationTests: XCTestCase {
         XCTAssertTrue(logged.contains { $0.contains("3 moved") == false && $0.contains("2 moved, 1 left") })
     }
 
+    func testAnotherAppsFolderUnderTheOldNameIsLeftAlone() throws {
+        let m = make()
+        let theirs = ["Defaults/favourites.plist", "profiles", "bin/helper", "bin/.config"]
+        for f in theirs { try write("theirs", m.oldSupport.appendingPathComponent(f)) }
+        try write("ours", m.oldSupport.appendingPathComponent("youtube-cookies.txt"))
+        try write("ours", m.oldSupport.appendingPathComponent("bin/yt-dlp"))
+        for _ in 0..<2 { m.mergeSupport() }
+        for f in theirs {
+            XCTAssertEqual(try? String(contentsOf: m.oldSupport.appendingPathComponent(f)), "theirs", f)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: m.newSupport.appendingPathComponent(f).path), f)
+        }
+        XCTAssertEqual(try? String(contentsOf: m.newSupport.appendingPathComponent("youtube-cookies.txt")), "ours")
+        XCTAssertEqual(try? String(contentsOf: m.newSupport.appendingPathComponent("bin/yt-dlp")), "ours")
+        XCTAssertTrue(logged.contains { $0.contains("not Beat Key's") }, logged.joined(separator: "\n"))
+    }
+
+    func testAFolderWithNothingOfOursIsNotTouched() throws {
+        let m = make()
+        try write("theirs", m.oldSupport.appendingPathComponent("Defaults/favourites.plist"))
+        m.mergeSupport()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: m.newSupport.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: m.oldSupport.appendingPathComponent("Defaults/favourites.plist").path))
+    }
+
     func testFolderMergeWithoutAnOldFolderDoesNothing() {
         let m = make()
         m.mergeSupport()
@@ -119,12 +143,12 @@ final class LegacyMigrationTests: XCTestCase {
 
     func testFolderMergeIsOneShot() throws {
         let m = make()
-        try write("a", m.oldSupport.appendingPathComponent("a.txt"))
+        try write("a", m.oldSupport.appendingPathComponent("youtube-cookies.txt"))
         m.mergeSupport()
         logged = []
         m.mergeSupport()
         XCTAssertTrue(logged.isEmpty)
-        XCTAssertEqual(try String(contentsOf: m.newSupport.appendingPathComponent("a.txt")), "a")
+        XCTAssertEqual(try String(contentsOf: m.newSupport.appendingPathComponent("youtube-cookies.txt")), "a")
     }
 
     func testLoginItemSwapKeepsOnAndRemovesTheOldAgent() throws {

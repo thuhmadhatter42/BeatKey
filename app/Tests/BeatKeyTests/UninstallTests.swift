@@ -93,6 +93,60 @@ final class UninstallTests: XCTestCase {
         XCTAssertTrue(exists("Applications/Other.app"), "nothing else is touched")
     }
 
+    private func oldApp(bundleID: String) throws {
+        let c = root.appendingPathComponent("Applications/\(LegacyName.stem).app/Contents")
+        try FileManager.default.createDirectory(at: c, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": bundleID], format: .binary, options: 0)
+            .write(to: c.appendingPathComponent("Info.plist"))
+    }
+
+    private func put(_ rel: String) throws {
+        let u = root.appendingPathComponent(rel)
+        try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "x".write(to: u, atomically: true, encoding: .utf8)
+    }
+
+    private func uninstallBeatKey(keep: Bool = false) throws -> String {
+        let s = try script()
+        let real = s.deletingLastPathComponent().appendingPathComponent("uninstall.manifest")
+        let m = FileManager.default.fileExists(atPath: real.path) ? real : URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().appendingPathComponent("../../uninstall/uninstall.manifest").standardizedFileURL
+        let (rc, out) = HouseUninstall.runPlain(script: s, args: ["--manifest", m.path, "--home", home.path, "--root", root.path]
+            + (keep ? ["--keep-data"] : []))
+        XCTAssertEqual(rc, 0, out)
+        return out
+    }
+
+    func testAnotherAppUnderTheOldNameSurvivesOurUninstall() throws {
+        try oldApp(bundleID: "com.example.browser")
+        let old = "Users/u/Library/Application Support/\(LegacyName.stem)"
+        for f in ["Defaults/favourites.plist", "profiles", "bin/helper"] { try put("\(old)/\(f)") }
+        try put("\(old)/youtube-cookies.txt")
+        try put("\(old)/bin/yt-dlp")
+        let out = try uninstallBeatKey()
+        XCTAssertTrue(exists("Applications/\(LegacyName.stem).app/Contents/Info.plist"), out)
+        for f in ["Defaults/favourites.plist", "profiles", "bin/helper"] { XCTAssertTrue(exists("\(old)/\(f)"), f) }
+        for f in ["youtube-cookies.txt", "bin/yt-dlp"] { XCTAssertFalse(exists("\(old)/\(f)"), f) }
+        XCTAssertTrue(out.contains("not Beat Key's"), out)
+    }
+
+    func testOurOwnOldAppAndFolderStillGo() throws {
+        try oldApp(bundleID: LegacyName.bundleID)
+        let old = "Users/u/Library/Application Support/\(LegacyName.stem)"
+        for f in ["youtube-cookies.txt", "bin/yt-dlp", "bin/deno", ".last-ytdlp-upgrade"] { try put("\(old)/\(f)") }
+        let out = try uninstallBeatKey()
+        XCTAssertFalse(exists("Applications/\(LegacyName.stem).app"), out)
+        XCTAssertFalse(exists(old), out)
+    }
+
+    func testFilesThatAreNotOursInOurFolderSurviveOurUninstall() throws {
+        let ours = "Users/u/Library/Application Support/Beat Key"
+        for f in ["Defaults/favourites.plist", "profiles", "DAW/MIDI/a.mid", "youtube-cookies.txt", "bin/yt-dlp"] { try put("\(ours)/\(f)") }
+        let out = try uninstallBeatKey()
+        for f in ["Defaults/favourites.plist", "profiles"] { XCTAssertTrue(exists("\(ours)/\(f)"), "\(f)\n\(out)") }
+        for f in ["DAW", "youtube-cookies.txt", "bin"] { XCTAssertFalse(exists("\(ours)/\(f)"), f) }
+    }
+
     func testKeepMySettingsLeavesTheData() throws {
         let s = try script()
         let outcome = HouseUninstall.perform(keepSettings: true, script: s, manifest: manifest, home: home.path,
