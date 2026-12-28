@@ -735,6 +735,8 @@ void bkp_new_song(bkp_instance *p) {
     if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
     set_held(p, false, bk_reading{});
     set_given(p, nullptr, nullptr);
+    if (p->pin[0] || p->mult)
+        bkp_log(p, "new song: the set key %s and tempo factor %d are cleared", p->pin[0] ? p->pin : "none", p->mult);
     clear_choices(p);
     note(p);
 }
@@ -752,6 +754,7 @@ int bkp_set_reading(bkp_instance *p, const bk_reading *r, const char *name, cons
     {
         std::lock_guard<std::mutex> g(p->mu);
         set_given(p, r, name);
+        p->clip_named.store(false);
         if (p->clips.load() && bk_ready()) set_why_not(p, "");
         note(p);
     }
@@ -983,6 +986,9 @@ int bkp_state_load(bkp_instance *p, const uint8_t *buf, size_t len, char *err, s
     memcpy(p->pin, (flags & 1) ? pin : "\0\0\0", 4);
     p->pin_idx.store((flags & 1) ? bk_key_index(pin) : -1);
     p->mult = mult;
+    const bool same_clip = has && p->has_held && x.secs == p->held.secs && x.bpm_exact == p->held.bpm_exact &&
+                           !strcmp(x.keys[0].name, p->held.keys[0].name);
+    if (!same_clip) p->clip_named.store(false);
     set_held(p, has, x);
     set_given(p, nullptr, nullptr);
     note(p);
