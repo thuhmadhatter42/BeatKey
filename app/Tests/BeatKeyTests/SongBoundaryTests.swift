@@ -225,7 +225,9 @@ final class SongBoundaryTests: XCTestCase {
         let tracker = SongTracker(makeWatcher: { w }, now: { clock })
         let recents = store()
         tracker.recents = recents
-        tracker.begin(signal: FakeSignal())
+        let signal = FakeSignal()
+        defer { withExtendedLifetime(signal) {} }
+        tracker.begin(signal: signal)
         tracker.observe(.ready)
         w.asks[0]("X - One")
         clock += 5
