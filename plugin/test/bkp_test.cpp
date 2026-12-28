@@ -915,6 +915,8 @@ void test_faces() {
         CHECK(bkp_changes(p) > c, "%s: no change counted", k.name);
         CHECK(wait_hook(h), "%s: the change thread was not woken", k.name);
     }
+    bkp_set_pin(p, "Am");
+    bkp_set_tempo_mult(p, 1);
     sleep_ms(30);
     const std::vector<Kind> same = {
         {"the same pin", [&] { bkp_set_pin(p, "Am"); }},
@@ -1146,7 +1148,8 @@ void test_given() {
 
     bkp_new_song(p);
     CHECK(bkp_reading_name(p, name, sizeof name)[0] == 0, "New Song kept the file");
-    CHECK(bkp_key_in_use(p, key, sizeof key) != 0 || strcmp(key, "Ebm"), "New Song kept the given key");
+    CHECK(bkp_key_in_use(p, key, sizeof key) != 0, "New Song kept the key %s", key);
+    CHECK(bkp_bpm_in_use(p, &bpm) != 0, "New Song kept the BPM %.2f", bpm);
     feed(p, clip(44100, 16.0, 120), 44100);
     bkp_key_in_use(p, key, sizeof key);
     CHECK(!strcmp(key, "Am"), "listening did not come back after New Song: %s", key);
@@ -1162,6 +1165,45 @@ void test_given() {
     bkp_key_in_use(c, key, sizeof key);
     CHECK(!strcmp(key, "Am") && bkp_reading_name(c, name, sizeof name)[0] == 0, "Analyze after an import shows %s from '%s'", key, name);
     bkp_destroy(c);
+}
+
+void test_new_song() {
+    printf("== New Song: the old song's key and BPM, the set key and x2 are gone at once\n");
+    bkp_instance *p = make("TEST-MIDI");
+    uint8_t t[BKP_MIDI_KEYS][BKP_MIDI_NOTES];
+    table(t);
+    bkp_midi_event ev[BKP_MIDI_EVENTS];
+    CHECK(bkp_prepare(p, 44100) == 0 && bkp_midi_enable(p, t, 3, 90) == 0, "instance");
+    feed(p, clip(44100, 16.0, 120), 44100);
+    CHECK(wait_bpm(p), "no reading with a BPM");
+    CHECK(bkp_midi_process(p, 1, ev) == 3, "no chord before New Song");
+    CHECK(bkp_set_pin(p, "Ebm") == 0 && bkp_set_tempo_mult(p, 1) == 0, "set key and x2");
+    CHECK(bkp_midi_process(p, 1, ev) == 6, "the set key's chord did not go out");
+
+    bkp_new_song(p);
+    char key[8], pin[8];
+    double bpm = 0;
+    bk_snapshot s;
+    const int offs = bkp_midi_process(p, 1, ev);
+    CHECK(offs == 3 && ev[0].status == 0x80 && bkp_midi_sounding(p) == -1, "the chord was not ended at New Song (%d events)", offs);
+    bkp_snapshot(p, &s);
+    CHECK(!s.has_reading, "the old reading is still there right after New Song");
+    CHECK(bkp_pin(p, pin, sizeof pin)[0] == 0, "New Song kept the set key %s", pin);
+    CHECK(bkp_tempo_mult(p) == 0, "New Song kept the tempo factor %d", bkp_tempo_mult(p));
+    sleep_ms(300);
+    CHECK(bkp_key_in_use(p, key, sizeof key) != 0, "the old key %s came back after New Song", key);
+    CHECK(bkp_bpm_in_use(p, &bpm) != 0, "the old BPM %.2f came back after New Song", bpm);
+    CHECK(bkp_midi_process(p, 1, ev) == 0 && bkp_midi_sounding(p) == -1, "a chord came back after New Song");
+
+    uint8_t blob[BKP_STATE_CAP];
+    char err[256] = {0};
+    const size_t len = bkp_state_save(p, blob, sizeof blob);
+    bkp_instance *q = make("TEST");
+    CHECK(len > 0 && bkp_state_load(q, blob, len, err, sizeof err) == 0, "state: %s", err);
+    bkp_snapshot(q, &s);
+    CHECK(!s.has_reading && bkp_key_in_use(q, key, sizeof key) != 0 && bkp_tempo_mult(q) == 0, "the session saved the old song");
+    bkp_destroy(q);
+    bkp_destroy(p);
 }
 
 }  // namespace
@@ -1331,7 +1373,7 @@ int main(int argc, char **argv) {
     if (want("state")) { test_state(); test_aax_chunk(); }
     if (want("marker")) test_marker();
     if (want("clip")) { test_clip(); test_clip_name(); }
-    if (want("midi")) test_midi();
+    if (want("midi")) { test_midi(); test_new_song(); }
     if (want("given")) test_given();
     if (want("faces")) test_faces();
     printf("bkp_test: %d checks, %d failed\n", g_checks, g_failed);

@@ -828,14 +828,20 @@ void test_live() {
         CHECK(log_has_since(mark, "ruleout: 1 key(s) ruled out"), "no log line for the rule-out");
     }
 
-    // new song: the song number goes up, the old reading is marked stale by it
     const uint64_t seq_before = s.seq;
     mark = log_mark();
     bk_analyzer_new_song(a);
+    bk_snapshot at_once;
+    bk_analyzer_snapshot(a, &at_once);
+    const int key_at_once = bk_analyzer_key(a);
+    CHECK(at_once.has_reading == 0 && key_at_once == -2, "right after new song the old song is still there: has_reading %d, key %d",
+          at_once.has_reading, key_at_once);
     CHECK(await_seq(a, waker, seq_before + 1, s), "new_song: expected a snapshot after seq %llu, the worker gave none for %lld s", (unsigned long long)seq_before, (long long)kStall.count());
     CHECK(s.song == 1 && s.reading_song == 0 && s.seq > seq_before, "song %llu reading_song %llu", (unsigned long long)s.song, (unsigned long long)s.reading_song);
     CHECK(log_has_since(mark, "new song: announced"), "no log line for the new song");
-    CHECK(s.reading.ruled_out == 0 && bk_analyzer_key(a) == bk_reading_key(&s.reading), "a new song kept the keys ruled out (%08x)", s.reading.ruled_out);
+    CHECK(s.reading.ruled_out == 0, "a new song kept the keys ruled out (%08x)", s.reading.ruled_out);
+    CHECK(s.has_reading == 0 && bk_analyzer_key(a) == -2, "a new song kept the old reading: has_reading %d, key %d", s.has_reading,
+          bk_analyzer_key(a));
     CHECK(log_has_since(mark, "ruleout: cleared 1 key(s)"), "no log line for the rule-out clearing");
     CHECK(s.song_why == BK_SONG_ANNOUNCED, "song_why %d after bk_analyzer_new_song", s.song_why);
 
