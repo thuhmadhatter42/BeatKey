@@ -56,6 +56,18 @@ class BuildShLogTest(unittest.TestCase):
         log = self.tmp / "app" / "build" / f"build-{V}.log"
         return r, r.stdout + r.stderr, (log.read_text() if log.exists() else "")
 
+    def test_a_released_version_is_never_built_over(self):
+        released = self.tmp / "app" / "build" / f"Beat-Key-{V}.pkg"
+        released.parent.mkdir()
+        released.write_text("released")
+        (self.bin / "git").write_text(f'#!/bin/bash\n[[ "$*" == *refs/tags/Beat-Key-{V} ]]\n')
+        (self.bin / "git").chmod(0o755)
+        r, out, log = self.run_build()
+        self.assertNotEqual(r.returncode, 0, out)
+        self.assertIn(f"Beat Key {V} is already released", log)
+        self.assertNotIn("== analysis core", log)
+        self.assertEqual(released.read_text(), "released")
+
     def test_refusal_at_the_checks_is_logged(self):
         r, out, log = self.run_build(STUB_NO_IDENTITY="1")
         self.assertNotEqual(r.returncode, 0, out)
