@@ -79,6 +79,41 @@ final class ChordInTests: XCTestCase {
         XCTAssertFalse(ChordPaste.isCopy(key: 8, flags: .maskCommand, mark: ChordPaste.passMark))
     }
 
+    private func taken(after key: CGKeyCode, _ flags: CGEventFlags, in writer: ClipWriter) throws -> (taken: Bool, pasted: Int) {
+        let paste = ChordPaste()
+        paste.frontPid = { 1 }
+        paste.writer = { _ in writer }
+        paste.changeCount = { 1 }
+        paste.mayListen = { false }
+        var pasted = 0
+        paste.arm(ClipChord(notes: [60], bars: 1), change: 1) { _, _ in pasted += 1 }
+        func press(_ key: CGKeyCode, _ flags: CGEventFlags) throws -> Bool {
+            let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true))
+            event.flags = flags
+            return paste.takes(.keyDown, event)
+        }
+        XCTAssertFalse(try press(key, flags), "the copy key itself always goes to the DAW")
+        let taken = try press(ChordPaste.vKey, .maskCommand)
+        return (taken, pasted)
+    }
+
+    func testAPlainCopyOrCutInProToolsGivesCommandVBack() throws {
+        let copies: [(CGKeyCode, CGEventFlags)] = [(8, []), (7, []), (8, .maskControl), (7, .maskControl), (8, .maskCommand)]
+        for (key, flags) in copies {
+            let got = try taken(after: key, flags, in: ProToolsClipWriter.shared)
+            XCTAssertFalse(got.taken, "key \(key) flags \(flags.rawValue)")
+            XCTAssertEqual(got.pasted, 0, "key \(key) flags \(flags.rawValue)")
+        }
+    }
+
+    func testAPlainCOutsideProToolsLeavesTheChordOnCommandV() throws {
+        for writer: ClipWriter in [LogicClipWriter.shared, LiveClipWriter.shared] {
+            let got = try taken(after: 8, [], in: writer)
+            XCTAssertTrue(got.taken, writer.daw.name)
+            XCTAssertEqual(got.pasted, 1, writer.daw.name)
+        }
+    }
+
     func testOnlyAPlainCommandVIsTaken() {
         XCTAssertTrue(ChordPaste.isPaste(key: 9, flags: .maskCommand, mark: 0))
         XCTAssertFalse(ChordPaste.isPaste(key: 9, flags: [.maskCommand, .maskShift], mark: 0))
