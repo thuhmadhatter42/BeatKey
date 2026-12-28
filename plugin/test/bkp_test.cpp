@@ -785,6 +785,28 @@ void test_clip_name() {
     bkp_clip_rendered(p);
     CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a render without a new Analyze is named '%s'", suffix);
 
+    bk_reading other{};
+    CHECK(analyze(x), "the fourth clip: %s", err);
+    uint8_t own[BKP_STATE_CAP];
+    const size_t own_len = bkp_state_save(p, own, sizeof own);
+    CHECK(own_len > 0 && bkp_state_load(p, own, own_len, err, sizeof err) == 0, "its own state: %s", err);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == 0, "the host handing the clip's own state back took its name away");
+    bk_snapshot shown;
+    bkp_snapshot(p, &shown);
+    other = shown.reading;
+    other.bpm = other.bpm_exact = 93.0;
+    CHECK(bkp_set_reading(p, &other, "another song.wav", "a file") == 0, "import");
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "an imported file named the clip '%s'", suffix);
+
+    bkp_instance *preset = make("AAX");
+    bkp_use_clips(preset);
+    CHECK(bkp_set_reading(preset, &other, "another song.wav", "a file") == 0, "preset reading");
+    uint8_t saved[BKP_STATE_CAP];
+    const size_t saved_len = bkp_state_save(preset, saved, sizeof saved);
+    bkp_destroy(preset);
+    CHECK(analyze(x) && saved_len > 0 && bkp_state_load(p, saved, saved_len, err, sizeof err) == 0, "preset: %s", err);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a preset named the clip '%s'", suffix);
+
     CHECK(!analyze(bad), "a clip of NaN was read");
     CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a clip that was not read is named '%s'", suffix);
     bkp_destroy(p);
