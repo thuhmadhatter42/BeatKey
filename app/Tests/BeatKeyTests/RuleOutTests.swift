@@ -249,6 +249,24 @@ final class RuleOutTests: XCTestCase {
         XCTAssertEqual(log.entry()?.ranking, F.beatRanking)
     }
 
+    func testASongWhoseLockedKeyWasRuledOutIsNotSavedUnderThatKey() throws {
+        var log = SongLog(started: Date(timeIntervalSince1970: 1_000))
+        var locked = F.result(file: LiveSession.songFile(1), name: "LIVE")
+        locked.keyLocked = true
+        log.feed(locked, secs: 20)
+        XCTAssertEqual(log.entry()?.keys.first?.0, "Ebm")
+        let mask = KeyRanking.bit(F.ebm)
+        var after = locked
+        after.keys = F.beatRanking.choices(mask)
+        after.ruledOut = mask
+        after.keyLocked = false
+        log.feed(after, secs: 20)
+        let saved = try XCTUnwrap(log.entry())
+        XCTAssertEqual(saved.keys.first?.0, after.keys.first?.0)
+        XCTAssertNotEqual(saved.keys.first?.0, "Ebm")
+        XCTAssertEqual(saved.keyLocked, false)
+    }
+
     func testAFileRulingSurvivesALiveSongChange() {
         let s = F.settings(), m = FaceplateModel()
         s.ruleOut("Ebm", of: F.result(), from: .topKeys)
@@ -562,7 +580,7 @@ final class RuleOutTests: XCTestCase {
         let shown = try XCTUnwrap(c.state.result).respelled()
         XCTAssertEqual(names(shown.keys), ["Ebm", "Bbm", "F#"])
         XCTAssertEqual(shown.ruledOut, 0)
-        XCTAssertFalse(shown.keyLocked, "the five readings were F#'s")
+        XCTAssertEqual(shown.keyLocked, false, "the five readings were F#'s")
     }
 
     func testTheCoreRefusesRulingsItCannotHonour() {

@@ -79,12 +79,13 @@ final class ChordInTests: XCTestCase {
         XCTAssertFalse(ChordPaste.isCopy(key: 8, flags: .maskCommand, mark: ChordPaste.passMark))
     }
 
-    private func taken(after key: CGKeyCode, _ flags: CGEventFlags, in writer: ClipWriter) throws -> (taken: Bool, pasted: Int) {
+    private func taken(after key: CGKeyCode, _ flags: CGEventFlags, in writer: ClipWriter, typing: Bool = false) throws -> (taken: Bool, pasted: Int) {
         let paste = ChordPaste()
         paste.frontPid = { 1 }
         paste.writer = { _ in writer }
         paste.changeCount = { 1 }
         paste.mayListen = { false }
+        paste.typing = { _ in typing }
         var pasted = 0
         paste.arm(ClipChord(notes: [60], bars: 1), change: 1) { _, _ in pasted += 1 }
         func press(_ key: CGKeyCode, _ flags: CGEventFlags) throws -> Bool {
@@ -104,6 +105,13 @@ final class ChordInTests: XCTestCase {
             XCTAssertFalse(got.taken, "key \(key) flags \(flags.rawValue)")
             XCTAssertEqual(got.pasted, 0, "key \(key) flags \(flags.rawValue)")
         }
+    }
+
+    func testTypingACOrAnXInAProToolsNameFieldKeepsTheChordOnCommandV() throws {
+        for key: CGKeyCode in [8, 7] {
+            XCTAssertTrue(try taken(after: key, [], in: ProToolsClipWriter.shared, typing: true).taken, "key \(key)")
+        }
+        XCTAssertFalse(try taken(after: 8, .maskCommand, in: ProToolsClipWriter.shared, typing: true).taken)
     }
 
     func testAPlainCOutsideProToolsLeavesTheChordOnCommandV() throws {

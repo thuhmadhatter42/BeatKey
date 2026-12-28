@@ -19,6 +19,7 @@ final class ChordPaste {
     var frontPid: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     var writer: (pid_t) -> ClipWriter? = { ClipWriters.writer(pid: $0) }
     var changeCount: () -> Int = { NSPasteboard.general.changeCount }
+    var typing: (pid_t) -> Bool = { _ in false }
     var mayListen: () -> Bool = { SystemPermissions.isGranted(.accessibility) }
 
     func arm(_ chord: ClipChord, change: Int, onPaste: @escaping (ClipChord, pid_t) -> Void) {
