@@ -142,14 +142,32 @@ final class DAWWatcher: ObservableObject {
     static let shared = DAWWatcher()
     @Published private(set) var last: DAW?
     private var token: NSObjectProtocol?
+    private var before: Before = .unseen
+
+    enum Before: Equatable { case unseen, other, daw(DAW) }
 
     private init() {
         let ws = NSWorkspace.shared
-        if let f = ws.frontmostApplication, let d = DAW.from(bundleID: f.bundleIdentifier, name: f.localizedName) { last = d }
+        if let f = ws.frontmostApplication { activated(f) }
         token = ws.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] n in
-            guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                  let d = DAW.from(bundleID: app.bundleIdentifier, name: app.localizedName) else { return }
-            self?.last = d
+            if let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { self?.activated(app) }
+        }
+    }
+
+    private func activated(_ app: NSRunningApplication) {
+        guard app != .current else { return }
+        let d = DAW.from(bundleID: app.bundleIdentifier, name: app.localizedName)
+        before = d.map(Before.daw) ?? .other
+        if let d { last = d }
+    }
+
+    var handingOver: DAW? { DAWWatcher.handingOver(before: before, running: running) }
+
+    static func handingOver(before: Before, running: [DAW]) -> DAW? {
+        switch before {
+        case .daw(let d): return d
+        case .other: return nil
+        case .unseen: return running.first
         }
     }
 

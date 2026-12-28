@@ -27,6 +27,7 @@ TMP=$(mktemp -d "$OUT/test.XXXXXX")
 trap 'rc=$?; if [ "$rc" -eq 0 ]; then rm -rf "$TMP"; else echo "logs kept in $TMP" >&2; fi' EXIT
 trap 'exit 130' INT TERM
 ARCHS="-arch arm64 -arch x86_64 -mmacosx-version-min=12.0"
+SLICES=${BEATKEY_TEST_SLICES:-arm64 x86_64}
 
 echo "== the public header compiles as C and as C++"
 printf '#include "beatkey.h"\nint main(void) { return bk_ready(); }\n' > "$TMP/hdr.c"
@@ -53,7 +54,7 @@ clang++ $ARCHS -std=c++17 -Wall -Wextra -Werror -O2 -g -ffp-contract=off -I"$HER
 a=$(lipo -archs "$TMP/core_test")
 [ "$a" = "x86_64 arm64" ] || fail "core_test archs are '$a', want 'x86_64 arm64'"
 
-for slice in arm64 x86_64; do
+for slice in $SLICES; do
   echo "== run: $slice slice"
   mkdir -p "$TMP/$slice"
   if ! arch -$slice /usr/bin/true 2>/dev/null; then
@@ -61,4 +62,5 @@ for slice in arm64 x86_64; do
   fi
   arch -$slice "$TMP/core_test" "$WEIGHTS" "$TMP/$slice" "$@" || fail "core_test failed on the $slice slice"
 done
-echo "core/test.sh: PASS (both slices)"
+if [ -n "$BEATKEY_TEST_KIT" ]; then mkdir -p "$BEATKEY_TEST_KIT" && cp "$TMP/core_test" "$TMP/"*.dylib "$BEATKEY_TEST_KIT/"; fi
+echo "core/test.sh: PASS (slices run: $SLICES)"

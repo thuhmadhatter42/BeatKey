@@ -43,7 +43,7 @@ final class FaceplateModel: ObservableObject {
             line += " · the key set by hand is cleared"
             spelling.manualKey = nil
         }
-        if spelling.ruling?.live == true {
+        if c.to != nil, !held, spelling.ruling?.live == true {
             line += " · the keys ruled out are back"
             spelling.ruling = nil
         }

@@ -130,6 +130,17 @@ final class UninstallTests: XCTestCase {
         XCTAssertTrue(out.contains("not Beat Key's"), out)
     }
 
+    func testAFolderThatCannotBeReadStays() throws {
+        let old = "Users/u/Library/Application Support/\(LegacyName.stem)"
+        try put("\(old)/Defaults/favourites.plist")
+        let path = root.appendingPathComponent(old).path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path) }
+        let out = try uninstallBeatKey()
+        XCTAssertTrue(out.contains("could not be read"), out)
+        XCTAssertTrue(exists(old), out)
+    }
+
     func testOurOwnOldAppAndFolderStillGo() throws {
         try oldApp(bundleID: LegacyName.bundleID)
         let old = "Users/u/Library/Application Support/\(LegacyName.stem)"

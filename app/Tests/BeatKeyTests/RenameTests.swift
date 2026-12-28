@@ -225,7 +225,7 @@ final class RenameTests: XCTestCase {
     func testAYesGivenAfterTheDAWHandedTheFileOverRenamesNothing() throws {
         let f = try project("Song.rpp", "Media/01-Vox.wav")
         let r = renaming(.ask)
-        Intake.receive([f], via: "analyze a file")
+        Intake.receive([f], via: "analyze a file", from: nil)
         XCTAssertEqual(r.asker.askCounts, [1])
         Intake.handler = { _ in true }
         DAWSendController.take([f], from: .reaper)
@@ -233,10 +233,27 @@ final class RenameTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: f.path))
     }
 
+    func testAFileInTheSameFolderReachedThroughALinkIsStillTheProjects() throws {
+        let f = try project("Song.als", "Samples/Vox.wav")
+        let link = f.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Linked")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: f.deletingLastPathComponent())
+        _ = renaming(.always)
+        DAWSendController.take([f], from: .ableton)
+        Intake.receive([link.appendingPathComponent("Vox.wav")], via: "analyze a file", from: nil)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.path))
+    }
+
+    func testTheAppUsedBeforeBeatKeySaysWhoHandedAFileOver() {
+        XCTAssertEqual(DAWWatcher.handingOver(before: .daw(.reaper), running: [.ableton, .reaper]), .reaper)
+        XCTAssertNil(DAWWatcher.handingOver(before: .other, running: [.reaper]), "Finder in front: a person's own drop")
+        XCTAssertEqual(DAWWatcher.handingOver(before: .unseen, running: [.reaper]), .reaper, "opened by a DAW")
+        XCTAssertNil(DAWWatcher.handingOver(before: .unseen, running: []))
+    }
+
     func testAFileAPersonPickedIsStillRenamed() throws {
         let f = try project("notes.txt", "Beats/Beat A.wav")
         _ = renaming(.always)
-        Intake.receive([f], via: "analyze a file")
+        Intake.receive([f], via: "analyze a file", from: nil)
         XCTAssertFalse(FileManager.default.fileExists(atPath: f.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: f.deletingLastPathComponent().appendingPathComponent("Beat A (141.0 BPM Ebm F# Bbm).wav").path))
     }

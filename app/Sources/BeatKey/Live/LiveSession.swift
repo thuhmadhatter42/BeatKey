@@ -462,10 +462,11 @@ final class LiveController: ObservableObject {
             self.stop(reason: "app quit")
             AppLog.flush()
         }
-        rulingWatch = SpellingSettings.shared.$ruling.sink { [weak self] ruling in
-            guard let self = self else { return }
-            self.pipe?.setRuledOut(ruling?.file == self.session.songFile ? ruling?.mask ?? 0 : 0)
-        }
+        rulingWatch = SpellingSettings.shared.$ruling.sink { [weak self] in self?.tellRuling($0) }
+    }
+
+    private func tellRuling(_ ruling: KeyRuling?) {
+        pipe?.setRuledOut(ruling?.file == session.songFile ? ruling?.mask ?? 0 : 0)
     }
 
     deinit { if let o = quitObserver { NotificationCenter.default.removeObserver(o) } }
@@ -663,6 +664,7 @@ final class LiveController: ObservableObject {
         if let line = stateLine.next(d) { AppLog.log("listen: \(line) · source \(sourceName)") }
         if session.hearing != songChange.to {
             songChange = LiveSongChange(from: songChange.to, to: session.hearing, why: session.songWhy)
+            tellRuling(SpellingSettings.shared.ruling)
         }
         state = session.state
         if isHeld != session.isHeld { isHeld = session.isHeld }

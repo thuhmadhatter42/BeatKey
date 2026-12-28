@@ -93,6 +93,7 @@ final class RenameCoordinator {
     private let asker: RenameAsker
     private let item: (Result) -> RenameItem?
     private let isProToolsFile: (URL) -> Bool
+    private let isDAWFile: (URL) -> Bool
     private let perform: ([RenameItem]) -> Void
     private var generation = 0
     private var asking = false
@@ -101,11 +102,13 @@ final class RenameCoordinator {
     init(settings: RenameSettings, asker: RenameAsker,
          item: @escaping (Result) -> RenameItem?,
          isProToolsFile: @escaping (URL) -> Bool = { ProToolsGuard.inSession($0) },
+         isDAWFile: @escaping (URL) -> Bool = DAWHandover.holds,
          perform: @escaping ([RenameItem]) -> Void) {
         self.settings = settings
         self.asker = asker
         self.item = item
         self.isProToolsFile = isProToolsFile
+        self.isDAWFile = isDAWFile
         self.perform = perform
     }
 
@@ -122,7 +125,7 @@ final class RenameCoordinator {
         }
         let tagged = results.filter { $0.tagged }
         if !tagged.isEmpty { AppLog.log("rename: skipped \(RenameCoordinator.files(tagged.count)) already tagged by Beat Key") }
-        let eligible = results.filter { !$0.tagged && $0.bpm != nil && !$0.keys.isEmpty && $0.readError == nil }
+        let eligible = notFromADAW(results.filter { !$0.tagged && $0.bpm != nil && !$0.keys.isEmpty && $0.readError == nil })
         guard !eligible.isEmpty else { return }
         let guarded = eligible.filter { isProToolsFile($0.file) }
         let plain = eligible.filter { !isProToolsFile($0.file) }
@@ -158,8 +161,14 @@ final class RenameCoordinator {
         }
     }
 
+    private func notFromADAW(_ rs: [Result]) -> [Result] {
+        let free = rs.filter { !isDAWFile($0.file) }
+        if free.count < rs.count { AppLog.log("rename: left \(RenameCoordinator.files(rs.count - free.count)) alone, handed over by a DAW") }
+        return free
+    }
+
     private func run(_ rs: [Result]) {
-        let items = rs.compactMap(item)
+        let items = notFromADAW(rs).compactMap(item)
         guard !items.isEmpty else { return }
         perform(items)
     }

@@ -148,7 +148,7 @@ main() {
     [ -d "$1" ] && [ ! -L "$1" ] || return 0
     [ "$KEEP" = 1 ] && { echo "keep $1"; return 0; }
     [ "$DRY" = 1 ] && { echo "would move $1 if nothing is left in it"; return 0; }
-    left=$(find "$1" -mindepth 1 -maxdepth 1 ! -name .DS_Store | head -1)
+    left=$(find "$1" -mindepth 1 -maxdepth 1 ! -name .DS_Store 2>/dev/null) || { echo "keep $1: it could not be read"; return 0; }
     if [ -z "$left" ]; then trash_item "$1"; else echo "keep $1: it holds files that are not Beat Key's"; fi
   }
 

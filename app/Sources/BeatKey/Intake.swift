@@ -23,7 +23,7 @@ enum Intake {
     /// The audio among `urls` (folders opened one level), handed to the faceplate. False = nothing
     /// was started. Counts only in the log, never names.
     @discardableResult
-    static func receive(_ urls: [URL], via: String = "other", from daw: DAW? = nil) -> Bool {
+    static func receive(_ urls: [URL], via: String = "other", from daw: DAW? = DAWWatcher.shared.handingOver) -> Bool {
         let all = Faceplate.expandFolders(urls)
         let files = Faceplate.audioFiles(all)
         AppLog.log("intake via \(via): \(urls.count) item(s), \(files.count) audio, \(all.count - files.count) skipped"
@@ -33,6 +33,7 @@ enum Intake {
             NSSound.beep()
             return false
         }
+        if let daw { DAWHandover.add(files, from: daw) }
         guard let go = handler else { waiting += files; return true }
         NSApp?.activate(ignoringOtherApps: true)
         if go(files) { return true }
@@ -81,7 +82,7 @@ enum Intake {
         panel.message = "Choose a beat, video or MIDI file to find its BPM and key"
         let pick = { (resp: NSApplication.ModalResponse) in
             guard resp == .OK else { return }
-            receive(panel.urls, via: "analyze a file")
+            receive(panel.urls, via: "analyze a file", from: nil)
         }
         if let w = NSApp.keyWindow ?? NSApp.windows.first { panel.beginSheetModal(for: w, completionHandler: pick) }
         else { pick(panel.runModal()) }

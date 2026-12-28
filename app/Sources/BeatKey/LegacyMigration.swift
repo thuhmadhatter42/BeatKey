@@ -82,9 +82,9 @@ struct LegacyMigration {
         }
         if moved + kept > 0 { log("migration: Application Support merged, \(moved) moved, \(kept) left because the new folder already had them") }
         for folder in [oldSupport.appendingPathComponent("bin"), oldSupport] { rmdir(folder.path) }
-        let ours = Set(LegacyMigration.ownFiles)
-        let theirs = ((try? fm.subpathsOfDirectory(atPath: oldSupport.path)) ?? []).filter { !ours.contains($0) && $0 != "bin" && !$0.hasSuffix(".DS_Store") }
-        if !theirs.isEmpty { log("migration: \(oldSupport.lastPathComponent) holds files that are not Beat Key's; left alone") }
+        func names(_ folder: String) -> [String] { (try? fm.contentsOfDirectory(atPath: oldSupport.appendingPathComponent(folder).path)) ?? [] }
+        let found = names("").filter { $0 != "bin" } + names("bin").map { "bin/" + $0 }
+        if found.contains(where: { !LegacyMigration.ownFiles.contains($0) && !$0.hasSuffix(".DS_Store") }) { log("migration: \(oldSupport.lastPathComponent) holds files that are not Beat Key's; left alone") }
     }
 
     func swapLoginItem() {

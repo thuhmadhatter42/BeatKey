@@ -17,10 +17,16 @@
 //   system.applications.all()                    -> array of all running apps (ProcessInformation: BundlePath, pid)
 //   my.result.title / .message / .type ('Fatal' = cannot continue: an open Beat Key is never replaced underneath itself)
 // Returning false after setting my.result shows the message before the installer starts.
+var OLD_NAME = 'Or' + 'ion';
+var OLD_ID = 'com.jshriver.' + 'or' + 'ion';
+function isOurOldSelf(app) {
+  var info = system.files.plistAtPath(app.replace(/\/$/, '') + '/Contents/Info.plist');
+  return !!info && String(info.CFBundleIdentifier) == OLD_ID;
+}
 function beatKeyClosedCheck() {
   var running = [];
   try {
-    var ids = ['com.jshriver.beatkey', 'com.jshriver.' + 'or' + 'ion'];
+    var ids = ['com.jshriver.beatkey', OLD_ID];
     for (var k = 0; k < ids.length; k++) {
       var byId = system.applications.fromIdentifier(ids[k]);
       for (var i = 0; byId && i < byId.length; i++) { running.push(byId[i]); }
@@ -32,7 +38,7 @@ function beatKeyClosedCheck() {
       var all = system.applications.all();
       for (var j = 0; all && j < all.length; j++) {
         var p = String(all[j]['BundlePath'] || '');
-        if (new RegExp('/(Beat Key|BeatKey|' + 'Or' + 'ion)\\.app/?$').test(p)) { running.push(all[j]); }
+        if (/\/(Beat Key|BeatKey)\.app\/?$/.test(p) || (new RegExp('/' + OLD_NAME + '\\.app/?$').test(p) && isOurOldSelf(p))) { running.push(all[j]); }
       }
     } catch (e2) { system.log('Beat Key check: all() failed: ' + e2); }
   }
@@ -49,7 +55,7 @@ var USERS = '/Users/';
 var LOGINWINDOW = '/Library/Preferences/com.apple.loginwindow.plist';
 function beatKeyAlreadyInstalled() {
   try {
-    return !!(system.files.fileExistsAtPath('/Applications/Beat Key.app') || system.files.fileExistsAtPath('/Applications/BeatKey.app') || system.files.fileExistsAtPath('/Applications/' + 'Or' + 'ion.app'));
+    return !!(system.files.fileExistsAtPath('/Applications/Beat Key.app') || system.files.fileExistsAtPath('/Applications/BeatKey.app') || isOurOldSelf('/Applications/' + OLD_NAME + '.app'));
   } catch (e) { system.log('Beat Key check: fileExistsAtPath failed: ' + e); return false; }
 }
 function userHomes() {

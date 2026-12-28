@@ -35,6 +35,7 @@ TMP=$(mktemp -d "$OUT/test.XXXXXX")
 trap 'rc=$?; if [ "$rc" -eq 0 ]; then rm -rf "$TMP"; else echo "logs kept in $TMP" >&2; fi' EXIT
 trap 'exit 130' INT TERM
 ARCHS="-arch arm64 -arch x86_64 -mmacosx-version-min=12.0"
+SLICES=${BEATKEY_TEST_SLICES:-arm64 x86_64}
 CXXF="$ARCHS -std=c++17 -Wall -Wextra -Werror -O2 -g"
 
 echo "== the instance layer's header compiles as C"
@@ -50,7 +51,7 @@ clang++ $CXXF -I"$ROOT/core/include" "-DBKP_VERSION=\"$VERSION\"" \
 a=$(lipo -archs "$TMP/bkp_test")
 [ "$a" = "x86_64 arm64" ] || fail "bkp_test archs are '$a', want 'x86_64 arm64'"
 
-for slice in arm64 x86_64; do
+for slice in $SLICES; do
   echo "== run bkp_test: $slice slice"
   arch -$slice /usr/bin/true 2>/dev/null || fail "this Mac cannot run the $slice slice (the Intel slice needs Rosetta)"
   mkdir -p "$TMP/$slice/logs"
@@ -73,7 +74,7 @@ if [ $# -eq 0 ]; then
     -L"$TMP" -ltripwire -Wl,-rpath,"$TMP" -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation \
     "@$TMP/face-harness/face.ldflags" \
     -o "$TMP/vst3_harness"
-  for slice in arm64 x86_64; do
+  for slice in $SLICES; do
     echo "== run vst3_harness: $slice slice"
     mkdir -p "$TMP/v3-$slice/logs"
     BEATKEY_LOG_DIR="$TMP/v3-$slice/logs" arch -$slice "$TMP/vst3_harness" "$WEIGHTS" || fail "vst3_harness failed on the $slice slice"
@@ -87,7 +88,7 @@ if [ $# -eq 0 ]; then
     -L"$TMP" -ltripwire -Wl,-rpath,"$TMP" -framework Accelerate -framework CoreFoundation -framework AppKit -framework Foundation \
     "@$TMP/face-harness/face.ldflags" \
     -o "$TMP/vst3_harness_midi"
-  for slice in arm64 x86_64; do
+  for slice in $SLICES; do
     echo "== run vst3_harness (MIDI): $slice slice"
     mkdir -p "$TMP/v3m-$slice/logs"
     BEATKEY_LOG_DIR="$TMP/v3m-$slice/logs" arch -$slice "$TMP/vst3_harness_midi" "$WEIGHTS" || fail "vst3_harness (MIDI) failed on the $slice slice"
@@ -112,7 +113,7 @@ if [ $# -eq 0 ]; then
   # BKP_FACE_TEST_OUT=<file>: keep a copy of the binary (to run it on another Mac, e.g. Sofia's macOS 12)
   [ -n "$BKP_FACE_TEST_OUT" ] && cp "$TMP/face_test" "$BKP_FACE_TEST_OUT"
   SHOTS=${BKP_FACE_SHOTS:-$OUT/face-shots}
-  for slice in arm64 x86_64; do
+  for slice in $SLICES; do
     echo "== run face_test: $slice slice (PNGs in $SHOTS/$slice)"
     mkdir -p "$TMP/ft-$slice/logs" "$SHOTS/$slice"
     # a throwaway defaults domain: the test never touches the user's own plug-in settings
@@ -121,5 +122,6 @@ if [ $# -eq 0 ]; then
       || fail "face_test failed on the $slice slice"
     defaults delete com.jshriver.beatkey.plugin.test >/dev/null 2>&1 || true
   done
+  if [ -n "$BEATKEY_TEST_KIT" ]; then mkdir -p "$BEATKEY_TEST_KIT" && cp "$TMP/bkp_test" "$TMP/vst3_harness" "$TMP/vst3_harness_midi" "$TMP/face_test" "$TMP/"*.dylib "$BEATKEY_TEST_KIT/"; fi
 fi
-echo "plugin/test.sh: PASS (both slices)"
+echo "plugin/test.sh: PASS (slices run: $SLICES)"
