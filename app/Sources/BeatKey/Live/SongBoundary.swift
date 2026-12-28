@@ -44,6 +44,10 @@ struct SongLog {
 
     mutating func feed(_ r: Result, secs: Double) {
         lastSecs = max(lastSecs, secs)
+        if let key = best?.keys.first.flatMap({ KeyRanking.index(of: $0.0) }), KeyRanking.ruledOut(r.ruledOut, key) {
+            best = nil
+            wasGreen = false
+        }
         let lamp = Lamp.of(r)
         if lamp == .locked {
             best = r

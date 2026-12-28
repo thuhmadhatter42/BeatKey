@@ -219,6 +219,7 @@ void LiveAnalyzer::vote() {
 }
 
 void LiveAnalyzer::use_voted_key(LiveReading &r) {
+    if (last_ranked_ && !r.rank.has) logf("live", "live: no key named, every note is about as loud as the others");
     last_ranked_ = r.rank.has;
     if (!r.rank.has) return;
     key_votes_.push_back(r.rank);

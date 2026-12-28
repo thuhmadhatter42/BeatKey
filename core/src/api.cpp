@@ -134,6 +134,7 @@ int bk_analyze_buffer(const float *mono, size_t n, double sample_rate, bk_readin
         bk::logf("file", "clip of %.1f s at %.0f Hz: %s %.1f%% / %s %.1f%% / %s %.1f%%, bpm %.1f (%.2f)",
                  out->secs, sample_rate, out->keys[0].name, out->keys[0].percent, out->keys[1].name,
                  out->keys[1].percent, out->keys[2].name, out->keys[2].percent, out->bpm, out->bpm_exact);
+        if (!a.key.rank.has) bk::logf("file", "no key named: no notes, or every note about as loud as the others");
         return BK_OK;
     } catch (const std::exception &e) {
         bk::fail("file", err, err_cap, "the clip could not be analyzed: %s", e.what());

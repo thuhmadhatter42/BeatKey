@@ -19,7 +19,7 @@ final class ChordPaste {
     var frontPid: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     var writer: (pid_t) -> ClipWriter? = { ClipWriters.writer(pid: $0) }
     var changeCount: () -> Int = { NSPasteboard.general.changeCount }
-    var typing: (pid_t) -> Bool = { _ in false }
+    var typing: (pid_t) -> Bool = { AXElement.app(pid: $0).focusedElement.map(AXRunner.takesTyping) ?? false }
     var mayListen: () -> Bool = { SystemPermissions.isGranted(.accessibility) }
 
     func arm(_ chord: ClipChord, change: Int, onPaste: @escaping (ClipChord, pid_t) -> Void) {
@@ -83,7 +83,11 @@ final class ChordPaste {
         let key = event.getIntegerValueField(.keyboardEventKeycode)
         let mark = event.getIntegerValueField(.eventSourceUserData)
         if type == .keyDown, ChordPaste.isCopy(key: key, flags: event.flags, mark: mark, holding: ChordPaste.anyCopyHolds) {
-            if let pid = frontPid(), writer(pid)?.copies(key: key, flags: event.flags, mark: mark) == true { disarm() }
+            let held = !event.flags.isDisjoint(with: [.maskCommand, .maskControl])
+            if let pid = frontPid(), writer(pid)?.copies(key: key, flags: event.flags, mark: mark) == true, held || !typing(pid) {
+                disarm()
+                AppLog.log("chord in: a copy in the DAW took Command-V back from the chord")
+            }
             return false
         }
         guard type == .keyDown, ChordPaste.isPaste(key: key, flags: event.flags, mark: mark) else { return false }
