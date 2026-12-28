@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 
 // Live listening (plan §3): the mic / an input device / system audio, read as it plays.
@@ -143,7 +144,7 @@ struct LiveSession {
     func heldNote(ruling: KeyRuling? = nil) -> String? {
         guard let f = frozen else { return nil }
         if case .failed(let m) = current { return m }
-        func inUse(_ r: Result) -> String? { (ruling?.applied(to: r) ?? r).keyInUse?.name }
+        func inUse(_ r: Result) -> String? { r.ruled(by: ruling).keyInUse?.name }
         guard let c = current.result, let now = inUse(c), let was = inUse(f), now != was else { return nil }
         return "HELD · NOW HEARING \(now)"
     }
@@ -195,8 +196,8 @@ struct LiveSession {
         case .error(let m):
             fail(m)
         case .reading(var r):
-            r.bpmSteady = steady.feed(r.bpmExact)
-            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0)
+            r.bpmSteady = r.revote ? current.result?.bpmSteady : steady.feed(r.bpmExact)
+            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0, heard: !r.revote)
             current = .reading(r)
         }
     }
@@ -348,9 +349,9 @@ final class LiveSettings: ObservableObject {
 
 // MARK: the analyzer
 
-/// Where the capture's samples go (CoreLive). write is called from audio threads.
 protocol LivePipe: SongSignal {
     func write(_ samples: [Float])
+    func setRuledOut(_ mask: UInt32)
     func close()
 }
 
@@ -439,6 +440,7 @@ final class LiveController: ObservableObject {
     private var windowSince = Date.distantPast
     private var stateLine = ChangeLine(last: LiveController.summary(.off))   // off at launch: nothing to say
     private var quitObserver: NSObjectProtocol?
+    private var rulingWatch: AnyCancellable?
     private let fillLock = NSLock()
     private var generation = 0
 
@@ -454,12 +456,15 @@ final class LiveController: ObservableObject {
         self.makeCapture = makeCapture
         self.now = now
         self.devices = devices
-        // App quit: say Listen stopped because of it (the log's last word on the session).
         quitObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
             guard let self = self, self.state.isActive else { return }
             self.stop(reason: "app quit")
             AppLog.flush()
+        }
+        rulingWatch = SpellingSettings.shared.$ruling.sink { [weak self] ruling in
+            guard let self = self else { return }
+            self.pipe?.setRuledOut(ruling?.file == self.session.songFile ? ruling?.mask ?? 0 : 0)
         }
     }
 

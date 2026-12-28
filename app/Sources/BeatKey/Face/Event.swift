@@ -15,6 +15,7 @@ struct Result: Equatable {
     var keyLocked: Bool? = nil
     var ranking: KeyRanking? = nil
     var ruledOut: UInt32 = 0
+    var revote: Bool = false
     var link: String? = nil
 
     static func == (a: Result, b: Result) -> Bool {
@@ -42,12 +43,6 @@ enum Event: Equatable {
     /// The rename could not rename (errno 0 = no code).
     case renameFailed(file: String, errno: Int, message: String)
 
-    /// One JSON event line (the live stream's readings; the tests' fakes, in the shape the old
-    /// helper printed). The kind is in "stage" ("downloading"... are progress,
-    /// "done"/"analyzed"/"error" are terminal).
-    /// A line with "event" as the kind key is accepted too. Garbage or unknown -> nil.
-    /// `[["Cm", 80], ["Eb", 9], ...]` (a reading line: the live stream, tests). Missing = none; a
-    /// malformed entry = nil (the whole line is ignored).
     static func keyList(_ any: Any?) -> [(String, Int)]? {
         var keys: [(String, Int)] = []
         for item in (any as? [Any]) ?? [] {
@@ -59,8 +54,6 @@ enum Event: Equatable {
         return keys
     }
 
-    /// `"chroma": [12 numbers]`; missing = nil. Anything else (wrong count, a non-number) is
-    /// logged and dropped: the reading stands, Notes Heard is hidden.
     static func chroma(_ any: Any?) -> [Double]? {
         guard let any, !(any is NSNull) else { return nil }
         guard let list = any as? [Any], list.count == 12 else {
@@ -85,7 +78,9 @@ enum Event: Equatable {
                       bpmExact: (obj["bpm_exact"] as? NSNumber)?.doubleValue,
                       tuningCents: (obj["tuning_cents"] as? NSNumber)?.doubleValue,
                       chroma: chroma(obj["chroma"]), tagged: (obj["tagged"] as? Bool) ?? false,
-                      ranking: KeyRanking(json: obj["ranking"]))
+                      ranking: KeyRanking(json: obj["ranking"]),
+                      ruledOut: (obj["ruled_out"] as? NSNumber)?.uint32Value ?? 0,
+                      revote: (obj["revote"] as? Bool) ?? false)
     }
 
     static func parse(line: String) -> Event? {
