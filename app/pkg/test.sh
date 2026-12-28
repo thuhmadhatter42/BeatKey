@@ -22,7 +22,7 @@ refuses() { local what="$1" want="$2"; shift 2; local out; out="$("$@" 2>&1)"; l
 
 [ -d "$OUTB/Beat Key.component" ] && [ -d "$OUTB/Beat Key.vst3" ] || { echo "no plug-in bundles in $OUTB: run sh plugin/build.sh first"; exit 2; }
 export PKG_SIGN_IDENTITY=-
-VER="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+VER="${BEATKEY_PKG_TEST_VERSION:-$(tr -d '[:space:]' < "$ROOT/VERSION")}"
 export BEATKEY_VERSION="$VER"
 
 # a stand-in AAX: the signed VST3 under the AAX name (the seal does not depend on the folder's extension). The real
