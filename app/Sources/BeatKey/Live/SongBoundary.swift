@@ -228,18 +228,6 @@ struct NowPlayingEntry: Equatable {
 
 struct TitleTracker {
     static let players: Set<String> = Set(PlayerTrack.all.map(\.format.key))
-    private var seen: [String: String] = [:]
-
-    mutating func update(_ entries: [NowPlayingEntry]) -> String? {
-        var changed: String?
-        for e in entries {
-            if let old = seen[e.key], old != e.identity, changed == nil || TitleTracker.players.contains(e.key) {
-                changed = e.title
-            }
-            seen[e.key] = e.identity
-        }
-        return changed
-    }
 
     static func current(_ entries: [NowPlayingEntry]) -> String? {
         if let p = entries.first(where: { players.contains($0.key) }) { return p.title }
