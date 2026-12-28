@@ -130,6 +130,7 @@ final class SongTracker: ObservableObject {
         song = SongLog(started: now())
         title = nil
         lastAudioBoundary = nil
+        askName()
         guard let s = signal, analyzerReady else { return false }
         awaitingFlush = true
         buttonFlush = true
