@@ -269,6 +269,7 @@ struct FaceState: Equatable {
     var silent = false
     var error = false
     var clips = false
+    var noBPMLine: String { "No BPM yet." }
     var analyzing = false
     var midi = false
     var midiRoute = 0

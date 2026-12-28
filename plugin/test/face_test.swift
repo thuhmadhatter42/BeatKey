@@ -110,6 +110,12 @@ struct FaceTest {
         check(HelpText.recent.body == "Downloaded files. Pick one to show it in the Finder." && HelpText.recent.body.count <= HelpTip.maxBody,
               "plug-in RECENT tip: \(HelpText.recent.body)")
         check(HelpText.chords.body.count <= HelpTip.maxBody && HelpText.keyboard.body.count <= HelpTip.maxBody, "plug-in tips <= 60")
+        var short = FaceState()
+        check(short.noBPMLine == "No BPM yet.", "a track before its first BPM: \(short.noBPMLine)")
+        short.clips = true
+        check(short.noBPMLine == "No BPM yet.", "a clip not read yet: \(short.noBPMLine)")
+        short.hasReading = true
+        check(short.noBPMLine == "This clip is too short for a BPM.", "a clip read without a BPM: \(short.noBPMLine)")
         var untuned = FaceState()
         untuned.alive = true
         untuned.hasReading = true
