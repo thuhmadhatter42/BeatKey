@@ -619,6 +619,9 @@ struct FaceTest {
         face.model.appEnv = pt.env
         check(PluginFace.state(face.model, settings: settings).canAnalyzeSelection, "Pro Tools: the ANALYZE SELECTION button shows")
         check(FaceSurface.plugin.showsImportAudio && !FaceSurface.app.showsImportAudio, "IMPORT AUDIO shows in a plug-in only")
+        var song = bk_snapshot()
+        bkp_snapshot(p, &song)
+        check(song.has_reading == 1 && song.reading.has_bpm == 1, "a song with a key and a BPM before New Song")
         face.model.newSong()
         check(settle { face.model.state.file == nil } && face.model.state.key != "Ebm", "NEW SONG goes back to listening")
 
@@ -758,7 +761,8 @@ struct FaceTest {
             check(bytes == MidiExport.data(bpm: nil, key: "Am", trackName: "Beat Key"), "drag file is MidiExport's bytes")
             check(logText(logDir).contains("MIDI DRAG: wrote \(url.path)"), "drag logged")
         } else { check(false, "drag file not written") }
-        // with a BPM: the reading's tempo and key (the C-major instance above, its BPM in use)
+        check(FaceState.read(token).bpm == nil && FaceState.read(token).key == nil, "New Song left the old song's key or BPM")
+        check(bkp_set_reading(p, &song.reading, "song.wav", "a file") == 0, "a reading with a BPM")
         var withBPM = FaceState.read(token)
         withBPM.midi = true
         if let url = MidiOut.write(token: token, state: withBPM, in: tmp), let bpm = withBPM.bpm {
