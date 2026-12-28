@@ -91,6 +91,77 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertEqual(log.entry()?.keys.first?.1, 88)
     }
 
+    func listen(_ recents: RecentStore, now: @escaping () -> Date) -> LiveController {
+        let name = TestPrefs.name("beatkey-tests-")
+        let d = UserDefaults(suiteName: name)!
+        addTeardownBlock { d.removePersistentDomain(forName: name) }
+        let tracker = SongTracker(makeWatcher: { nil }, now: now)
+        tracker.recents = recents
+        return LiveController(settings: LiveSettings(defaults: d, systemAvailable: false),
+                              launch: { _, _, _ in LiveTests.FakePipe() }, makeCapture: { _ in LiveTests.FakeCapture() },
+                              now: now, songs: tracker)
+    }
+
+    func testListenKeepsTheLastGreenReadingOverALaterUnsureOne() {
+        var clock = t0
+        let recents = store()
+        let c = listen(recents, now: { clock })
+        c.start()
+        for _ in 0..<KeyLock.readings { clock += 2; c.handle(.reading(reading("Ebm", 88))) }
+        XCTAssertEqual(c.state.lamp, .locked)
+        for _ in 0..<2 { clock += 2; c.handle(.reading(reading("F#", 40))) }
+        XCTAssertEqual(c.state.lamp, .unsure)
+        c.stop()
+        XCTAssertEqual(recents.readings.map { $0.keys.first?.name }, ["Ebm"])
+    }
+
+    func testListenDropsAShortSongThatNeverLocked() {
+        var clock = t0
+        let recents = store()
+        let c = listen(recents, now: { clock })
+        c.start()
+        clock += 4
+        c.handle(.reading(reading("Ebm", 50)))
+        clock += 2
+        c.handle(.boundary(LiveBoundary(reason: .audio)))
+        XCTAssertTrue(recents.readings.isEmpty)
+        clock += 16
+        c.handle(.reading(reading("Am", 50)))
+        c.stop()
+        XCTAssertEqual(recents.readings.map { $0.keys.first?.name }, ["Am"])
+    }
+
+    func testReadingsStillInFlightAfterNewSongReachNeitherTheScreenNorTheLog() {
+        var clock = t0
+        let recents = store()
+        let c = listen(recents, now: { clock })
+        c.start()
+        c.handle(.ready)
+        c.reset()
+        for _ in 0..<KeyLock.readings { clock += 4; c.handle(.reading(reading("Ebm", 88))) }
+        XCTAssertEqual(c.state, .listening)
+        c.stop()
+        XCTAssertTrue(recents.readings.isEmpty)
+    }
+
+    func testANothingTonalTailDoesNotReplaceTheSureKey() {
+        var log = SongLog(started: t0)
+        log.feed(reading("Ebm", 88), secs: 10)
+        var drums = reading()
+        drums.keys = []
+        log.feed(drums, secs: 20)
+        XCTAssertEqual(log.entry()?.keys.first?.0, "Ebm")
+    }
+
+    func testANothingTonalIntroDoesNotKeepAShortUnsureSong() {
+        var log = SongLog(started: t0)
+        var drums = reading(locked: false)
+        drums.keys = []
+        log.feed(drums, secs: 2)
+        log.feed(reading("Ebm", 50, locked: false), secs: 6)
+        XCTAssertNil(log.entry())
+    }
+
     // MARK: player titles
 
     func testTitleChangeClosesTheSongAndFlushesTheAnalyzer() {
