@@ -790,6 +790,26 @@ void test_clip_name() {
     bkp_destroy(p);
 }
 
+void test_clip_short() {
+    printf("== a selection too short for a tempo: a key, no BPM, and the key alone names the clip\n");
+    const double rate = 48000.0;
+    const std::vector<float> x = clip(rate, 8, 120.0);
+    char err[256] = {0}, suffix[64], key[8];
+    bkp_instance *p = make("AAX");
+    bkp_use_clips(p);
+    size_t mark = log_mark();
+    bk_reading r{};
+    CHECK(bkp_clip_begin(p, rate, x.size(), err, sizeof err) == 0 && feed_clip(p, {x}, x.size()) == (long)x.size() &&
+              bkp_clip_end(p, "AudioSuite Analyze", &r, err, sizeof err) == 0, "8 s clip: %s", err);
+    CHECK(r.has_bpm == 0 && r.has_bpm_exact == 0, "an 8 s clip says it has a BPM (%d, %d, %.1f)", r.has_bpm, r.has_bpm_exact, r.bpm);
+    CHECK(log_has_since(mark, "no BPM (the selection is too short for a tempo)"), "the log does not say why there is no BPM");
+    double bpm = 0;
+    CHECK(bkp_key_in_use(p, key, sizeof key) == 0 && !strcmp(key, "Am"), "the 8 s clip's key is '%s'", key);
+    CHECK(bkp_bpm_in_use(p, &bpm) != 0, "an 8 s clip has a BPM in use: %.2f", bpm);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == 0 && !strcmp(suffix, "Am"), "the clip name ending is '%s', want Am", suffix);
+    bkp_destroy(p);
+}
+
 // ------------------------------------------------------------------ marker
 void test_marker() {
     printf("== crash marker\n");
@@ -1372,7 +1392,7 @@ int main(int argc, char **argv) {
     if (want("live")) { test_live(); test_ruled_across_rate(); }
     if (want("state")) { test_state(); test_aax_chunk(); }
     if (want("marker")) test_marker();
-    if (want("clip")) { test_clip(); test_clip_name(); }
+    if (want("clip")) { test_clip(); test_clip_name(); test_clip_short(); }
     if (want("midi")) { test_midi(); test_new_song(); }
     if (want("given")) test_given();
     if (want("faces")) test_faces();

@@ -466,13 +466,14 @@ void test_file() {
     CHECK(bk_analyze_buffer(x.data(), x.size(), 48000, &r, err, sizeof err) == BK_OK, "%s", err);
     CHECK(std::fabs(r.bpm_exact - 120.0) < 0.05 || std::fabs(r.bpm_exact - 60.0) < 0.05 || std::fabs(r.bpm_exact - 240.0) < 0.05,
           "bpm %.1f exact %.2f", r.bpm, r.bpm_exact);
-    CHECK(r.has_bpm == 1 && r.has_bpm_exact == 1, "file readings always carry a BPM");
+    CHECK(r.has_bpm == 1 && r.has_bpm_exact == 1, "a 30 s file carries a BPM");
     CHECK(std::fabs(r.secs - 30.0) < 1e-9, "secs %.3f", r.secs);
     CHECK(log_has_since(mark, " file clip of 30.0 s at 48000 Hz"), "no log line for the analysis");
 
-    // a clip too short for a tempo: BPM 0, as the reference answers
     CHECK(bk_analyze_buffer(x.data(), 48000 * 3, 48000, &r, err, sizeof err) == BK_OK, "%s", err);
     CHECK(r.bpm == 0.0 && r.bpm_exact == 0.0, "3 s clip gave bpm %.1f", r.bpm);
+    CHECK(r.has_bpm == 0 && r.has_bpm_exact == 0, "a 3 s clip says it has a BPM: has_bpm %d, has_bpm_exact %d", r.has_bpm,
+          r.has_bpm_exact);
     // nothing at all, and silence: the "no key" answer, no crash
     CHECK(bk_analyze_buffer(x.data(), 0, 48000, &r, err, sizeof err) == BK_OK, "empty clip: %s", err);
     CHECK(std::string(r.keys[0].name) == "C" && r.keys[0].percent == 0.0 && r.has_tuning == 0, "empty clip key %s %.1f", r.keys[0].name, r.keys[0].percent);
