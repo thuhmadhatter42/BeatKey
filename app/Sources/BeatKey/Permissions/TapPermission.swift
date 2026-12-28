@@ -47,6 +47,8 @@ final class TapPermission {
 
     func ask() { ask(gap: 0) }
 
+    var isAsking: Bool { lock.lock(); defer { lock.unlock() }; return asking }
+
     private func ask(gap: TimeInterval) {
         lock.lock(); defer { lock.unlock() }
         guard let hw = hardware else {

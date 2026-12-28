@@ -14,9 +14,11 @@ final class PermissionGuideTests: XCTestCase {
         var grantsOnPrompt = false
         var relaunchWorks = true
         var relaunched = 0
+        var asking = true
         func state(_ k: PermissionKind) -> PermissionState { states[k] ?? .denied }
-        func prompt(_ k: PermissionKind) { prompts.append(k); if grantsOnPrompt { states[k] = .granted } }
+        func prompt(_ k: PermissionKind) { prompts.append(k); asking = true; if grantsOnPrompt { states[k] = .granted } }
         func recheck(_ k: PermissionKind) { rechecks.append(k) }
+        func isAsking(_ k: PermissionKind) -> Bool { asking }
         func openSettings(_ k: PermissionKind) -> Bool { opened.append(k); return openWorks }
         func relaunch() -> Bool { relaunched += 1; return relaunchWorks }
     }
@@ -443,6 +445,31 @@ final class PermissionGuideTests: XCTestCase {
         m.reread("test")
         XCTAssertEqual(m.confirming, .audioCapture)
         XCTAssertTrue(logged().contains { $0.contains("audioCapture granted (checked)") })
+    }
+
+    func testAnAskThatEndsWithoutAnAnswerCanBeAskedAgain() {
+        let (m, f, _) = make(order: Self.tapMac)
+        m.ask(.audioCapture, why: "Listen on Mac audio")
+        XCTAssertTrue(m.awaitingPrompt)
+        f.asking = false
+        m.reread("system answered or a permission changed")
+        XCTAssertFalse(m.awaitingPrompt)
+        XCTAssertNil(m.current)
+        XCTAssertNil(m.focus, "the list shows ALLOW again")
+        XCTAssertTrue(logged().contains { $0.contains("no answer for audioCapture") })
+        XCTAssertFalse(logged().contains { $0.contains("Settings is the way") })
+        m.allow(.audioCapture)
+        XCTAssertEqual(f.prompts, [.audioCapture, .audioCapture])
+        XCTAssertTrue(m.awaitingPrompt)
+    }
+
+    func testAskingAgainOnUseAfterNoAnswerPromptsAgain() {
+        let (m, f, _) = make(order: Self.tapMac)
+        m.ask(.audioCapture, why: "Listen on Mac audio")
+        f.asking = false
+        m.ask(.audioCapture, why: "Listen on Mac audio")
+        XCTAssertEqual(f.prompts, [.audioCapture, .audioCapture])
+        XCTAssertTrue(m.awaitingPrompt)
     }
 
     func testTapPathNeverTouchesScreenRecording() throws {
