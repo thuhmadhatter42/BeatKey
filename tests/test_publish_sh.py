@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 V = "9.8.7"
+HEAD = "1111111111111111111111111111111111111111"
 
 # One stub body, installed under each command name; behaviour comes from STUB_* env vars.
 STUB = r'''#!/bin/bash
@@ -20,6 +21,7 @@ case "$name $*" in
   "pkgutil --check-signature"*) exit "${STUB_PKG_SIGN_RC:-0}" ;;
   "git symbolic-ref"*) echo "${STUB_BRANCH:-main}"; exit 0 ;;
   "git status"*) [ -n "${STUB_DIRTY:-}" ] && echo " M tracked.py"; exit 0 ;;
+  "git rev-parse HEAD") echo "${STUB_HEAD:-1111111111111111111111111111111111111111}"; exit 0 ;;
   "git rev-parse"*) [ -n "${STUB_LOCAL_TAG:-}" ] && exit 0; exit 1 ;;
   "git ls-remote"*) [ -n "${STUB_REMOTE_TAG:-}" ] && echo "abc123	refs/tags/Beat-Key-9.8.7"; exit 0 ;;
   "git tag"*|"git push"*) exit 0 ;;
@@ -66,6 +68,8 @@ class PublishShTest(unittest.TestCase):
         shutil.copy(ROOT / "app" / "Info.plist", self.tmp / "app" / "Info.plist")  # SUFeedURL
         (self.tmp / "app" / "build" / f"Beat-Key-{V}.pkg").write_text("pkg")
         (self.tmp / "app" / "build" / "appcast.xml").write_text(APPCAST.format(v=V))
+        self.built = self.tmp / "app" / "build" / "built-from"
+        self.built.write_text(f"{V} {HEAD}\n")
         self.bin = self.tmp / "stubbin"
         self.bin.mkdir()
         for n in ("xcrun", "git", "gh", "scp", "curl", "ssh-rc", "pkgutil"):
@@ -148,6 +152,18 @@ class PublishShTest(unittest.TestCase):
 
     def test_b_dirty_tree(self):
         self.check_fails("uncommitted", STUB_DIRTY="1")
+
+    def test_b_commit_after_the_build(self):
+        self.check_fails(f"was built from '{V} {HEAD}'", STUB_HEAD="2" * 40)
+
+    def test_b_built_with_uncommitted_changes(self):
+        self.check_fails("-dirty'", lambda: self.built.write_text(f"{V} {HEAD}-dirty\n"))
+
+    def test_b_build_left_from_another_version(self):
+        self.check_fails("was built from '9.8.6", lambda: self.built.write_text(f"9.8.6 {HEAD}\n"))
+
+    def test_b_build_says_no_commit(self):
+        self.check_fails("built-from is missing", self.built.unlink)
 
     def test_b_local_tag_exists(self):
         self.check_fails("exists locally", STUB_LOCAL_TAG="1")
