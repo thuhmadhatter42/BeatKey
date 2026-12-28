@@ -107,6 +107,8 @@ struct FaceTest {
         }
         check(HelpText.chords.body == "Click to copy MIDI. Drag into a track or MIDI editor.", "plug-in CHORDS tip: \(HelpText.chords.body)")
         check(HelpText.chordTip("C").contains("copy it as MIDI"), "plug-in chord tip says copy")
+        check(HelpText.recent.body == "Downloaded files. Pick one to show it in the Finder." && HelpText.recent.body.count <= HelpTip.maxBody,
+              "plug-in RECENT tip: \(HelpText.recent.body)")
         check(HelpText.chords.body.count <= HelpTip.maxBody && HelpText.keyboard.body.count <= HelpTip.maxBody, "plug-in tips <= 60")
         var untuned = FaceState()
         untuned.alive = true
