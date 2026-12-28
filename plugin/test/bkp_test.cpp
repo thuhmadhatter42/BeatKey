@@ -776,6 +776,15 @@ void test_clip_name() {
     CHECK(bkp_pin(p, pin, sizeof pin)[0] == 0, "the next clip kept the set key %s", pin);
     CHECK(bkp_tempo_mult(p) == 0, "the next clip kept the tempo factor %d", bkp_tempo_mult(p));
 
+    double whole = 0;
+    CHECK(analyze(x) && bkp_bpm_in_use(p, &whole) == 0 && bkp_set_tempo_mult(p, -1) == 0, "the third clip: %s", err);
+    char half[16];
+    snprintf(half, sizeof half, "%.0f", whole / 2.0);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == 0 && std::string(suffix).rfind(half, 0) == 0,
+          "/2 pressed after Analyze is not in the name: '%s', want %s", suffix, half);
+    bkp_clip_rendered(p);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a render without a new Analyze is named '%s'", suffix);
+
     CHECK(!analyze(bad), "a clip of NaN was read");
     CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a clip that was not read is named '%s'", suffix);
     bkp_destroy(p);
