@@ -166,6 +166,25 @@ final class PluginInstallTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: app.appendingPathComponent("pkg/plugins-distribution.xml").path))
     }
 
+    func testBuildsTakeTheBuildPathsOutBeforeSigning() throws {
+        let root = app.deletingLastPathComponent()
+        func text(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
+        for path in ["core/build.sh", "plugin/build.sh"] {
+            XCTAssertTrue(try text(path).contains("-ffile-prefix-map=$ROOT="), "\(path) compiles the build path in")
+        }
+        XCTAssertTrue(try text("plugin/ui/build-face.sh").contains("-file-prefix-map \"$ROOT="), "the face's Swift keeps the build path")
+        for path in ["plugin/build.sh", "app/build.sh"] {
+            let b = try text(path)
+            let symbols = try XCTUnwrap(b.range(of: "dsymutil "), "\(path) keeps no dSYM")
+            let strip = try XCTUnwrap(b.range(of: "strip -S "), "\(path) never strips the debug map")
+            XCTAssertLessThan(symbols.lowerBound, strip.lowerBound, "\(path): the dSYM is made before the strip")
+        }
+        let plugin = try text("plugin/build.sh")
+        let scrub = try XCTUnwrap(plugin.range(of: "scrub \"$1/Contents"), "sign_bundle does not scrub")
+        let sign = try XCTUnwrap(plugin.range(of: "codesign --force"))
+        XCTAssertLessThan(scrub.lowerBound, sign.lowerBound, "scrubbed after signing")
+    }
+
     /// Sparkle's enclosure is the bare signed pkg (the same file people download), typed as a package update.
     func testAppcastEnclosureIsTheBarePkg() throws {
         let b = try String(contentsOf: app.appendingPathComponent("build.sh"), encoding: .utf8)
