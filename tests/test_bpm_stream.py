@@ -103,11 +103,20 @@ class TestLiveAnalyzer(unittest.TestCase):
             evs = self.feed(live, click_drone(22))
         readings = [e for e in evs if e["event"] == "reading"]
         self.assertEqual([r["keys"][0][0] for r in readings], ["Am"] * 7 + ["C"] * 3)
-        self.assertEqual(readings[3]["keys"][:2], [["Am", 30], ["C", 40]])
-        self.assertEqual(readings[6]["keys"][0], ["Am", 30])
+        self.assertEqual(readings[3]["keys"][:2], [["Am", 40], ["C", 30]])
+        self.assertEqual(readings[6]["keys"][:2], [["Am", 40], ["C", 30]])
+        for r in readings:
+            self.assertEqual(r["keys"][0][1], max(p for _, p in r["keys"]))
         self.assertEqual(len(live.key_votes), 6)
         live.new_song()
         self.assertEqual((live.key_votes, live.key_in_use), ([], None))
+
+    def test_noise_names_no_key(self):
+        for seed in range(4):
+            noise = np.random.default_rng(seed).standard_normal(20 * SR).astype(np.float32) * 0.1
+            k = bpm.key_reading(np.array(bpm.hpcp_frames(noise)))
+            self.assertEqual(k["keys"], bpm.NO_KEYS, seed)
+            self.assertEqual(k["chroma"], [0.0] * 12, seed)
 
     def test_majority_tie_keeps_the_current_answer(self):
         import tempocnn_np
