@@ -165,7 +165,8 @@ final class CoreLive: LivePipe, SongSignal {
         queue.async { [self] in if let a = analyzer, !closed { bk_analyzer_new_song(a) } }
     }
 
-    /// Stop Listening wants it gone, not its last reading.
+    func setRuledOut(_ mask: UInt32) {}
+
     func close() {
         queue.async { [self] in
             guard !closed else { return }

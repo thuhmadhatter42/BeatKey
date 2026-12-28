@@ -453,6 +453,10 @@ final class RuleOutTests: XCTestCase {
         guard case .reading(let r) = event else { return XCTFail("not a reading: \(event)") }
         XCTAssertEqual(r.ranking, F.beatRanking)
         XCTAssertEqual(r.keys.first?.0, "Ebm")
+        XCTAssertEqual(r.ruledOut, 0)
+        guard case .reading(let ruled)? = LiveEvent.parse(line: SnapshotLines.reading(coreReading(ruled: 1 << 7)), song: LiveSession.songFile(2))
+        else { return XCTFail("not a reading") }
+        XCTAssertEqual(ruled.ruledOut, 1 << 7)
     }
 
     func testSwiftAndTheCoreNameTheSameKeyForEveryRuling() {
@@ -466,6 +470,99 @@ final class RuleOutTests: XCTestCase {
         var silent = coreReading()
         withUnsafeMutableBytes(of: &silent.keys) { $0.bindMemory(to: bk_key.self)[0].percent = 0 }
         XCTAssertEqual(bk_reading_key(&silent), -1)
+    }
+
+    private func listen(_ pipe: LiveTests.FakePipe) -> LiveController {
+        let name = TestPrefs.name("beatkey-tests-")
+        let d = UserDefaults(suiteName: name)!
+        let was = SpellingSettings.shared.ruling
+        let c = LiveController(settings: LiveSettings(defaults: d, systemAvailable: false),
+                               launch: { _, _, _ in pipe }, makeCapture: { _ in LiveTests.FakeCapture() })
+        addTeardownBlock {
+            c.stop()
+            SpellingSettings.shared.ruling = was
+            d.removePersistentDomain(forName: name)
+        }
+        c.start()
+        return c
+    }
+
+    private func liveLine(ruled: UInt32, _ shares: [(Int, Double)]) -> String {
+        let rest = (0..<24).filter { k in !shares.contains { $0.0 == k } }
+        let all = shares + rest.map { ($0, 0.05) }
+        var r = coreReading(ruled: ruled)
+        r.has_bpm = 1
+        r.bpm = 128
+        withUnsafeMutableBytes(of: &r.rank) { b in for (i, e) in all.enumerated() { b[i] = UInt8(e.0) } }
+        withUnsafeMutableBytes(of: &r.share) { b in
+            let share = b.bindMemory(to: Double.self)
+            for (i, e) in all.enumerated() { share[i] = e.1 }
+        }
+        withUnsafeMutableBytes(of: &r.keys) { raw in
+            let keys = raw.bindMemory(to: bk_key.self)
+            for i in 0..<3 {
+                withUnsafeMutableBytes(of: &keys[i].name) { buf in
+                    let name = Array(KeyRanking.name(all[i].0).utf8) + [0]
+                    for (c, byte) in name.enumerated() { buf[c] = byte }
+                }
+                keys[i].percent = all[i].1
+            }
+        }
+        return SnapshotLines.reading(r)
+    }
+
+    func testListenTellsTheAnalyzerWhichKeysAreRuledOut() throws {
+        let s = SpellingSettings.shared
+        s.ruling = nil
+        let pipe = LiveTests.FakePipe()
+        let c = listen(pipe)
+        c.receive(SnapshotLines.reading(coreReading()))
+        let r = try XCTUnwrap(c.state.result)
+        s.ruleOut("Ebm", of: r, from: .topKeys)
+        XCTAssertEqual(pipe.ruledOut.last, KeyRanking.bit(F.ebm))
+        s.ruleOut("F#", of: r.respelled(choice: nil, ruling: s.ruling), from: .topKeys)
+        XCTAssertEqual(pipe.ruledOut.last, KeyRanking.bit(F.ebm) | KeyRanking.bit(F.fSharp))
+        s.clearRuling(from: .reset)
+        XCTAssertEqual(pipe.ruledOut.last, 0)
+        s.ruleOut("Ebm", of: F.result(), from: .topKeys)
+        XCTAssertEqual(pipe.ruledOut.last, 0, "a file's ruled-out key is not Listen's")
+    }
+
+    func testTheNextKeyStaysTheAnalyzersOneAndTurnsGreenWhileTheOthersTradePlaces() throws {
+        let s = SpellingSettings.shared
+        s.ruling = nil
+        let c = listen(LiveTests.FakePipe())
+        c.receive(SnapshotLines.reading(coreReading()))
+        s.ruleOut("Ebm", of: try XCTUnwrap(c.state.result), from: .topKeys)
+        let mask = KeyRanking.bit(F.ebm)
+        for i in 0..<KeyLock.readings {
+            let (a, b) = i % 2 == 0 ? (21.0, 20.0) : (20.0, 21.0)
+            c.receive(liveLine(ruled: mask, [(F.fSharp, a), (F.ebm, 50), (F.bbm, b)]))
+            let shown = try XCTUnwrap(c.state.result).respelled()
+            XCTAssertEqual(names(shown.keys).first, "F#", "reading \(i)")
+            XCTAssertFalse(names(shown.keys).contains("Ebm"))
+        }
+        let green = try XCTUnwrap(c.state.result).respelled()
+        XCTAssertEqual(green.keyLocked, true)
+        XCTAssertEqual(screen(c.state).lamp, .locked)
+        XCTAssertEqual(screen(c.state).status, "LOCKED \(green.keys[0].1)%")
+        XCTAssertEqual(menuBar(c.state, s)?.text, "F# 128.0")
+    }
+
+    func testBringingTheKeysBackOnAHeldReadingPutsTheStrongestFirstAgain() throws {
+        let s = SpellingSettings.shared
+        s.ruling = nil
+        let c = listen(LiveTests.FakePipe())
+        c.receive(SnapshotLines.reading(coreReading()))
+        s.ruleOut("Ebm", of: try XCTUnwrap(c.state.result), from: .topKeys)
+        let mask = KeyRanking.bit(F.ebm)
+        for _ in 0..<KeyLock.readings { c.receive(liveLine(ruled: mask, [(F.fSharp, 20), (F.ebm, 50), (F.bbm, 21)])) }
+        c.setHold(true)
+        s.clearRuling(from: .reset)
+        let shown = try XCTUnwrap(c.state.result).respelled()
+        XCTAssertEqual(names(shown.keys), ["Ebm", "Bbm", "F#"])
+        XCTAssertEqual(shown.ruledOut, 0)
+        XCTAssertFalse(shown.keyLocked, "the five readings were F#'s")
     }
 
     func testTheCoreRefusesRulingsItCannotHonour() {
