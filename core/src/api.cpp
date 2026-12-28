@@ -126,9 +126,9 @@ int bk_analyze_buffer(const float *mono, size_t n, double sample_rate, bk_readin
         out->tuning_cents = a.key.tuning_cents;
         for (int i = 0; i < 12; i++) out->chroma[i] = a.key.chroma[i];
         put_rank(a.key.rank, *out);
-        out->has_bpm = 1;
+        out->has_bpm = a.bpm > 0.0;
         out->bpm = a.bpm;
-        out->has_bpm_exact = 1;
+        out->has_bpm_exact = a.bpm_exact > 0.0;
         out->bpm_exact = a.bpm_exact;
         out->secs = (double)n / sample_rate;
         bk::logf("file", "clip of %.1f s at %.0f Hz: %s %.1f%% / %s %.1f%% / %s %.1f%%, bpm %.1f (%.2f)",

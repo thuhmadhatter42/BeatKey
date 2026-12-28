@@ -1270,10 +1270,11 @@ int bkp_clip_end(bkp_instance *p, const char *how, bk_reading *out, char *err, s
         note(p);
     }
     if (out) *out = r;
-    bkp_log(p,
-            "%s: %d ch, %.1f s at %.0f Hz -> %s %.1f%% / %s %.1f%% / %s %.1f%%, tuning %s%+.1f c, %.1f BPM (%.2f), read in %.0f ms",
-            run, nch, secs, rate, r.keys[0].name, r.keys[0].percent, r.keys[1].name, r.keys[1].percent, r.keys[2].name,
-            r.keys[2].percent, r.has_tuning ? "" : "(none) ", r.tuning_cents, r.bpm, r.bpm_exact, ms);
+    char tempo[64] = "no BPM (the selection is too short for a tempo)";
+    if (r.has_bpm) snprintf(tempo, sizeof tempo, "%.1f BPM (%.2f)", r.bpm, r.bpm_exact);
+    bkp_log(p, "%s: %d ch, %.1f s at %.0f Hz -> %s %.1f%% / %s %.1f%% / %s %.1f%%, tuning %s%+.1f c, %s, read in %.0f ms", run, nch,
+            secs, rate, r.keys[0].name, r.keys[0].percent, r.keys[1].name, r.keys[1].percent, r.keys[2].name, r.keys[2].percent,
+            r.has_tuning ? "" : "(none) ", r.tuning_cents, tempo, ms);
     return 0;
 }
 
@@ -1291,12 +1292,13 @@ int bkp_clip_name_suffix(bkp_instance *p, char *buf, size_t cap) {
     buf[0] = 0;
     char key[16] = {0};
     double bpm = 0.0;
-    if (!p || !p->clip_named.load() || bkp_key_in_use(p, key, sizeof key) != 0 || bkp_bpm_in_use(p, &bpm) != 0) return -1;
+    if (!p || !p->clip_named.load() || bkp_key_in_use(p, key, sizeof key) != 0) return -1;
+    const bool has_bpm = bkp_bpm_in_use(p, &bpm) == 0;
     if (key[1] == '#') {
         key[0] = key[0] == 'G' ? 'A' : (char)(key[0] + 1);
         key[1] = 'b';
     }
-    const int n = snprintf(buf, cap, "%.0f%s", bpm, key);
+    const int n = has_bpm ? snprintf(buf, cap, "%.0f%s", bpm, key) : snprintf(buf, cap, "%s", key);
     if (n > 0 && (size_t)n < cap) return 0;
     buf[0] = 0;
     return -1;
