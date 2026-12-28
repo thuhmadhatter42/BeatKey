@@ -730,8 +730,13 @@ final class LiveController: ObservableObject {
             if case .silence(let db) = e { noSound(db: db) }
             if case .sound(let db, let after) = e { soundBack(db: db, after: after) }
         }
-        if songs.observe(e) { return }
-        session.feed(e, ruling: SpellingSettings.shared.ruling)
+        if case .reading = e, !songs.buttonFlush {
+            session.feed(e, ruling: SpellingSettings.shared.ruling)
+            if let r = session.current.result { songs.observe(.reading(r)) }
+        } else {
+            if songs.observe(e) { return }
+            session.feed(e, ruling: SpellingSettings.shared.ruling)
+        }
         publish()
     }
 }

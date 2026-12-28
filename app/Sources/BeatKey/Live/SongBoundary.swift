@@ -44,13 +44,17 @@ struct SongLog {
 
     mutating func feed(_ r: Result, secs: Double) {
         lastSecs = max(lastSecs, secs)
-        let green = Lamp.of(r) != .unsure
-        if green || !wasGreen { best = r }
-        if green { wasGreen = true }
+        let lamp = Lamp.of(r)
+        if lamp == .locked {
+            best = r
+            wasGreen = true
+        } else if !wasGreen && (lamp != nil || best?.keys.isEmpty != false) {
+            best = r
+        }
     }
 
     func entry() -> Result? {
-        guard let r = best, wasGreen || lastSecs >= SongLog.minSecs,
+        guard let r = best, wasGreen || lastSecs >= SongLog.minSecs || r.keys.isEmpty,
               r.bpm != nil || !r.keys.isEmpty else { return nil }
         return Result(file: SongLog.file(started), name: displayName, bpm: r.bpm, keys: r.keys,
                       bpmExact: r.bpmExact, tuningCents: r.tuningCents, chroma: r.chroma, ranking: r.ranking)
@@ -84,7 +88,7 @@ final class SongTracker: ObservableObject {
     private let now: () -> Date
     private var lastAudioBoundary: Date?
     private(set) var awaitingFlush = false
-    private var buttonFlush = false
+    private(set) var buttonFlush = false
     private var analyzerReady = false
 
     init(makeWatcher: @escaping () -> NowPlayingWatching?,
