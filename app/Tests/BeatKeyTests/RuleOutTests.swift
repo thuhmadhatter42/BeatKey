@@ -325,6 +325,66 @@ final class RuleOutTests: XCTestCase {
         XCTAssertEqual(session.current.result?.keyLocked, true)
     }
 
+    func lockedListen() -> (session: LiveSession, live: Result) {
+        let live = F.result(file: LiveSession.songFile(1), name: "LIVE")
+        var session = LiveSession()
+        session.begin(why: "test")
+        for _ in 0..<KeyLock.readings { session.feed(.reading(live)) }
+        return (session, live)
+    }
+
+    func screen(_ state: LiveState) -> (key: String?, lamp: Lamp?, status: String?) {
+        guard case .result(let r, _, _, _, let o)? = Faceplate.liveReadout(state, source: "Mic", factor: .one) else { return (nil, nil, nil) }
+        return (r.keyInUse?.name, o.live?.lamp, o.live?.status)
+    }
+
+    func menuBar(_ state: LiveState, _ s: SpellingSettings) -> MenuBarReadout? {
+        MenuBarReadout.of(live: state, source: "Mic", factor: .one, choice: nil, ruling: s.ruling)
+    }
+
+    func testRulingOutALockedKeyThatStandsStillShowsTheNextOneUnsure() {
+        let s = SpellingSettings.shared
+        s.ruling = nil
+        defer { s.ruling = nil }
+        let (locked, live) = lockedListen()
+        var stopped = locked, held = locked
+        held.setHold(true)
+        stopped.end(why: "test")
+        for state in [stopped.state, held.state] {
+            XCTAssertEqual(screen(state).status, "LOCKED 86%")
+            s.ruleOut("Ebm", of: live, from: .topKeys)
+            XCTAssertEqual(screen(state).key, "F#")
+            XCTAssertEqual(screen(state).lamp, .unsure)
+            XCTAssertEqual(screen(state).status, "UNSURE · F# 64 · Bbm 25 · Bb 6")
+            XCTAssertNil(menuBar(state, s)?.text)
+            XCTAssertEqual(menuBar(state, s)?.lamp, .unsure)
+            s.ruling = nil
+            XCTAssertEqual(screen(state).key, "Ebm")
+            XCTAssertEqual(screen(state).lamp, .locked)
+            XCTAssertEqual(menuBar(state, s)?.text, "Ebm 128.0")
+        }
+    }
+
+    func testRulingOutANextKeyLeavesTheLockAlone() {
+        let s = SpellingSettings.shared
+        s.ruling = nil
+        defer { s.ruling = nil }
+        let (session, live) = lockedListen()
+        s.ruleOut("F#", of: live, from: .topKeys)
+        XCTAssertEqual(screen(session.state).key, "Ebm")
+        XCTAssertEqual(screen(session.state).lamp, .locked)
+    }
+
+    func testAReopenedListenIsUnsureOnceItsKeyIsRuledOutAndAFileIsJudgedByItsPercent() {
+        var song = F.result(file: SongLog.file(Date(timeIntervalSince1970: 1_000)))
+        song.keyLocked = true
+        for (r, lamp) in [(song, Lamp.unsure), (F.result(file: F.beat), Lamp.locked)] {
+            let s = F.settings()
+            s.ruleOut("Ebm", of: r, from: .topKeys)
+            XCTAssertEqual(Lamp.of(r.respelled(choice: nil, ruling: s.ruling)), lamp)
+        }
+    }
+
     func testOptionClickRulesOutAndAPlainClickPins() {
         var ruled: [String] = [], pinned: [String] = [], cleared = 0
         let t = TopKeys(keys: [("Ebm", 86), ("F#", 9), ("Bbm", 4)],
