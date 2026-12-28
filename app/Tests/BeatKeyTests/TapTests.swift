@@ -466,6 +466,25 @@ final class TapTests: XCTestCase {
         XCTAssertEqual(TapPermission(hardware: hw, defaults: d, ledger: ledger, work: work).state, .granted)
     }
 
+    func testOnlyMacOSRefusingIsRememberedAsNotAllowed() {
+        let hw = FakeTapHardware(), d = defaults(), work = DispatchQueue(label: "tap-tests")
+        var t = Date(timeIntervalSince1970: 1000)
+        let p = TapPermission(hardware: hw, defaults: d, ledger: TapLedger(defaults: d) { _ in }, work: work, now: { t })
+        hw.failures["createAggregate"] = -50
+        let told = expectation(forNotification: PermissionEvents.changed, object: nil)
+        p.ask(); work.sync {}
+        XCTAssertEqual(p.state, .notDetermined, "a fault is not an answer")
+        XCTAssertFalse(p.isAsking)
+        wait(for: [told], timeout: 5)
+        hw.failures = ["touch": hog]
+        p.ask(); work.sync {}
+        XCTAssertEqual(p.state, .denied)
+        hw.failures = ["createAggregate": -50]
+        t += TapPermission.recheckGap
+        p.recheck(); work.sync {}
+        XCTAssertEqual(p.state, .denied, "a fault does not undo a refusal either")
+    }
+
     func testRecheckOnlyAfterARefusalAndNotTooOften() {
         let hw = FakeTapHardware(), d = defaults(), work = DispatchQueue(label: "tap-tests")
         var t = Date(timeIntervalSince1970: 1000)

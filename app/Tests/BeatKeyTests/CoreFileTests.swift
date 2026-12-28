@@ -48,7 +48,7 @@ final class CoreFileTests: XCTestCase {
 
     func testRenamesInPlaceKeepingContentsAndFolder() throws {
         let p = make("Beat.wav", Data("audio".utf8))
-        let new = try FileTag.rename(p, bpm: "142.0", keys: ["Cm", "Eb", "Gm"], overwrite: false)
+        let new = try FileTag.rename(p, bpm: "142.0", keys: ["Cm", "Eb", "Gm"], keepBoth: false)
         XCTAssertEqual(new.path, dir.appendingPathComponent("Beat (142.0 BPM Cm Eb Gm).wav").path)
         XCTAssertFalse(FileManager.default.fileExists(atPath: p.path))
         XCTAssertEqual(try Data(contentsOf: new), Data("audio".utf8))
@@ -57,7 +57,7 @@ final class CoreFileTests: XCTestCase {
     func testNeverOverwritesAnotherFile() {
         let p = make("Beat.wav", Data("mine".utf8))
         let other = make("Beat (142.0 BPM Cm).wav", Data("theirs".utf8))
-        XCTAssertThrowsError(try FileTag.rename(p, bpm: "142.0", keys: ["Cm"], overwrite: false)) {
+        XCTAssertThrowsError(try FileTag.rename(p, bpm: "142.0", keys: ["Cm"], keepBoth: false)) {
             XCTAssertEqual($0 as? FileTag.Failure, .os(EEXIST, "a file with that name already exists"))
         }
         XCTAssertEqual(try Data(contentsOf: other), Data("theirs".utf8))
@@ -67,8 +67,8 @@ final class CoreFileTests: XCTestCase {
     func testNoUsableBpmOrNoKeyIsRefused() {
         let p = make("Beat.wav", Data("mine".utf8))
         for (bpm, keys) in [("0.0", ["Cm"]), ("0", ["Cm"]), ("", ["Cm"]), ("nan", ["Cm"]), ("x", ["Cm"]), ("142.0", [])] {
-            for overwrite in [false, true] {
-                XCTAssertThrowsError(try FileTag.rename(p, bpm: bpm, keys: keys, overwrite: overwrite)) {
+            for keepBoth in [false, true] {
+                XCTAssertThrowsError(try FileTag.rename(p, bpm: bpm, keys: keys, keepBoth: keepBoth)) {
                     guard case .refused = $0 as? FileTag.Failure else { return XCTFail("\(bpm) \(keys): \($0)") }
                 }
             }
@@ -76,15 +76,17 @@ final class CoreFileTests: XCTestCase {
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [], ["Beat.wav"])
     }
 
-    func testTheDownloadPathMayOverwrite() throws {
+    func testTheDownloadRenameNeverReplacesAnOlderCopy() throws {
         let p = make("Beat.mp3", Data("new".utf8))
-        _ = make("Beat (142.0 BPM Cm).mp3", Data("old".utf8))
-        let new = try FileTag.rename(p, bpm: "142.0", keys: ["Cm"], overwrite: true)
+        let old = make("Beat (142.0 BPM Cm).mp3", Data("old".utf8))
+        let new = try FileTag.rename(p, bpm: "142.0", keys: ["Cm"], keepBoth: true)
+        XCTAssertEqual(try Data(contentsOf: old), Data("old".utf8))
+        XCTAssertEqual(new.lastPathComponent, "Beat 2 (142.0 BPM Cm).mp3")
         XCTAssertEqual(try Data(contentsOf: new), Data("new".utf8))
     }
 
     func testAMissingFileFailsWithErrno() {
-        XCTAssertThrowsError(try FileTag.rename(dir.appendingPathComponent("gone.wav"), bpm: "90.0", keys: ["Cm"], overwrite: false)) {
+        XCTAssertThrowsError(try FileTag.rename(dir.appendingPathComponent("gone.wav"), bpm: "90.0", keys: ["Cm"], keepBoth: false)) {
             guard case .os(let e, _) = $0 as? FileTag.Failure else { return XCTFail("\($0)") }
             XCTAssertEqual(e, ENOENT)
         }
@@ -92,7 +94,7 @@ final class CoreFileTests: XCTestCase {
 
     func testTheUnicodeNameSurvives() throws {
         let p = make("Bèat ✦ 夜.wav")
-        let new = try FileTag.rename(p, bpm: "90.0", keys: ["Am"], overwrite: false)
+        let new = try FileTag.rename(p, bpm: "90.0", keys: ["Am"], keepBoth: false)
         XCTAssertEqual(new.lastPathComponent, "Bèat ✦ 夜 (90.0 BPM Am).wav")
         XCTAssertTrue(FileManager.default.fileExists(atPath: new.path))
     }

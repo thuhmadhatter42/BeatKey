@@ -63,6 +63,27 @@ final class AudioAppsTests: XCTestCase {
         XCTAssertEqual(AudioApps.playingIDs(processes: [procs[0]], apps: apps, parentOf: { _ in nil }), [], "open but silent")
     }
 
+    func testAWebKitHelperStartedByMacOSBelongsToTheAppItWorksFor() {
+        let apps = [app("Safari", "com.apple.Safari", pid: 300), app("Mail", "com.apple.mail", pid: 400)]
+        let procs = [AudioProcess(object: 35, pid: 350, bundleID: "com.apple.WebKit.GPU", isPlaying: true),
+                     AudioProcess(object: 45, pid: 450, bundleID: "com.apple.WebKit.GPU", isPlaying: false),
+                     AudioProcess(object: 55, pid: 550, bundleID: "com.apple.WebKit.GPU", isPlaying: true)]
+        let worksFor: [Int32: Int32] = [350: 300, 450: 400, 550: 999]
+        func objects(_ id: String) -> [UInt32] {
+            AudioApps.objects(of: id, processes: procs, apps: apps, parentOf: { _ in 1 }, responsibleFor: { worksFor[$0] })
+        }
+        XCTAssertEqual(objects("com.apple.Safari"), [35])
+        XCTAssertEqual(objects("com.apple.mail"), [45])
+        XCTAssertEqual(AudioApps.playingIDs(processes: procs, apps: apps, parentOf: { _ in 1 }, responsibleFor: { worksFor[$0] }),
+                       ["com.apple.Safari"])
+        XCTAssertEqual(AudioApps.listing(apps: apps, processes: procs, parentOf: { _ in 1 }, responsibleFor: { worksFor[$0] }).playingCount, 1)
+    }
+
+    func testAProcessWorkingForItselfHasNoOtherApp() {
+        XCTAssertNil(AudioApps.responsiblePID(-1))
+        XCTAssertNotEqual(AudioApps.responsiblePID(getpid()), getpid())
+    }
+
     func testBundlePrefixNeedsADotBoundary() {
         let apps = [app("Music", "com.apple.Music", pid: 1)]
         let out = AudioApps.playingIDs(processes: [AudioProcess(object: 9, pid: 9, bundleID: "com.apple.MusicBox", isPlaying: true)],

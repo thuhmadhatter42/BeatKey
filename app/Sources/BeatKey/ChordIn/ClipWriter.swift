@@ -18,6 +18,7 @@ protocol ClipWriter {
     func editorContains(_ point: CGPoint, in app: AXNode) -> Bool
     func editorHasFocus(in app: AXNode) -> Bool
     func takesPaste(copiedInIt: Bool) -> Bool
+    func copies(key: Int64, flags: CGEventFlags, mark: Int64) -> Bool
     func prepare(_ chord: ClipChord, pid: pid_t) throws
     func settleTrackDrop(in app: AXNode, pid: pid_t)
     func write(_ chord: ClipChord, at drop: CGPoint?, app: AXNode, pid: pid_t) throws
@@ -25,6 +26,7 @@ protocol ClipWriter {
 
 extension ClipWriter {
     func takesPaste(copiedInIt: Bool) -> Bool { true }
+    func copies(key: Int64, flags: CGEventFlags, mark: Int64) -> Bool { ChordPaste.isCopy(key: key, flags: flags, mark: mark) }
     func prepare(_ chord: ClipChord, pid: pid_t) throws {}
 }
 

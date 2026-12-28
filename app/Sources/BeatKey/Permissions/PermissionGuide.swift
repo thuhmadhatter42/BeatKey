@@ -101,6 +101,7 @@ protocol PermissionChecking: AnyObject {
     func state(_ kind: PermissionKind) -> PermissionState
     func prompt(_ kind: PermissionKind)
     func recheck(_ kind: PermissionKind)
+    func isAsking(_ kind: PermissionKind) -> Bool
     func openSettings(_ kind: PermissionKind) -> Bool
     func relaunch() -> Bool
 }
@@ -148,6 +149,8 @@ final class SystemPermissions: PermissionChecking {
     func recheck(_ kind: PermissionKind) {
         if kind == .audioCapture { TapPermission.shared.recheck() }
     }
+
+    func isAsking(_ kind: PermissionKind) -> Bool { kind != .audioCapture || TapPermission.shared.isAsking }
 
     func requestMicrophone(_ answered: @escaping (Bool) -> Void) {
         AppLog.log("permissions: asking macOS for the microphone")
@@ -267,6 +270,7 @@ final class PermissionGuideModel: ObservableObject {
     private func fire(_ k: PermissionKind) {
         let st = status[k] ?? .denied
         let promptable = k.hasAllowDialog ? st == .notDetermined : true
+        if !checker.isAsking(k) { prompted.remove(k) }
         if promptable, k == .songNames || prompted.insert(k).inserted {
             AppLog.log("permissions: asking the system for \(k.rawValue)")
             checker.prompt(k)
@@ -311,6 +315,7 @@ final class PermissionGuideModel: ObservableObject {
     }
 
     func reread(_ event: String) {
+        let stillAsking = current.map(checker.isAsking) ?? false
         refresh()
         AppLog.log("permissions: re-read on \(event); \(summary)")
         guard let k = current, confirming != k else { return }
@@ -325,6 +330,10 @@ final class PermissionGuideModel: ObservableObject {
         }
         if settingsOpened.contains(k) { checker.recheck(k) }
         let waiting = k.hasAllowDialog && st == .notDetermined
+        if waiting, !stillAsking {
+            overview(why: "no answer for \(k.rawValue); ALLOW asks again")
+            return
+        }
         if waiting != awaitingPrompt {
             awaitingPrompt = waiting
             AppLog.log("permissions: \(k.rawValue) \(waiting ? "waiting for the OS dialog" : "dialog answered, not granted: Settings is the way")")

@@ -99,6 +99,10 @@ final class ProToolsClipWriter: ClipWriter {
 
     func takesPaste(copiedInIt: Bool) -> Bool { copiedInIt }
 
+    func copies(key: Int64, flags: CGEventFlags, mark: Int64) -> Bool {
+        ChordPaste.isCopy(key: key, flags: flags, mark: mark, holding: ChordPaste.anyCopyHolds)
+    }
+
     func settleTrackDrop(in app: AXNode, pid: pid_t) {}
 
     func prepare(_ chord: ClipChord, pid: pid_t) throws {
