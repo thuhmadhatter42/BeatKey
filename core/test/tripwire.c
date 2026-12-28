@@ -9,19 +9,21 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-static __thread int t_armed;
+static _Atomic(pthread_t) g_armed;
 static volatile long g_mallocs, g_locks;
 
-void tw_arm(void)     { g_mallocs = 0; g_locks = 0; t_armed = 1; }
-void tw_disarm(void)  { t_armed = 0; }
+static int armed(void) { pthread_t t = g_armed; return t && pthread_equal(t, pthread_self()); }
+
+void tw_arm(void)     { g_mallocs = 0; g_locks = 0; g_armed = pthread_self(); }
+void tw_disarm(void)  { g_armed = NULL; }
 long tw_mallocs(void) { return g_mallocs; }
 long tw_locks(void)   { return g_locks; }
 
-static void *my_malloc(size_t n)             { if (t_armed) __sync_fetch_and_add(&g_mallocs, 1); return malloc(n); }
-static void *my_calloc(size_t a, size_t b)   { if (t_armed) __sync_fetch_and_add(&g_mallocs, 1); return calloc(a, b); }
-static void *my_realloc(void *p, size_t n)   { if (t_armed) __sync_fetch_and_add(&g_mallocs, 1); return realloc(p, n); }
-static void  my_free(void *p)                { if (t_armed) __sync_fetch_and_add(&g_mallocs, 1); free(p); }
-static int   my_lock(pthread_mutex_t *m)     { if (t_armed) __sync_fetch_and_add(&g_locks, 1); return pthread_mutex_lock(m); }
+static void *my_malloc(size_t n)             { if (armed()) __sync_fetch_and_add(&g_mallocs, 1); return malloc(n); }
+static void *my_calloc(size_t a, size_t b)   { if (armed()) __sync_fetch_and_add(&g_mallocs, 1); return calloc(a, b); }
+static void *my_realloc(void *p, size_t n)   { if (armed()) __sync_fetch_and_add(&g_mallocs, 1); return realloc(p, n); }
+static void  my_free(void *p)                { if (armed()) __sync_fetch_and_add(&g_mallocs, 1); free(p); }
+static int   my_lock(pthread_mutex_t *m)     { if (armed()) __sync_fetch_and_add(&g_locks, 1); return pthread_mutex_lock(m); }
 
 #define INTERPOSE(rep, orig) \
     __attribute__((used)) static struct { const void *r; const void *o; } _ip_##orig \
