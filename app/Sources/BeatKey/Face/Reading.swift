@@ -60,6 +60,7 @@ struct Reading: Codable, Equatable {
     let chroma: [Double]?
     let keys: [Key]
     let ranking: KeyRanking?
+    let locked: Bool?
     let date: Date
     var link: String?
 
@@ -68,6 +69,7 @@ struct Reading: Codable, Equatable {
         bpmExact = r.bpmExact; tuningCents = r.tuningCents; chroma = r.chroma
         keys = r.keys.map { Key(name: $0.0, percent: $0.1) }
         ranking = r.ranking
+        locked = r.keyLocked
         link = r.link
         self.date = date
     }
@@ -75,7 +77,7 @@ struct Reading: Codable, Equatable {
     var result: Result {
         Result(file: URL(fileURLWithPath: path), name: name, bpm: bpm, keys: KeyConfidence.named(keys.map { ($0.name, $0.percent) }),
                bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma,
-               keyLocked: path.hasPrefix("/live/") ? true : nil, ranking: ranking, link: link)
+               keyLocked: locked ?? (path.hasPrefix("/live/") ? false : nil), ranking: ranking, link: link)
     }
 
     var title: String {
