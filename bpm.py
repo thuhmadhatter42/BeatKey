@@ -278,6 +278,7 @@ def detect_keys_essentia(audio_44k, peaks_out=None):
 
 
 NO_KEYS = [('C', 0.0), ('Am', 0.0), ('G', 0.0)]
+FLAT_NOTES = 0.10
 
 
 def keys_from_hpcp(H):
@@ -291,9 +292,11 @@ def _keys_and_pcp(H):
     if len(H) == 0 or H.max() == 0:
         return list(NO_KEYS), np.zeros(12)
     avg = H.mean(axis=0)
+    ungated = hpcp_to_pcp12(avg, gated=False)
+    if float(ungated.std()) < FLAT_NOTES * float(ungated.mean()):
+        return list(NO_KEYS), np.zeros(12)
     pcp = hpcp_to_pcp12(avg)
     scores = key_scores(pcp, BGATE)
-    ungated = hpcp_to_pcp12(avg, gated=False)
     winner = audio_key_winner(scores, ungated)
     return key_ranking(scores, winner, ungated), pcp
 
@@ -729,11 +732,10 @@ class LiveAnalyzer:
         if len(rank) < 24:
             return k["keys"]
         import tempocnn_np
-        self.key_votes.append(rank[0][0])
+        self.key_votes.append(rank)
         del self.key_votes[:-int(STREAM_KEY_VOTE_SECS / self.hop)]
-        self.key_in_use = tempocnn_np.majority(self.key_votes, keep=self.key_in_use)
-        at = next(i for i, (name, _) in enumerate(rank) if name == self.key_in_use)
-        return [rank[at]] + [rank[i] for i in range(3) if i != at][:2]
+        self.key_in_use = tempocnn_np.majority([r[0][0] for r in self.key_votes], keep=self.key_in_use)
+        return next(r for r in reversed(self.key_votes) if r[0][0] == self.key_in_use)[:3]
 
     def finish(self):
         """End of input: the last reading, if audio came in since the previous one."""
