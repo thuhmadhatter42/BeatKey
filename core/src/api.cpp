@@ -126,9 +126,9 @@ int bk_analyze_buffer(const float *mono, size_t n, double sample_rate, bk_readin
         out->tuning_cents = a.key.tuning_cents;
         for (int i = 0; i < 12; i++) out->chroma[i] = a.key.chroma[i];
         put_rank(a.key.rank, *out);
-        out->has_bpm = 1;
+        out->has_bpm = a.bpm > 0.0;
         out->bpm = a.bpm;
-        out->has_bpm_exact = 1;
+        out->has_bpm_exact = a.bpm_exact > 0.0;
         out->bpm_exact = a.bpm_exact;
         out->secs = (double)n / sample_rate;
         bk::logf("file", "clip of %.1f s at %.0f Hz: %s %.1f%% / %s %.1f%% / %s %.1f%%, bpm %.1f (%.2f)",
@@ -245,19 +245,24 @@ void bk_analyzer_snapshot(const bk_analyzer *a, bk_snapshot *out) {
         *out = bk_snapshot{};
         return;
     }
+    const uint64_t done = a->new_songs_done.load(std::memory_order_acquire);
     for (;;) {
         const uint64_t before = a->seq.load(std::memory_order_acquire);
-        if (before & 1) continue;          // the worker is mid-write (a few dozen nanoseconds)
+        if (before & 1) continue;
         memcpy(out, &a->snap, sizeof *out);
-        // the copy's loads must complete before the re-check: an acquire LOAD only orders what
-        // comes after it, so without this fence a copy torn by a write could pass the check
         std::atomic_thread_fence(std::memory_order_acquire);
         if (a->seq.load(std::memory_order_relaxed) == before) break;
     }
+    if (a->new_songs_asked.load(std::memory_order_acquire) != done) out->has_reading = 0;
     out->dropped_frames = a->ring.dropped();
 }
 
-int bk_analyzer_key(const bk_analyzer *a) { return a ? a->key.load(std::memory_order_acquire) : -2; }
+int bk_analyzer_key(const bk_analyzer *a) {
+    if (!a) return -2;
+    const uint64_t done = a->new_songs_done.load(std::memory_order_acquire);
+    const int key = a->key.load(std::memory_order_acquire);
+    return a->new_songs_asked.load(std::memory_order_acquire) == done ? key : -2;
+}
 
 int bk_ruled_out_valid(uint32_t mask) { return (mask >> 24) == 0 && __builtin_popcount(mask) <= 21; }
 
@@ -284,7 +289,7 @@ int bk_analyzer_set_silence_gap(bk_analyzer *a, double seconds) {
 
 void bk_analyzer_new_song(bk_analyzer *a) {
     if (!a) return;
-    a->new_song_request.store(true);
+    a->new_songs_asked.fetch_add(1);
     bk::worker_wake();
 }
 

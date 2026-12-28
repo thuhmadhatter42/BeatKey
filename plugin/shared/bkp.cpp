@@ -268,18 +268,16 @@ struct bkp_instance {
     char pin[4] = {0};
     int mult = 0;
 
-    // whole clips (AudioSuite Analyze): their own lock, never held together with mu, so a long analysis never
-    // blocks the face (bkp_view_read) or the host's main thread
     std::atomic<bool> clips{false};
     std::atomic<int> clip_busy{0};
+    std::atomic<bool> clip_named{false};
     std::mutex cmu;
     bool clip_open = false;
-    std::string clip_refused;                   // "" = fine; else why this clip will not be read (logged once)
+    std::string clip_refused;
     double clip_rate = 0.0;
-    uint64_t clip_want = 0;                     // 0 = the host did not say how long
-    int clip_ch = 0;                            // the channel count of the clip's first window
-    std::vector<float> clip;                    // the mono downmix so far
-    // the key in use, for the audio thread (written under mu, read lock-free): bk_key_index or -1
+    uint64_t clip_want = 0;
+    int clip_ch = 0;
+    std::vector<float> clip;
     std::atomic<int> pin_idx{-1};
     std::atomic<int> held_idx{-1};
     std::atomic<int> given_idx{-2};
@@ -414,6 +412,12 @@ int key_now_audio(bkp_instance *p) {
     if (bk_analyzer *a = p->live.load(std::memory_order_seq_cst)) k = bk_analyzer_key(a);
     p->inside.fetch_sub(1, std::memory_order_seq_cst);
     return k == -2 ? p->held_idx.load(std::memory_order_relaxed) : k;
+}
+
+void clear_choices(bkp_instance *p) {
+    p->pin[0] = 0;
+    p->pin_idx.store(-1);
+    p->mult = 0;
 }
 
 const char *route_text(int r) {
@@ -728,9 +732,10 @@ void bkp_snapshot(bkp_instance *p, bk_snapshot *out) {
 void bkp_new_song(bkp_instance *p) {
     if (!p) return;
     std::lock_guard<std::mutex> g(p->mu);
+    if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
     set_held(p, false, bk_reading{});
     set_given(p, nullptr, nullptr);
-    if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
+    clear_choices(p);
     note(p);
 }
 
@@ -1117,6 +1122,7 @@ int bkp_clip_begin(bkp_instance *p, double rate, uint64_t frames, char *err, siz
     if (err && err_cap) err[0] = 0;
     if (!p) return -1;
     std::lock_guard<std::mutex> g(p->cmu);
+    p->clip_named.store(false);
     clip_reset(p);
     char b[160] = {0};
     if (!p->clips.load()) snprintf(b, sizeof b, "this instance plays live; it does not read whole clips");
@@ -1252,16 +1258,23 @@ int bkp_clip_end(bkp_instance *p, const char *how, bk_reading *out, char *err, s
     }
     {
         std::lock_guard<std::mutex> g(p->mu);
+        if ((p->has_held || p->has_given) && (p->pin[0] || p->mult)) {
+            bkp_log(p, "%s: a new clip: the set key %s and tempo factor %d of the last one are cleared", run, p->pin[0] ? p->pin : "none",
+                    p->mult);
+            clear_choices(p);
+        }
         set_held(p, true, r);
         set_given(p, nullptr, nullptr);
         if (bk_ready()) set_why_not(p, "");
+        p->clip_named.store(true);
         note(p);
     }
     if (out) *out = r;
-    bkp_log(p,
-            "%s: %d ch, %.1f s at %.0f Hz -> %s %.1f%% / %s %.1f%% / %s %.1f%%, tuning %s%+.1f c, %.1f BPM (%.2f), read in %.0f ms",
-            run, nch, secs, rate, r.keys[0].name, r.keys[0].percent, r.keys[1].name, r.keys[1].percent, r.keys[2].name,
-            r.keys[2].percent, r.has_tuning ? "" : "(none) ", r.tuning_cents, r.bpm, r.bpm_exact, ms);
+    char tempo[64] = "no BPM (the selection is too short for a tempo)";
+    if (r.has_bpm) snprintf(tempo, sizeof tempo, "%.1f BPM (%.2f)", r.bpm, r.bpm_exact);
+    bkp_log(p, "%s: %d ch, %.1f s at %.0f Hz -> %s %.1f%% / %s %.1f%% / %s %.1f%%, tuning %s%+.1f c, %s, read in %.0f ms", run, nch,
+            secs, rate, r.keys[0].name, r.keys[0].percent, r.keys[1].name, r.keys[1].percent, r.keys[2].name, r.keys[2].percent,
+            r.has_tuning ? "" : "(none) ", r.tuning_cents, tempo, ms);
     return 0;
 }
 
@@ -1279,15 +1292,20 @@ int bkp_clip_name_suffix(bkp_instance *p, char *buf, size_t cap) {
     buf[0] = 0;
     char key[16] = {0};
     double bpm = 0.0;
-    if (bkp_key_in_use(p, key, sizeof key) != 0 || bkp_bpm_in_use(p, &bpm) != 0) return -1;
+    if (!p || !p->clip_named.load() || bkp_key_in_use(p, key, sizeof key) != 0) return -1;
+    const bool has_bpm = bkp_bpm_in_use(p, &bpm) == 0;
     if (key[1] == '#') {
         key[0] = key[0] == 'G' ? 'A' : (char)(key[0] + 1);
         key[1] = 'b';
     }
-    const int n = snprintf(buf, cap, "%.0f%s", bpm, key);
+    const int n = has_bpm ? snprintf(buf, cap, "%.0f%s", bpm, key) : snprintf(buf, cap, "%s", key);
     if (n > 0 && (size_t)n < cap) return 0;
     buf[0] = 0;
     return -1;
+}
+
+void bkp_clip_rendered(bkp_instance *p) {
+    if (p) p->clip_named.store(false);
 }
 
 }  // extern "C"

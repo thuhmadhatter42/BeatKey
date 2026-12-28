@@ -18,6 +18,7 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
+ROOT_P=$(cd "$HERE/.." && pwd -P)
 cd "$HERE"
 
 refuse() { echo "plugin/build.sh: REFUSED: $*" >&2; exit 1; }
@@ -47,6 +48,7 @@ AUVERSION=$(( ($1 << 16) | ($2 << 8) | $3 ))
 SIGN_ID="Developer ID Application: J Shriver (9WTFGV63S2)"
 OUT="$HERE/build.noindex"
 OBJ="$OUT/obj"
+DSYM="$OUT/dSYM-$VERSION"
 WEIGHTS="$ROOT/models/deeptemp-k16-3.bkw"
 CORELIB="$ROOT/core/build.noindex/libbeatkey.a"
 ARCHS_FLAGS="-arch arm64 -arch x86_64 -mmacosx-version-min=12.0"
@@ -56,7 +58,17 @@ DEFS="-DBKP_VERSION=\"$VERSION\""
 rm -rf "$OBJ"
 mkdir -p "$OBJ/au" "$OBJ/vst3" "$OBJ/aax"
 
-with_inc() { "$@" -I"$ROOT/core/include" -I"$HERE/shared"; }
+unmapped() { "$@" "-ffile-prefix-map=$ROOT=." "-ffile-prefix-map=$ROOT_P=."; }
+with_inc() { unmapped "$@" -I"$ROOT/core/include" -I"$HERE/shared"; }
+
+scrub() {
+  mkdir -p "$DSYM" || refuse "cannot make $DSYM"
+  rm -rf "$DSYM/$2.dSYM"
+  dsymutil "$1" -o "$DSYM/$2.dSYM" || refuse "dsymutil failed on $2; not stripped, its crash symbols would be lost"
+  strip -S "$1" || refuse "strip -S failed on $2"
+  if LC_ALL=C grep -a -F -q -e "$ROOT" -e "$ROOT_P" "$1"; then refuse "$2 still carries this repo's path after the strip"; fi
+  echo "debug map stripped: $2 (file and line for its crashes: $DSYM/$2.dSYM)"
+}
 
 check_universal() {   # $1 = Mach-O file
   a=$(lipo -archs "$1" 2>&1) || { echo "$a" >&2; refuse "lipo failed on $1"; }
@@ -65,6 +77,7 @@ check_universal() {   # $1 = Mach-O file
 }
 sign_bundle() {       # $1 = bundle
   security find-identity -v -p codesigning | grep -q "$SIGN_ID" || refuse "signing identity '$SIGN_ID' is not in the keychain"
+  scrub "$1/Contents/MacOS/Beat Key" "$(basename "$1")"
   out=$(codesign --force --options runtime --timestamp -s "$SIGN_ID" "$1" 2>&1) || { echo "$out" >&2; refuse "codesign failed on $1"; }
   out=$(codesign --verify --deep --strict --verbose=2 "$1" 2>&1) || { echo "$out" >&2; refuse "codesign --verify --deep --strict failed on $1"; }
   echo "signed + verified: $(basename "$1")"
@@ -104,7 +117,7 @@ SDK="$HERE/vendor/AudioUnitSDK-1.4.0"
 for f in "$SDK"/src/AudioUnitSDK/*.cpp; do
   n=$(basename "$f" .cpp)
   # vendored Apple code is compiled as shipped; its warnings are Apple's, ours stay -Werror
-  clang++ -std=c++23 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$SDK/include" -c "$f" -o "$OBJ/au/sdk_$n.o"
+  unmapped clang++ -std=c++23 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$SDK/include" -c "$f" -o "$OBJ/au/sdk_$n.o"
 done
 with_inc clang++ -std=c++23 $CF "$DEFS" -isystem "$SDK/include" -c au/beatkey_au.cpp -o "$OBJ/au/beatkey_au.o"
 with_inc clang -fobjc-arc $CF -c au/beatkey_au_view.m -o "$OBJ/au/beatkey_au_view.o"
@@ -122,7 +135,7 @@ echo "== VST3: Beat Key.vst3"
 PI="$HERE/vendor/vst3-pluginterfaces-3.8.1"
 [ -d "$PI/pluginterfaces/base" ] || refuse "VST3 pluginterfaces not found at $PI"
 for n in coreiids funknown; do
-  clang++ -std=c++17 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$PI" -c "$PI/pluginterfaces/base/$n.cpp" -o "$OBJ/vst3/pi_$n.o"
+  unmapped clang++ -std=c++17 $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -I"$PI" -c "$PI/pluginterfaces/base/$n.cpp" -o "$OBJ/vst3/pi_$n.o"
 done
 with_inc clang++ -std=c++17 $CF "$DEFS" -isystem "$PI" -c vst3/beatkey_vst3.cpp -o "$OBJ/vst3/beatkey_vst3.o"
 with_inc clang++ -std=c++17 -fobjc-arc -x objective-c++ $CF -isystem "$PI" -c vst3/beatkey_vst3_view.mm -o "$OBJ/vst3/beatkey_vst3_view.o"
@@ -146,6 +159,7 @@ AAXSDK="$HERE/vendor/aax-sdk-2.9.0"
 [ -f "$AAXSDK/Interfaces/AAX.h" ] || refuse "AAX SDK subset not found at $AAXSDK"
 LOBJ="$OUT/aaxlib"; AAXLIB="$LOBJ/libAAXLibrary.a"
 set -- $ARCHS_FLAGS -std=c++17 -O2 -g -fvisibility=hidden -fPIC -w -DMAC_VERSION=1 \
+  "-ffile-prefix-map=$ROOT=." "-ffile-prefix-map=$ROOT_P=." \
   -I"$AAXSDK/Interfaces" -I"$AAXSDK/Interfaces/ACF" -I"$AAXSDK/Libs/AAXLibrary/include"
 STAMP="flags=$*|cc=$(clang++ --version | head -1)|src=$(cat "$AAXSDK"/Libs/AAXLibrary/source/* "$AAXSDK"/Interfaces/ACF/CACFClassFactory.cpp | shasum | cut -c1-40)"
 if [ -f "$AAXLIB" ] && [ -f "$LOBJ/stamp" ] && [ "$(cat "$LOBJ/stamp")" = "$STAMP" ]; then

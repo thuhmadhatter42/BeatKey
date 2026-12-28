@@ -28,7 +28,7 @@ struct SnapshotLines {
         let newSong = s.song > last.song
         let heard = s.readings > last.readings
         let revoted = !heard && !newSong && s.reading_song == s.song && s.reading.ruled_out != last.reading.ruled_out
-        let newReading = (heard || revoted) && s.has_reading != 0
+        let newReading = heard || (revoted && s.has_reading != 0)
         if newReading && newSong && s.reading_song < s.song { out.append(SnapshotLines.reading(s.reading)) }
         if newSong {
             switch s.song_why {

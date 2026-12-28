@@ -83,26 +83,31 @@ public:
 		bkp_instance* const inst = mInst ? mInst : instance();
 		bkp_log(inst, "AudioSuite Render: %d in / %d out, %lld frames passed through unchanged (Beat Key changes no audio)",
 			static_cast<int>(mRenderIn), static_cast<int>(mRenderOut), static_cast<long long>(mRenderFrames));
-		if (mSuffix[0]) {
+		char suffix[64];
+		if (bkp_clip_name_suffix(inst, suffix, sizeof suffix) == 0) {
 			static const char* const kTold[] = { "the app renames the new file to the clip's name",
 				"the Beat Key app is not open, so the file keeps Pro Tools' name", "sandboxed host, so the file keeps Pro Tools' name" };
-			const int told = bkp_face_rendered(mSuffix);
-			bkp_log(inst, "AudioSuite Render: clip name ends \"%s\": %s", mSuffix,
+			const int told = bkp_face_rendered(suffix);
+			bkp_log(inst, "AudioSuite Render: clip name ends \"%s\": %s", suffix,
 				told >= 0 && told <= 2 ? kTold[told] : "the app was not told");
+		} else {
+			bkp_log(inst, "AudioSuite Render: no clip name ending (no Analyze since the last render, or no key on show)");
 		}
-		mSuffix[0] = 0;
+		bkp_clip_rendered(inst);
 		return AAX_SUCCESS;
 	}
 
 	AAX_Result GetClipNameSuffix(int32_t inMaxLength, AAX_IString* outString) const override
 	{
-		const bool fits = static_cast<int64_t>(std::strlen(mSuffix)) <= inMaxLength;
+		char suffix[64] = {0};
+		const bool named = mInst && bkp_clip_name_suffix(mInst, suffix, sizeof suffix) == 0;
+		const bool fits = static_cast<int64_t>(std::strlen(suffix)) <= inMaxLength;
 		bkp_log(mInst, "AudioSuite: Pro Tools asked for the clip name's ending (up to %d characters): \"%s\"%s", static_cast<int>(inMaxLength),
-			mSuffix, !mSuffix[0] || !fits ? ", so Pro Tools' own ending is used" : "");
-		if (!outString || !mSuffix[0] || !fits) {
+			suffix, !named || !fits ? ", so Pro Tools' own ending is used" : "");
+		if (!outString || !named || !fits) {
 			return AAX_ERROR_UNIMPLEMENTED;
 		}
-		*outString = mSuffix;
+		*outString = suffix;
 		return AAX_SUCCESS;
 	}
 
@@ -110,7 +115,6 @@ private:
 	void begin(int32_t channels, int32_t window)
 	{
 		mOpen = false;
-		mSuffix[0] = 0;
 		mInst = instance();
 		if (!mInst) {
 			return;
@@ -167,9 +171,7 @@ private:
 		mOpen = false;
 		bk_reading r;
 		char err[256] = {0};
-		if (bkp_clip_end(mInst, kRun, &r, err, sizeof err) == 0 && bkp_clip_name_suffix(mInst, mSuffix, sizeof mSuffix) != 0) {
-			bkp_log(mInst, "%s: no BPM or key to put in the clip name", kRun);
-		}
+		bkp_clip_end(mInst, kRun, &r, err, sizeof err);
 	}
 
 	bkp_instance* instance()
@@ -187,7 +189,6 @@ private:
 	}
 
 	bkp_instance* mInst = nullptr;
-	char mSuffix[64] = {0};
 	bool mOpen = false;
 	int64_t mRenderFrames = 0;
 	int32_t mRenderIn = 0, mRenderOut = 0;

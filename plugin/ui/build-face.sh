@@ -20,6 +20,7 @@ MOD=$1; OUT=$2; VERSION=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
 PLUGIN=$(cd "$HERE/.." && pwd)
 ROOT=$(cd "$PLUGIN/.." && pwd)
+ROOT_P=$(cd "$PLUGIN/.." && pwd -P)
 refuse() { echo "plugin/ui/build-face.sh: REFUSED: $*" >&2; exit 1; }
 mkdir -p "$OUT"
 
@@ -31,6 +32,7 @@ set -- "$ROOT"/app/Sources/BeatKeyShared/*.swift "$ROOT/app/Sources/BeatKey/Hous
 for a in arm64 x86_64; do
   "$SWIFTC" -parse-as-library -module-name "$MOD" -target "$a-apple-macos12.0" -sdk "$SDK" -swift-version 5 \
     -O -wmo -g -emit-object -o "$OUT/face-$a.o" \
+    -file-prefix-map "$ROOT=." -file-prefix-map "$ROOT_P=." \
     -import-objc-header "$HERE/FaceBridge.h" -I "$ROOT/core/include" -I "$PLUGIN/shared" \
     "$@" || refuse "swiftc failed for $MOD ($a)"
 done
@@ -38,6 +40,7 @@ lipo -create "$OUT/face-arm64.o" "$OUT/face-x86_64.o" -output "$OUT/face.o" || r
 rm -f "$OUT/face-arm64.o" "$OUT/face-x86_64.o"
 
 clang -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -std=c11 -Wall -Wextra -Werror -O2 -g -fvisibility=hidden \
+  "-ffile-prefix-map=$ROOT=." "-ffile-prefix-map=$ROOT_P=." \
   -I"$ROOT/core/include" -I"$PLUGIN/shared" "-DBKP_VERSION=\"$VERSION\"" \
   -c "$PLUGIN/shared/bkp_view.c" -o "$OUT/bkp_view.o" || refuse "bkp_view.c failed"
 

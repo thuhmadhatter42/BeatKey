@@ -610,6 +610,14 @@ final class LiveTests: XCTestCase {
                        ["error"])
     }
 
+    func testASongsLastReadingIsSentWhenNewSongAlreadyClearedIt() {
+        var l = SnapshotLines()
+        XCTAssertEqual(kinds(l.next(snap(seq: 1, readings: 1))), ["reading"])
+        var cleared = snap(seq: 2, song: 1, why: Int32(BK_SONG_ANNOUNCED), readings: 2, readingSong: 0)
+        cleared.has_reading = 0
+        XCTAssertEqual(kinds(l.next(cleared)), ["reading", "boundary:title"])
+    }
+
     func testANewRulingSendsTheSameSongsReadingAgain() {
         var l = SnapshotLines()
         XCTAssertEqual(kinds(l.next(snap(seq: 1, song: 1, readings: 1, readingSong: 1))), ["boundary:title", "reading"])

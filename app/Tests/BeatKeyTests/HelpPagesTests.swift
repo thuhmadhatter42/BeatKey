@@ -112,6 +112,12 @@ final class HelpPagesTests: XCTestCase {
         }
     }
 
+    func testManualsTerminalUninstallHasTheRightsItNeeds() throws {
+        let manual = try page("Manual.html")
+        XCTAssertTrue(manual.contains(#"<kbd>sudo sh "/Applications/Beat Key.app/Contents/Resources/uninstall.sh" --home "$HOME"</kbd>"#),
+                      "the Terminal uninstall leaves the plug-ins in /Library")
+    }
+
     func testWhatsNewHasTheCurrentVersion() throws {
         let text = try page("WhatsNew.html")
         let version = try String(contentsOf: app.deletingLastPathComponent().appendingPathComponent("VERSION"), encoding: .utf8)

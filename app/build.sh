@@ -9,6 +9,7 @@
 set -euo pipefail
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$APP/.." && pwd)"
+ROOT_P="$(cd "$APP/.." && pwd -P)"
 B="$APP/build"
 VER="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 # Every run is appended with timestamps to app/build/build-<VER>.log; a failure names the stage it stopped in.
@@ -80,6 +81,15 @@ lipo -create "$BIN_ARM64/BeatKey" "$BIN_X86_64/BeatKey" -output "$PROD/BeatKey" 
 [ -x "$PROD/BeatKey" ] || { echo "no binary at $PROD/BeatKey"; exit 1; }
 ARCHS="$(lipo -archs "$PROD/BeatKey")"
 case "$ARCHS" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "binary is not universal: $ARCHS"; exit 1 ;; esac
+
+stage "build paths out of the binary"
+DSYM="$B/dSYM-$VER/BeatKey.dSYM"
+mkdir -p "$B/dSYM-$VER"
+rm -rf "$DSYM"
+dsymutil "$PROD/BeatKey" -o "$DSYM" || { echo "ERROR build: dsymutil failed on BeatKey; not stripped, its crash symbols would be lost"; exit 1; }
+strip -S "$PROD/BeatKey" || { echo "ERROR build: strip -S failed on BeatKey"; exit 1; }
+if LC_ALL=C grep -a -F -q -e "$ROOT" -e "$ROOT_P" "$PROD/BeatKey"; then echo "ERROR build: BeatKey still carries this repo's path after the strip"; exit 1; fi
+echo "debug map stripped: BeatKey (file and line for its crashes: $DSYM)"
 
 stage "runtime"
 RUNTIME_HASH="$(cd "$ROOT" && git ls-files -z vendor app/runtime.sh | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1)"

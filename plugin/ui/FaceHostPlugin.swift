@@ -9,11 +9,8 @@ enum AppLog {
 }
 
 extension HelpText {
-    /// A plug-in has no Quick Keys: every tip shows its words alone.
     static func keys(_ id: String) -> String { "" }
 
-    // A plug-in's chord click copies, no sound (PluginFace.actions sets no playChord); its keyboard only
-    // shows the scale (play-to-find is the app's: PlayToFind.swift).
     static func chordsBody() -> String { "Click to copy MIDI. Drag into a track or MIDI editor." }
     static func chordTip(_ name: String) -> String {
         "\(name): click to copy it as MIDI. Drag it into a track or MIDI editor."
@@ -22,6 +19,7 @@ extension HelpText {
         "Copies the chord as MIDI. Drag it into a track or MIDI editor"
     }
     static func keyboardBody() -> String { "The key's notes, lit on the keys." }
+    static func recentBody() -> String { "Downloaded files. Pick one to show it in the Finder." }
 }
 
 extension AutoTuneSend {

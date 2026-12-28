@@ -78,10 +78,11 @@ State &state() {
 }
 
 void publish(bk_analyzer &a, const bk_snapshot &next) {
-    a.seq.fetch_add(1, std::memory_order_acq_rel);          // odd: readers retry
+    a.seq.fetch_add(1, std::memory_order_acq_rel);
     a.snap = next;
     a.seq.fetch_add(1, std::memory_order_release);
     a.key.store(next.has_reading ? bk_reading_key(&next.reading) : -2, std::memory_order_release);
+    a.new_songs_done.store(a.new_songs_taken, std::memory_order_release);
     std::lock_guard<std::mutex> lock(a.listener_mu);
     if (a.listener) a.listener(a.listener_ctx);
 }
@@ -209,10 +210,13 @@ bool serve(bk_analyzer &a) {
             changed = true;
             logf(a.id.c_str(), "ruleout: %d key(s) ruled out for this song, mask %06x", __builtin_popcount(a.live.ruled_out()), a.live.ruled_out());
         }
-        if (a.new_song_request.exchange(false)) {
+        const uint64_t asked = a.new_songs_asked.load();
+        if (asked != a.new_songs_taken) {
+            a.new_songs_taken = asked;
             a.live.new_song("title", events);
             apply(a, events, s, 0.0);
             events.clear();
+            s.has_reading = 0;
             changed = true;
         }
         // a chunk leaves the ring only whole, so the ring alone holds whatever is waiting
