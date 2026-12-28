@@ -243,13 +243,15 @@ enum DAWSendController {
             return
         }
         selection(in: d) { o, files in
-            if o.ok, !files.isEmpty { Intake.receive(files, via: "daw selection") }
+            if o.ok, !files.isEmpty { take(files, from: d) }
             else {
                 AppLog.log("analyze selection in \(d.name) failed: \(o.ok ? "nothing came back" : o.message)")
                 alert("Could not read the selection in \(d.name)", o.ok ? "Nothing came back." : o.message)
             }
         }
     }
+
+    static func take(_ files: [URL], from d: DAW) { Intake.receive(files, via: "daw selection", from: d) }
 
     static func selection(in d: DAW, _ done: @escaping (SendOutcome, [URL]) -> Void) {
         queue.async {

@@ -108,6 +108,12 @@ mac fresh none
 mac update Beat\ Key.app "$AU_P" "$V3M_P"
 mac nopi Beat\ Key.app
 mac beatkey BeatKey.app "/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
+OLDN="Or""ion"; OLDID="com.jshriver.orion"
+mac oldself "$OLDN.app"; mac browser "$OLDN.app"
+for n in "oldself $OLDID" "browser com.example.browser"; do
+  I="$W/mac-${n%% *}/apps/$OLDN.app/Contents"; mkdir -p "$I"
+  plutil -create xml1 "$I/Info.plist" && plutil -insert CFBundleIdentifier -string "${n#* }" "$I/Info.plist"
+done
 mac peruser Beat\ Key.app "~/Library/Audio/Plug-Ins/Components/Beat Key.component" "~/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" "~/Library/Audio/Plug-Ins/Components/Beat Key MIDI.component"
 mac peruserlw Beat\ Key.app "/Users/fx/Library/Audio/Plug-Ins/VST3/Beat Key.vst3" "/Users/other/Library/Application Support/Avid/Audio/Plug-Ins/Beat Key.aaxplugin"
 plutil -create xml1 "$W/mac-peruserlw/loginwindow.plist" && plutil -insert lastUserName -string fx "$W/mac-peruserlw/loginwindow.plist"
@@ -122,6 +128,23 @@ for c in vst3 aax midi.au midi.aax; do [ "$(selected "$W/mac-update.pkg" "plugin
 for c in au vst3 aax midi.au midi.vst3 midi.aax; do [ "$(selected "$W/mac-nopi.pkg" "plugin.$c")" = 0 ] && ok "update, no plug-ins at all: $c not forced on" || bad "update, no plug-ins at all: $c not forced on"; done
 [ "$(selected "$W/mac-beatkey.pkg" "plugin.aax")" = 1 ] && [ "$(selected "$W/mac-beatkey.pkg" "plugin.au")" = 0 ] \
   && ok "an old BeatKey.app counts as installed (aax ticked, au not)" || bad "an old BeatKey.app counts as installed"
+[ "$(selected "$W/mac-oldself.pkg" "plugin.au")" = 0 ] && ok "our own old app counts as installed" || bad "our own old app counts as installed"
+[ "$(selected "$W/mac-browser.pkg" "plugin.au")" = 1 ] && ok "another app under the old name is not an installed Beat Key" || bad "another app under the old name is not an installed Beat Key"
+closed() {
+  python3 -I - "$HERE/distribution.xml" "$1" "$2" <<'PY'
+import json, re, subprocess, sys
+js = re.search(r"<script><!\[CDATA\[(.*?)\]\]></script>", open(sys.argv[1]).read(), re.S).group(1)
+path, ident = sys.argv[2], sys.argv[3]
+stub = """var my={result:{}};var system={log:function(){},applications:{fromIdentifier:function(){return []},all:function(){return [{BundlePath:%s}]}},
+files:{plistAtPath:function(p){return p==%s?{CFBundleIdentifier:%s}:null},fileExistsAtPath:function(){return false}},env:{}};
+""" % (json.dumps(path), json.dumps(path + "/Contents/Info.plist"), json.dumps(ident))
+out = subprocess.run(["osascript", "-l", "JavaScript", "-e", stub + js + "\nString(beatKeyClosedCheck())"], capture_output=True, text=True)
+print(out.stdout.strip() or out.stderr.strip())
+PY
+}
+[ "$(closed "/Applications/$OLDN.app" com.example.browser)" = true ] && ok "another app under the old name may stay open" || bad "another app under the old name may stay open"
+[ "$(closed "/Applications/$OLDN.app" "$OLDID")" = false ] && ok "our own old app must be closed first" || bad "our own old app must be closed first"
+[ "$(closed "/Applications/Beat Key.app" com.jshriver.beatkey)" = false ] && ok "Beat Key must be closed first" || bad "Beat Key must be closed first"
 [ "$(selected "$W/mac-update.pkg" "pkg")" = 1 ] && ok "the app itself is always installed" || bad "the app itself is always installed"
 for c in au vst3 midi.au; do [ "$(selected "$W/mac-peruser.pkg" "plugin.$c")" = 1 ] && ok "update, per-user copy only (HOME): $c ticked" || bad "update, per-user copy only (HOME): $c ticked"; done
 for c in aax midi.vst3 midi.aax; do [ "$(selected "$W/mac-peruser.pkg" "plugin.$c")" = 0 ] && ok "update, per-user copies only (HOME): $c with no copy anywhere stays unticked" || bad "update, per-user copies only (HOME): $c with no copy anywhere stays unticked"; done

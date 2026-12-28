@@ -583,6 +583,53 @@ final class RuleOutTests: XCTestCase {
         XCTAssertEqual(shown.keyLocked, false, "the five readings were F#'s")
     }
 
+    private func ruledListen() throws -> (LiveController, LiveTests.FakePipe, FaceplateModel) {
+        SpellingSettings.shared.ruling = nil
+        let pipe = LiveTests.FakePipe()
+        let c = listen(pipe)
+        let m = FaceplateModel()
+        m.follow(c)
+        c.receive(SnapshotLines.reading(coreReading()))
+        SpellingSettings.shared.ruleOut("Ebm", of: try XCTUnwrap(c.state.result), from: .topKeys)
+        c.receive(liveLine(ruled: KeyRanking.bit(F.ebm), [(F.fSharp, 20), (F.ebm, 50), (F.bbm, 21)]))
+        XCTAssertEqual(try XCTUnwrap(c.state.result).respelled().keyInUse?.name, "F#")
+        return (c, pipe, m)
+    }
+
+    func testStopKeepsTheKeyThatStoodAndTheRuledOutOneAway() throws {
+        let (c, _, m) = try ruledListen()
+        let before = try XCTUnwrap(c.state.result).respelled()
+        c.stop()
+        let shown = try XCTUnwrap(PocketState.shownReading(.idle, live: c.state, page: m.pager)?.result)
+        XCTAssertEqual(shown.keyInUse?.name, "F#")
+        XCTAssertEqual(names(shown.keys), names(before.keys))
+        XCTAssertEqual(shown.ruledOut, KeyRanking.bit(F.ebm))
+        XCTAssertEqual(SendPayload(shown).key, "F#")
+        XCTAssertTrue(SpellingSettings.shared.clearRuling(from: .reset), "RULED OUT can still be clicked")
+        XCTAssertEqual(try XCTUnwrap(c.state.result).respelled().keyInUse?.name, "Ebm")
+    }
+
+    func testAHeldReadingKeepsItsRulingWhenTheNextSongStartsAndTheNextSongHasNone() throws {
+        let (c, pipe, m) = try ruledListen()
+        XCTAssertTrue(c.setHold(true))
+        c.handle(.reset, gen: nil)
+        XCTAssertEqual(try XCTUnwrap(c.state.result).respelled().keyInUse?.name, "F#")
+        XCTAssertEqual(pipe.ruledOut.last, 0, "the next song starts with every key")
+        c.setHold(false)
+        c.receive(SnapshotLines.reading(coreReading()))
+        XCTAssertEqual(try XCTUnwrap(c.state.result).respelled().keyInUse?.name, "Ebm")
+        withExtendedLifetime(m) {}
+    }
+
+    func testANewListenAfterAStopStartsWithEveryKey() throws {
+        let (c, pipe, m) = try ruledListen()
+        c.stop()
+        c.start()
+        XCTAssertNil(SpellingSettings.shared.ruling)
+        XCTAssertEqual(pipe.ruledOut.last ?? 0, 0)
+        withExtendedLifetime(m) {}
+    }
+
     func testTheCoreRefusesRulingsItCannotHonour() {
         XCTAssertEqual(bk_ruled_out_valid(0), 1)
         XCTAssertEqual(bk_ruled_out_valid(0x1FFFFF), 1)

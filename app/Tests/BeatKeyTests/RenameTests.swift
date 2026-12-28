@@ -173,6 +173,74 @@ final class RenameTests: XCTestCase {
         return Rig(settings: s, asker: a, coordinator: c, performed: b)
     }
 
+    // MARK: a file a DAW handed over
+
+    func project(_ song: String, _ audio: String) throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("daw-\(UUID().uuidString)")
+        let f = root.appendingPathComponent(audio)
+        try FileManager.default.createDirectory(at: f.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: f.path, contents: Data([1]))
+        try Data("FILE \"\(audio)\"".utf8).write(to: root.appendingPathComponent(song))
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return f
+    }
+
+    func renaming(_ choice: RenameChoice) -> (offer: ([URL]) -> Void, asker: FakeAsker) {
+        let s = RenameSettings(defaults: defaults())
+        if choice != .ask { s.set(choice, from: "test") }
+        let a = FakeAsker()
+        let c = RenameCoordinator(settings: s, asker: a, item: { RenameItem.make($0, choice: nil) }, perform: { items in
+            for i in items { _ = try? FileTag.rename(i.file, bpm: i.bpm, keys: i.keys, keepBoth: false) }
+        })
+        let offer = { (files: [URL]) in c.offer(files.map { self.reading($0.path) }) }
+        Intake.handler = { files in offer(files); return true }
+        addTeardownBlock { Intake.handler = nil }
+        return (offer, a)
+    }
+
+    func testAnalyzeSelectionNeverRenamesTheProjectsOwnFile() throws {
+        for (daw, song, audio) in [(DAW.reaper, "Song.rpp", "Media/01-Vox.wav"), (.ableton, "Song.als", "Samples/Recorded/Vox.wav"),
+                                   (.proTools, "Song.ptx", "Audio Files/Vox_01.wav")] {
+            for choice in RenameChoice.allCases {
+                let f = try project(song, audio)
+                let r = renaming(choice)
+                DAWSendController.take([f], from: daw)
+                XCTAssertEqual(r.asker.askCounts, [], "\(daw.name), \(choice): nobody is asked")
+                XCTAssertEqual(r.asker.confirms, [], "\(daw.name), \(choice): nobody is asked")
+                r.asker.answers.forEach { $0(true, false) }
+                XCTAssertTrue(FileManager.default.fileExists(atPath: f.path), "\(daw.name) can't find its file (\(choice))")
+            }
+        }
+    }
+
+    func testAFileDraggedOrOpenedFromADAWIsNeverRenamed() throws {
+        for via in ["window", "pocket", "mini", "dock", "finder service"] {
+            let f = try project("Song.rpp", "Media/01-Vox.wav")
+            _ = renaming(.always)
+            Intake.receive([f], via: via, from: .reaper)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: f.path), "REAPER can't find its file (\(via))")
+        }
+    }
+
+    func testAYesGivenAfterTheDAWHandedTheFileOverRenamesNothing() throws {
+        let f = try project("Song.rpp", "Media/01-Vox.wav")
+        let r = renaming(.ask)
+        Intake.receive([f], via: "analyze a file")
+        XCTAssertEqual(r.asker.askCounts, [1])
+        Intake.handler = { _ in true }
+        DAWSendController.take([f], from: .reaper)
+        r.asker.answers[0](true, false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.path))
+    }
+
+    func testAFileAPersonPickedIsStillRenamed() throws {
+        let f = try project("notes.txt", "Beats/Beat A.wav")
+        _ = renaming(.always)
+        Intake.receive([f], via: "analyze a file")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.deletingLastPathComponent().appendingPathComponent("Beat A (141.0 BPM Ebm F# Bbm).wav").path))
+    }
+
     func testAskModeAsksAndWaits() {
         let r = rig()
         r.coordinator.offer([reading()])
