@@ -30,7 +30,9 @@ user     Library/Application Support/REAPER/Scripts/Beat Key Listener.lua
 
 # Kept when the user ticks "Keep my settings": the YouTube sign-in (youtube-cookies.txt) and what is left of
 # Application Support/Beat Key, the MIDI and script hand-offs for the DAWs, and the preferences (colour, shortcuts).
-data     Library/Application Support/Beat Key
+data     Library/Application Support/Beat Key/youtube-cookies.txt
+data     Library/Application Support/Beat Key/DAW
+empty    Library/Application Support/Beat Key
 data     Library/Preferences/com.jshriver.beatkey.plist
 
 # The .pkg installer's receipts (the download is a .pkg: the app and one per plug-in format). This is what makes the run ask for the password.

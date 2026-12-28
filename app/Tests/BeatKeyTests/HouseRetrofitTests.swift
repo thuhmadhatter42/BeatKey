@@ -186,6 +186,8 @@ final class HouseRetrofitTests: XCTestCase {
 
     func testTheManifestCoversWhatBeatKeyWrites() {
         let m = manifest
+        let home = FileManager.default.homeDirectoryForCurrentUser.path + "/"
+        func rel(_ u: URL) -> String { String(u.path.dropFirst(home.count)) }
         func has(_ kind: String, _ value: String) -> Bool { m.contains { $0.kind == kind && $0.value == value } }
         XCTAssertTrue(has("name", House.appName))
         XCTAssertTrue(has("app", "/Applications/\(House.appName).app"))
@@ -196,8 +198,9 @@ final class HouseRetrofitTests: XCTestCase {
         let support = Runtime.appDefault().support.lastPathComponent
         XCTAssertTrue(has("user", "Library/Application Support/\(support)/bin"), "Runtime.supportBin")
         XCTAssertTrue(has("user", "Library/Application Support/\(support)/\(Runtime.appDefault().stamp.lastPathComponent)"))
-        XCTAssertTrue(has("data", "Library/Application Support/\(support)"))
-        XCTAssertTrue(has("data", "Library/Application Support/Beat Key"), "DAWFiles.support")
+        XCTAssertTrue(has("data", "Library/Application Support/\(support)/\(CookieFile.fileName)"))
+        XCTAssertTrue(has("data", rel(DAWFiles.support)), "DAWFiles.support")
+        XCTAssertTrue(has("empty", "Library/Application Support/\(support)"))
         XCTAssertTrue(has("data", "Library/Preferences/\(House.bundleID).plist"))
         // logs and the usual caches
         XCTAssertTrue(has("user", "Library/Logs/\(AppLog.dir.lastPathComponent)"))
@@ -205,8 +208,6 @@ final class HouseRetrofitTests: XCTestCase {
         XCTAssertTrue(has("user", "Library/Saved Application State/\(House.bundleID).savedState"))
         XCTAssertFalse(m.contains { $0.value.contains("APP_NAME") || $0.value.contains("BUNDLE_ID") })
         // the DAW scripts Beat Key installs (Send to DAW › Install), from the drivers' own default paths
-        let home = FileManager.default.homeDirectoryForCurrentUser.path + "/"
-        func rel(_ u: URL) -> String { String(u.path.dropFirst(home.count)) }
         XCTAssertTrue(has("user", rel(AbletonDriver().scriptFolder)), "AbletonDriver.scriptFolder")
         XCTAssertTrue(has("user", rel(BitwigDriver().installedScript.deletingLastPathComponent())), "BitwigDriver.installedScript's folder")
         XCTAssertTrue(has("user", rel(ReaperDriver().installedScript)), "ReaperDriver.installedScript")

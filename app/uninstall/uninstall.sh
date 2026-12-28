@@ -12,6 +12,7 @@
 #   system   <path>    an absolute path outside the home folder   (/Library/..., a driver, a system plug-in)
 #   user     <path>    a path inside the home folder, written WITHOUT the leading ~/   (always removed)
 #   data     <path>    like user, but KEPT when the user ticks "Keep my settings"      (--keep-data)
+#   empty    <path>    a folder of ours inside the home folder, removed only when nothing is left in it
 #   receipt  <id>      an installer receipt id, forgotten with pkgutil --forget
 #   app      <path>    the app bundle itself: an absolute path, moved LAST (this script lives inside it)
 #   note     <text>    a closing line printed after a successful run ("restart the Mac to ...")
@@ -75,12 +76,12 @@ main() {
       system|app)
         case $rest in /*) ;; *) echo "manifest line $LINENO_M: $kind path must be absolute: $rest" >&2; return 2 ;; esac
         NITEMS=$((NITEMS + 1)) ;;
-      user|data)
+      user|data|empty)
         case $rest in /*|'~'*) echo "manifest line $LINENO_M: $kind path is relative to the home folder (no leading / or ~): $rest" >&2; return 2 ;; esac
         NITEMS=$((NITEMS + 1)) ;;
       *) echo "manifest line $LINENO_M: unknown kind '$kind'" >&2; return 2 ;;
     esac
-    case $kind in system|app|user|data)
+    case $kind in system|app|user|data|empty)
       case "/$rest/" in */../*) echo "manifest line $LINENO_M: '..' is not allowed: $rest" >&2; return 2 ;; esac
       # A path that IS a whole shared folder would take other apps' files with it: refuse the obvious ones.
       case $rest in /|/Applications|/Library|/System|/Users|Library|Documents|Desktop|Downloads|'Library/Application Support'|Library/Preferences|Library/Logs|Library/Caches)
@@ -142,6 +143,15 @@ main() {
     return 0
   }
 
+  trash_empty() {
+    [ "$ASK" = 1 ] && return 0
+    [ -d "$1" ] && [ ! -L "$1" ] || return 0
+    [ "$KEEP" = 1 ] && { echo "keep $1"; return 0; }
+    [ "$DRY" = 1 ] && { echo "would move $1 if nothing is left in it"; return 0; }
+    left=$(find "$1" -mindepth 1 -maxdepth 1 ! -name .DS_Store | head -1)
+    if [ -z "$left" ]; then trash_item "$1"; else echo "keep $1: it holds files that are not Beat Key's"; fi
+  }
+
   forget_receipt() {
     id=$1
     if [ -n "$ROOT" ]; then [ "$ASK" = 1 ] || say "forget receipt $id (fixture: not run)"; return 0; fi
@@ -156,7 +166,10 @@ main() {
 
   legacy_lines() {
     OLDN="Or""ion"; OLDID="com.jshriver.$(printf '%s' "$OLDN" | tr 'A-Z' 'a-z')"
-    echo "data Library/Application Support/$OLDN"
+    for f in bin/yt-dlp bin/deno .last-ytdlp-upgrade; do echo "user Library/Application Support/$OLDN/$f"; done
+    echo "data Library/Application Support/$OLDN/youtube-cookies.txt"
+    echo "empty Library/Application Support/$OLDN/bin"
+    echo "empty Library/Application Support/$OLDN"
     echo "user Library/LaunchAgents/$OLDID.open-at-login.plist"
     echo "user Library/Caches/$OLDID"
     echo "user Library/HTTPStorages/$OLDID"
@@ -167,7 +180,9 @@ main() {
     for r in pkg plugin.au.pkg plugin.vst3.pkg plugin.aax.pkg plugin.midi.au.pkg plugin.midi.vst3.pkg plugin.midi.aax.pkg; do
       echo "receipt $OLDID.$r"
     done
-    echo "app /Applications/$OLDN.app"
+    if [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ROOT/Applications/$OLDN.app/Contents/Info.plist" 2>/dev/null)" = "$OLDID" ]; then
+      echo "app /Applications/$OLDN.app"
+    fi
   }
 
   # ---- the run, in manifest order; `app` items are held back and moved last.
@@ -182,6 +197,7 @@ main() {
       data)
         if [ "$KEEP" = 1 ]; then [ "$ASK" = 1 ] || echo "keep $HOME_DIR/$rest"
         else trash_item "$HOME_DIR/$rest"; fi ;;
+      empty) trash_empty "$HOME_DIR/$rest" ;;
       receipt) forget_receipt "$rest" ;;
       app) APPS="$APPS$rest
 " ;;

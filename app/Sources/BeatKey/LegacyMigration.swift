@@ -62,47 +62,29 @@ struct LegacyMigration {
         log("migration: copied \(old.count) preference keys from \(oldName) to \(newName)")
     }
 
+    static let ownFiles = DownloadTool.allCases.map { "bin/" + $0.fileName } + [".last-ytdlp-upgrade", CookieFile.fileName]
+
     func mergeSupport() {
         let fm = FileManager.default
-        var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: oldSupport.path, isDirectory: &isDir), isDir.boolValue else { return }
+        func present(_ u: URL) -> Bool { (try? fm.attributesOfItem(atPath: u.path)) != nil }
+        guard present(oldSupport) else { return }
         var moved = 0, kept = 0
-        merge(from: oldSupport, to: newSupport, moved: &moved, kept: &kept)
-        log("migration: Application Support merged, \(moved) moved, \(kept) left because the new folder already had them")
-        if let rest = try? fm.contentsOfDirectory(atPath: oldSupport.path),
-           rest.allSatisfy({ $0 == ".DS_Store" }) {
+        for name in LegacyMigration.ownFiles where present(oldSupport.appendingPathComponent(name)) {
+            let to = newSupport.appendingPathComponent(name)
+            guard !present(to) else { kept += 1; continue }
             do {
-                try fm.trashItem(at: oldSupport, resultingItemURL: nil)
-                log("migration: emptied old Application Support folder moved to the Trash")
+                try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.moveItem(at: oldSupport.appendingPathComponent(name), to: to)
+                moved += 1
             } catch {
-                log("migration: could not trash the emptied old folder: \(error.localizedDescription)")
+                log("migration: moving \(name) failed: \(error.localizedDescription)")
             }
         }
-    }
-
-    private func merge(from src: URL, to dst: URL, moved: inout Int, kept: inout Int) {
-        let fm = FileManager.default
-        do {
-            try fm.createDirectory(at: dst, withIntermediateDirectories: true)
-            for name in try fm.contentsOfDirectory(atPath: src.path) {
-                let s = src.appendingPathComponent(name), d = dst.appendingPathComponent(name)
-                var sIsDir: ObjCBool = false, dIsDir: ObjCBool = false
-                let sIsLink = (try? fm.destinationOfSymbolicLink(atPath: s.path)) != nil
-                let dMissing = (try? fm.attributesOfItem(atPath: d.path)) == nil
-                if dMissing {
-                    try fm.moveItem(at: s, to: d)
-                    moved += 1
-                } else if !sIsLink, fm.fileExists(atPath: s.path, isDirectory: &sIsDir), sIsDir.boolValue,
-                          fm.fileExists(atPath: d.path, isDirectory: &dIsDir), dIsDir.boolValue {
-                    merge(from: s, to: d, moved: &moved, kept: &kept)
-                    if (try? fm.contentsOfDirectory(atPath: s.path))?.isEmpty == true { try? fm.removeItem(at: s) }
-                } else {
-                    kept += 1
-                }
-            }
-        } catch {
-            log("migration: merging \(src.path) failed: \(error.localizedDescription)")
-        }
+        if moved + kept > 0 { log("migration: Application Support merged, \(moved) moved, \(kept) left because the new folder already had them") }
+        for folder in [oldSupport.appendingPathComponent("bin"), oldSupport] { rmdir(folder.path) }
+        let ours = Set(LegacyMigration.ownFiles)
+        let theirs = ((try? fm.subpathsOfDirectory(atPath: oldSupport.path)) ?? []).filter { !ours.contains($0) && $0 != "bin" && !$0.hasSuffix(".DS_Store") }
+        if !theirs.isEmpty { log("migration: \(oldSupport.lastPathComponent) holds files that are not Beat Key's; left alone") }
     }
 
     func swapLoginItem() {
