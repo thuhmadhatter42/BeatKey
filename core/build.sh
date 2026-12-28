@@ -14,6 +14,8 @@
 # Every refusal prints its reason and exits non-zero.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/.." && pwd)
+ROOT_P=$(cd "$HERE/.." && pwd -P)
 cd "$HERE"
 
 refuse() { echo "core/build.sh: REFUSED: $*" >&2; exit 1; }
@@ -40,14 +42,14 @@ set --
 echo "== core objects (version $VERSION)"
 for f in log fft resample hpcp key midi mel votes tempocnn refine boundary live file worker api; do
   [ -f "src/$f.cpp" ] || refuse "src/$f.cpp is missing"
-  clang++ $CXXF -I"$HERE/include" -I"$LSR/include" "-DBK_VERSION=\"$VERSION\"" -c "src/$f.cpp" -o "$OBJ/$f.o"
+  clang++ $CXXF "-ffile-prefix-map=$ROOT=." "-ffile-prefix-map=$ROOT_P=." -I"$HERE/include" -I"$LSR/include" "-DBK_VERSION=\"$VERSION\"" -c "src/$f.cpp" -o "$OBJ/$f.o"
   check_universal "$OBJ/$f.o"
   set -- "$@" "$OBJ/$f.o"
 done
 
 echo "== vendored libsamplerate 0.2.2 (medium sinc converter only)"
 for f in samplerate src_sinc src_linear src_zoh; do
-  clang $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w -DHAVE_CONFIG_H -I"$LSR/beatkey-config" -I"$LSR/include" -I"$LSR/src" \
+  clang $ARCHS_FLAGS -O2 -g -fvisibility=hidden -w "-ffile-prefix-map=$ROOT=." "-ffile-prefix-map=$ROOT_P=." -DHAVE_CONFIG_H -I"$LSR/beatkey-config" -I"$LSR/include" -I"$LSR/src" \
     -c "$LSR/src/$f.c" -o "$OBJ/lsr_$f.o"
   check_universal "$OBJ/lsr_$f.o"
   set -- "$@" "$OBJ/lsr_$f.o"
