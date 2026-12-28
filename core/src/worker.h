@@ -25,15 +25,14 @@
 struct bk_analyzer {
     bk_analyzer(double rate, const char *host, const char *format);
 
-    // fixed at create
     const double rate;
-    const size_t chunk;                    // LiveAnalyzer::chunk_samples(rate)
-    const std::string host, format, id;    // for the log
+    const size_t chunk;
+    const std::string host, format, id;
 
-    bk::Ring ring;                         // audio thread -> worker
-    std::atomic<bool> new_song_request{false};
+    bk::Ring ring;
+    std::atomic<uint64_t> new_songs_asked{0}, new_songs_done{0};
     std::atomic<int64_t> ruled_request{-1};
-    std::atomic<double> gap_request{0.0};  // bk_analyzer_set_silence_gap; 0 = nothing asked
+    std::atomic<double> gap_request{0.0};
     uint64_t pushed = 0;
 
     std::mutex listener_mu;
@@ -46,10 +45,10 @@ struct bk_analyzer {
     // the audio thread's own copy of the snapshot's key (bk_analyzer_key): -2 until the first reading
     std::atomic<int> key{-2};
 
-    // worker-only state
+    uint64_t new_songs_taken = 0;
     bk::LiveAnalyzer live;
-    std::vector<float> scratch;            // one chunk, popped whole from the ring
-    bool failed = false;                   // an analysis error stopped this analyzer (logged once)
+    std::vector<float> scratch;
+    bool failed = false;
     uint64_t bad_chunks = 0, drops_logged = 0, bad_logged = 0;
     std::chrono::steady_clock::time_point last_drop_log{}, last_bad_log{};
 };

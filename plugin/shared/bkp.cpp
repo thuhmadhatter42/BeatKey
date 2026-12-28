@@ -732,9 +732,10 @@ void bkp_snapshot(bkp_instance *p, bk_snapshot *out) {
 void bkp_new_song(bkp_instance *p) {
     if (!p) return;
     std::lock_guard<std::mutex> g(p->mu);
+    if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
     set_held(p, false, bk_reading{});
     set_given(p, nullptr, nullptr);
-    if (bk_analyzer *a = p->live.load()) bk_analyzer_new_song(a);
+    clear_choices(p);
     note(p);
 }
 
