@@ -286,9 +286,6 @@ struct Downloader {
 
     private enum Attempt { case success(URL), failure(String) }
 
-    /// The one retry layer: each strategy fetches the metadata and downloads with the same
-    /// arguments; the first that gets the file wins. Nothing retries the same failure again (no
-    /// second pass, no upgrade-and-repeat: yt-dlp is upgraded at launch and in Run Doctor).
     private func attempt(_ url: String, cookiesFile: URL?, runs: inout [ToolRun], errs: inout [String]) -> Attempt? {
         var metaErr: [String] = [], downloadErr: [String] = []
         var reachedDownload = false
@@ -314,7 +311,6 @@ struct Downloader {
             runs.append(dl)
             guard let dcode = dl.code else { return .failure(Downloader.timeoutMessage) }
             guard dcode == 0 else { if downloadErr.isEmpty { downloadErr = Downloader.lines(dl) }; continue }
-            // exit 0 = success; the path from --print, else the newest "<title>.*" in the folder
             let printed = dl.out.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
             let fm = FileManager.default
             var sourceFile: URL?
@@ -336,14 +332,23 @@ struct Downloader {
                 try? fm.removeItem(at: src)
                 try? fm.removeItem(at: cover)
             }
-            let out = downloads.appendingPathComponent("\(title).\(format.ext)")
+            let staged = downloads.appendingPathComponent(".beatkey-\(UUID().uuidString).\(format.ext)")
             let artist = [info["artist"], info["creator"], info["uploader"], info["channel"]]
                 .compactMap { $0 as? String }.first { !$0.isEmpty }
-            if let why = converter.convert(src, to: out, format: format, tags: AudioTags(title: rawTitle, artist: artist),
+            if let why = converter.convert(src, to: staged, format: format, tags: AudioTags(title: rawTitle, artist: artist),
                                            cover: hasCover ? cover : nil) {
                 return .failure(why)
             }
-            return .success(out)
+            do {
+                let out = try FreeName.claim(stem: title, at: { downloads.appendingPathComponent("\($0).\(format.ext)") }) {
+                    try fm.moveItem(at: staged, to: $0)
+                }
+                return .success(out)
+            } catch {
+                AppLog.log("ERROR download: could not put \(title).\(format.ext) in Downloads: \(error)")
+                try? fm.removeItem(at: staged)
+                return .failure(AudioConverter.convertMessage(format))
+            }
         }
         errs = reachedDownload ? downloadErr : metaErr
         return .failure(Downloader.explain(errs, url: url))

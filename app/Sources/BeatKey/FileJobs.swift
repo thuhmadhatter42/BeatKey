@@ -31,25 +31,41 @@ enum FileTag {
         case os(Int32, String)
     }
 
-    /// The one renamer: `file` becomes `name(...)` in its own folder; returns the new URL. Never
-    /// replaces another file unless overwrite (a re-download does; the user's rename never).
-    static func rename(_ file: URL, bpm: String, keys: [String], overwrite: Bool) throws -> URL {
+    static func rename(_ file: URL, bpm: String, keys: [String], keepBoth: Bool) throws -> URL {
         guard let v = Double(bpm.trimmingCharacters(in: .whitespaces)), v > 0 else {
             throw Failure.refused("not renaming \(file.lastPathComponent): '\(bpm)' is not a BPM")
         }
         guard !keys.isEmpty else { throw Failure.refused("not renaming \(file.lastPathComponent): no key to put in the name") }
-        let new = file.deletingLastPathComponent().appendingPathComponent(
-            name(stem: file.deletingPathExtension().lastPathComponent, ext: file.pathExtension, bpm: bpm, keys: keys))
-        if !overwrite {
-            if access(file.path, F_OK) != 0 { throw Failure.os(ENOENT, String(cString: strerror(ENOENT))) }
-            if access(new.path, F_OK) == 0 { throw Failure.os(EEXIST, "a file with that name already exists") }
+        let stem = file.deletingPathExtension().lastPathComponent
+        let target = { (s: String) in
+            file.deletingLastPathComponent().appendingPathComponent(FileTag.name(stem: s, ext: file.pathExtension, bpm: bpm, keys: keys))
         }
-        // rename(2) replaces an existing target: overwrite = os.replace; otherwise checked just above
+        if keepBoth {
+            return try FreeName.claim(stem: stem, at: target) { try FileManager.default.moveItem(at: file, to: $0) }
+        }
+        let new = target(stem)
+        if access(file.path, F_OK) != 0 { throw Failure.os(ENOENT, String(cString: strerror(ENOENT))) }
+        if access(new.path, F_OK) == 0 { throw Failure.os(EEXIST, "a file with that name already exists") }
         if Darwin.rename(file.path, new.path) != 0 {
             let e = errno
             throw Failure.os(e, String(cString: strerror(e)))
         }
         return new
+    }
+}
+
+enum FreeName {
+    static func claim(stem: String, at url: (String) -> URL, put: (URL) throws -> Void) throws -> URL {
+        var copy = 1
+        while true {
+            let target = url(copy == 1 ? stem : "\(stem) \(copy)")
+            do {
+                try put(target)
+                return target
+            } catch CocoaError.fileWriteFileExists {
+                copy += 1
+            }
+        }
     }
 }
 
@@ -66,15 +82,8 @@ enum LinksLog {
     static func save(_ links: [SavedLink], to folder: URL, now: Date = Date()) throws -> URL {
         let data = Data(links.map { line(url: $0.url, name: $0.name) }.joined().utf8)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var copy = 1
-        while true {
-            let file = folder.appendingPathComponent("\(stamp(now)) SAVED LINKS\(copy == 1 ? "" : " \(copy)").txt")
-            do {
-                try data.write(to: file, options: .withoutOverwriting)
-                return file
-            } catch CocoaError.fileWriteFileExists {
-                copy += 1
-            }
+        return try FreeName.claim(stem: "\(stamp(now)) SAVED LINKS", at: { folder.appendingPathComponent("\($0).txt") }) {
+            try data.write(to: $0, options: .withoutOverwriting)
         }
     }
 
@@ -207,7 +216,7 @@ final class CoreFileJobs: FileJobs {
                 }
                 onEvent(.stage("renaming"))
                 do {
-                    final = try FileTag.rename(file, bpm: bpm, keys: r.keys.map { $0.0 }, overwrite: true)
+                    final = try FileTag.rename(file, bpm: bpm, keys: r.keys.map { $0.0 }, keepBoth: true)
                 } catch {
                     AppLog.log("rename failed for \(file.lastPathComponent): \(error); kept under its own name")
                     if access(file.path, F_OK) != 0 {
@@ -241,7 +250,7 @@ final class CoreFileJobs: FileJobs {
                 return
             }
             do {
-                let new = try FileTag.rename(f, bpm: item.bpm, keys: item.keys, overwrite: false)
+                let new = try FileTag.rename(f, bpm: item.bpm, keys: item.keys, keepBoth: false)
                 onEvent(.renamed(from: f.path, to: new.path))
             } catch FileTag.Failure.refused(let why) {
                 AppLog.log("rename refused: no usable BPM or no key, the file stays as it is")
