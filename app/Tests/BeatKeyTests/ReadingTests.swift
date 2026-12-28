@@ -178,7 +178,10 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(Faceplate.confidenceLine(whole(34)), "UNSURE · Cm 34 · Eb 9 · Gm 4")
         XCTAssertEqual(Faceplate.confidenceLine(whole(35)), "LOCKED 35%")
         XCTAssertEqual(KeyConfidence.of(Reading(whole(30)).result), .unsure, "a file from Recent Readings")
-        XCTAssertEqual(KeyConfidence.of(Reading(whole(30, "/live/1700000000000")).result), .locked, "a Listen entry keeps its lamp")
+        XCTAssertNil(Reading(whole(30)).result.keyLocked, "a file is still judged by its percent")
+        var song = whole(30, "/live/1700000000000")
+        song.keyLocked = true
+        XCTAssertEqual(KeyConfidence.of(Reading(song).result), .locked, "a Listen entry keeps its lamp")
     }
 
     func testARecentReadingSavedWithNothingTonalNamesNoKey() {
@@ -278,6 +281,43 @@ final class ReadingTests: XCTestCase {
         let r = result("a.wav", tuning: 7)
         XCTAssertEqual(Reading(r).result, r)
         XCTAssertEqual(Reading(r).title, "a.wav · 140.82 BPM · Cm")
+    }
+
+    func testAnUnsureReadingComesBackUnsure() {
+        let d = defaults()
+        var r = result("a.wav")
+        r.keyLocked = false
+        RecentStore(defaults: d).record(r)
+        let store = RecentStore(defaults: d)
+        XCTAssertEqual(store.readings.first?.result, r)
+        XCTAssertEqual(store.readings.first.flatMap { Lamp.of($0.result) }, .unsure)
+        store.moved(from: r.file.path, to: URL(fileURLWithPath: "/x/b.wav"))
+        XCTAssertEqual(RecentStore(defaults: d).readings.first.flatMap { Lamp.of($0.result) }, .unsure)
+    }
+
+    func testAListenedSongIsSavedAsSureAsItWas() {
+        let d = defaults()
+        let song = Date(timeIntervalSince1970: 1_000)
+        func save(locked: Bool) -> Lamp? {
+            var log = SongLog(started: song)
+            var r = result("LIVE")
+            r.keyLocked = locked
+            log.feed(r, secs: 20)
+            RecentStore(defaults: d).record(log.entry()!)
+            return RecentStore(defaults: d).readings.first.flatMap { Lamp.of($0.result) }
+        }
+        XCTAssertEqual(save(locked: false), .unsure)
+        XCTAssertEqual(save(locked: true), .locked)
+    }
+
+    func testHistorySavedBeforeTheLockWasKeptLoadsWithListensUnsureAndFilesByPercent() {
+        let d = defaults()
+        let old = Data(#"[{"path":"/live/1000000","name":"Live 3:05 PM","keys":[{"name":"Cm","percent":34}],"date":0},{"path":"/x/a.wav","name":"a.wav","keys":[{"name":"Cm","percent":34}],"date":0}]"#.utf8)
+        d.set(old, forKey: RecentStore.key)
+        let store = RecentStore(defaults: d)
+        XCTAssertEqual(store.readings.map { $0.result.keyLocked }, [false, nil])
+        XCTAssertEqual(store.readings.map { Lamp.of($0.result) }, [.unsure, .unsure])
+        XCTAssertNil(d.data(forKey: RecentStore.unreadableKey))
     }
 
     func testCorruptStoreStartsEmpty() {
