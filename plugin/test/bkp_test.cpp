@@ -747,6 +747,40 @@ void test_clip() {
     bkp_destroy(p);
 }
 
+void test_clip_name() {
+    printf("== AudioSuite clip name: only a clip just read is named, a set key and x2 stay with their clip\n");
+    const double rate = 48000.0;
+    const std::vector<float> x = clip(rate, 20, 120.0);
+    std::vector<float> bad(4800, 0.1f);
+    bad[100] = NAN;
+    char err[256] = {0}, suffix[64], pin[8];
+    bkp_instance *p = make("AAX");
+    bkp_use_clips(p);
+    auto analyze = [&](const std::vector<float> &a) {
+        return bkp_clip_begin(p, rate, a.size(), err, sizeof err) == 0 && feed_clip(p, {a}, a.size()) == (long)a.size() &&
+               bkp_clip_end(p, "AudioSuite Analyze", nullptr, err, sizeof err) == 0;
+    };
+    CHECK(analyze(x), "the first clip: %s", err);
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == 0, "a clip just read has no name ending");
+
+    uint8_t blob[BKP_STATE_CAP];
+    const size_t len = bkp_state_save(p, blob, sizeof blob);
+    bkp_instance *q = make("AAX");
+    bkp_use_clips(q);
+    CHECK(len > 0 && bkp_state_load(q, blob, len, err, sizeof err) == 0, "state: %s", err);
+    CHECK(bkp_clip_name_suffix(q, suffix, sizeof suffix) == -1, "a reopened session names a clip it never read: '%s'", suffix);
+    bkp_destroy(q);
+
+    CHECK(bkp_set_pin(p, "Ebm") == 0 && bkp_set_tempo_mult(p, 1) == 0, "set key and x2");
+    CHECK(analyze(x), "the second clip: %s", err);
+    CHECK(bkp_pin(p, pin, sizeof pin)[0] == 0, "the next clip kept the set key %s", pin);
+    CHECK(bkp_tempo_mult(p) == 0, "the next clip kept the tempo factor %d", bkp_tempo_mult(p));
+
+    CHECK(!analyze(bad), "a clip of NaN was read");
+    CHECK(bkp_clip_name_suffix(p, suffix, sizeof suffix) == -1, "a clip that was not read is named '%s'", suffix);
+    bkp_destroy(p);
+}
+
 // ------------------------------------------------------------------ marker
 void test_marker() {
     printf("== crash marker\n");
@@ -1287,7 +1321,7 @@ int main(int argc, char **argv) {
     if (want("live")) { test_live(); test_ruled_across_rate(); }
     if (want("state")) { test_state(); test_aax_chunk(); }
     if (want("marker")) test_marker();
-    if (want("clip")) test_clip();
+    if (want("clip")) { test_clip(); test_clip_name(); }
     if (want("midi")) test_midi();
     if (want("given")) test_given();
     if (want("faces")) test_faces();
