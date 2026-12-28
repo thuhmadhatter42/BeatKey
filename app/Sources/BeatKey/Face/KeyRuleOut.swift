@@ -20,7 +20,7 @@ struct KeyRuling: Equatable {
         var out = r
         out.keys = ranking.choices(mask)
         out.ruledOut = mask
-        if r.isLive, out.keys.first?.0 != r.keys.first?.0 { out.keyLocked = false }
+        if r.isLive || r.isListenEntry, out.keys.first?.0 != r.keys.first?.0 { out.keyLocked = false }
         return out
     }
 }

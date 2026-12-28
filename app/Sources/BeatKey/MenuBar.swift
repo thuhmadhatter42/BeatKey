@@ -52,7 +52,6 @@ struct MenuBarReadout: Equatable {
         }
     }
 
-    /// Listen's reading; nil when Listen is off (the engine's reading shows).
     static func of(live: LiveState, source: String, factor: TempoFactor, held: Bool = false,
                    choice: KeyChoice? = SpellingSettings.shared.manualKey,
                    ruling: KeyRuling? = SpellingSettings.shared.ruling) -> MenuBarReadout? {
@@ -65,16 +64,16 @@ struct MenuBarReadout: Equatable {
             if let r = Result.keyOnly(choice) { return of(r, factor: factor, choice: choice, ruling: ruling) }
             return MenuBarReadout(text: nil, lamp: .listening, detail: "Listening · \(source)")
         case .reading(let r), .held(let r), .stopped(let r):
-            let m = of(r, factor: factor, lamp: live.lamp, status: live.status(source: source), held: held,
+            let shown = live.respelled(choice: choice, ruling: ruling)
+            let m = of(r, factor: factor, lamp: shown.lamp, status: shown.status(source: source), held: held,
                        choice: choice, ruling: ruling)
-            guard m.text != nil, live.lamp == .locked || held || m.manual || r.keys.isEmpty else {
-                return MenuBarReadout(text: nil, lamp: live.lamp ?? .listening, detail: m.detail)
+            guard m.text != nil, shown.lamp == .locked || held || m.manual || r.keys.isEmpty else {
+                return MenuBarReadout(text: nil, lamp: shown.lamp ?? .listening, detail: m.detail)
             }
             return m
         }
     }
 
-    /// Spoken by VoiceOver for the status item.
     var accessibilityLabel: String {
         "\(Brand.name): \(detail)" + (manual ? ", selected manually" : lamp.map { ", \($0.spoken)" } ?? "")
     }

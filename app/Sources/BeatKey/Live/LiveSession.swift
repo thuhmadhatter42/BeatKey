@@ -76,7 +76,16 @@ enum LiveState: Equatable {
         }
     }
 
-    /// The lamp: the display colour while listening, then display colour / green with the key's confidence.
+    func respelled(choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                   ruling: KeyRuling? = SpellingSettings.shared.ruling) -> LiveState {
+        switch self {
+        case .off, .listening, .failed: return self
+        case .reading(let r): return .reading(r.respelled(choice: choice, ruling: ruling))
+        case .held(let r): return .held(r.respelled(choice: choice, ruling: ruling))
+        case .stopped(let r): return .stopped(r.respelled(choice: choice, ruling: ruling))
+        }
+    }
+
     var lamp: Lamp? {
         switch self {
         case .listening: return .listening
@@ -196,8 +205,6 @@ struct LiveSession {
 extension Faceplate {
     static let liveRetryHint = "READING › START LISTENING TO TRY AGAIN"
 
-    /// What the LCD shows while Listen is on (or just failed); nil = Listen is off, the engine's
-    /// readout stands. `reference` = the A the tuning line is measured against (Settings), as for files.
     static func liveReadout(_ s: LiveState, source: String, factor: TempoFactor,
                             onCycleTempo: (() -> Void)? = nil, held: Bool = false,
                             reference: Double = Tuning.defaultReference, notice: String? = nil) -> Readout? {
@@ -212,9 +219,10 @@ extension Faceplate {
             return .result(r, page: nil, download: false,
                            options: ResultOptions(factor: factor, onCycleTempo: onCycleTempo, live: (.listening, status, source)))
         case .reading(let r), .held(let r), .stopped(let r):
+            let shown = s.respelled()
             let opts = ResultOptions(factor: factor, tuning: Tuning.meter(r.tuningCents, reference: reference),
                                      onCycleTempo: onCycleTempo,
-                                     live: (s.lamp ?? .listening, notice ?? s.status(source: source, held: held) ?? "", source))
+                                     live: (shown.lamp ?? .listening, notice ?? shown.status(source: source, held: held) ?? "", source))
             return .result(r.respelled(), page: nil, download: false, options: opts)
         }
     }
@@ -645,9 +653,8 @@ final class LiveController: ObservableObject {
 
     var heldNote: String? { session.heldNote(ruling: SpellingSettings.shared.ruling) }
 
-    /// Logs each change of what Listen shows (key, %, BPM, lamp), never a repeat.
     private func publish() {
-        let d = LiveController.summary(session.state) + (session.isHeld ? " (held)" : "")
+        let d = LiveController.summary(session.state.respelled()) + (session.isHeld ? " (held)" : "")
         if let line = stateLine.next(d) { AppLog.log("listen: \(line) · source \(sourceName)") }
         if session.hearing != songChange.to {
             songChange = LiveSongChange(from: songChange.to, to: session.hearing, why: session.songWhy)

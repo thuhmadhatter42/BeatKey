@@ -43,6 +43,8 @@ extension Result {
 
     var isLive: Bool { file == Result.liveFile || file.path.hasPrefix("/live-song-") }
 
+    var isListenEntry: Bool { file.path.hasPrefix("/live/") }
+
     static func keyOnly(_ choice: KeyChoice?) -> Result? {
         guard let c = choice, c.matches(blank) else { return nil }
         return blank.respelled(choice: c)
