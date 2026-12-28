@@ -33,9 +33,11 @@ final class ChordPaste {
         return key == Int64(vKey) && held == .maskCommand && mark != passMark
     }
 
-    static func isCopy(key: Int64, flags: CGEventFlags, mark: Int64) -> Bool {
+    static let anyCopyHolds: [CGEventFlags] = [[], .maskCommand, .maskControl]
+
+    static func isCopy(key: Int64, flags: CGEventFlags, mark: Int64, holding: [CGEventFlags] = [.maskCommand]) -> Bool {
         let held = flags.intersection([.maskCommand, .maskShift, .maskAlternate, .maskControl])
-        return (key == Int64(cKey) || key == 7) && held == .maskCommand && mark != passMark
+        return (key == Int64(cKey) || key == 7) && holding.contains(held) && mark != passMark
     }
 
     static func passOn() { press(vKey) }
@@ -79,8 +81,8 @@ final class ChordPaste {
         }
         let key = event.getIntegerValueField(.keyboardEventKeycode)
         let mark = event.getIntegerValueField(.eventSourceUserData)
-        if type == .keyDown, ChordPaste.isCopy(key: key, flags: event.flags, mark: mark) {
-            if let pid = frontPid(), writer(pid) != nil { disarm() }
+        if type == .keyDown, ChordPaste.isCopy(key: key, flags: event.flags, mark: mark, holding: ChordPaste.anyCopyHolds) {
+            if let pid = frontPid(), writer(pid)?.copies(key: key, flags: event.flags, mark: mark) == true { disarm() }
             return false
         }
         guard type == .keyDown, ChordPaste.isPaste(key: key, flags: event.flags, mark: mark) else { return false }
