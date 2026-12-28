@@ -43,13 +43,15 @@ extension Result {
 
     var isLive: Bool { file == Result.liveFile || file.path.hasPrefix("/live-song-") }
 
+    var isListenEntry: Bool { file.path.hasPrefix("/live/") }
+
     static func keyOnly(_ choice: KeyChoice?) -> Result? {
         guard let c = choice, c.matches(blank) else { return nil }
         return blank.respelled(choice: c)
     }
 
     func respelled(choice: KeyChoice?, ruling: KeyRuling? = nil) -> Result {
-        let raw = ruling?.applied(to: self) ?? self
+        let raw = ruled(by: ruling)
         return Result(file: file, name: name, bpm: bpm, keys: raw.keys.map { (KeyChoice.autoTuneName($0.0), $0.1) },
                       readError: readError, bpmExact: bpmExact, bpmSteady: bpmSteady, tuningCents: tuningCents, chroma: chroma,
                       pin: ManualKey.of(choice, raw: raw), tagged: tagged, keyLocked: raw.keyLocked,

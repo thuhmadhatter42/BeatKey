@@ -30,7 +30,7 @@ final class PlayerTrack {
     let format: PlayerFormat
     private(set) var playing: NowPlayingEntry?
     var onChange: ((String) -> Void)?
-    private var tracker = TitleTracker()
+    private var last: String?
     private var observer: NSObjectProtocol?
 
     init(_ format: PlayerFormat) { self.format = format }
@@ -51,13 +51,22 @@ final class PlayerTrack {
             if !missing.isEmpty { AppLog.log("ERROR songname: \(format.label) notification is missing \(missing.joined(separator: ", "))") }
         }
         playing = PlayerTrack.entry(format, info)
-        guard let e = playing, let changed = tracker.update([e]) else { return }
-        onChange?(changed)
+        guard let e = playing else {
+            if last == nil { last = PlayerTrack.track(format, info)?.identity }
+            return
+        }
+        guard e.identity != last else { return }
+        last = e.identity
+        onChange?(e.title)
     }
 
     static func entry(_ format: PlayerFormat, _ info: [AnyHashable: Any]?) -> NowPlayingEntry? {
-        guard let i = info, i["Player State"] as? String == "Playing", format.missing(i).isEmpty,
-              let name = i["Name"] as? String else { return nil }
+        guard info?["Player State"] as? String == "Playing" else { return nil }
+        return track(format, info)
+    }
+
+    private static func track(_ format: PlayerFormat, _ info: [AnyHashable: Any]?) -> NowPlayingEntry? {
+        guard let i = info, format.missing(i).isEmpty, let name = i["Name"] as? String else { return nil }
         let artist = (i["Artist"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let title = artist.map { "\($0) - \(name)" } ?? name
         let identity = format.identityKey.flatMap { i[$0] }.map { "\($0)" } ?? title

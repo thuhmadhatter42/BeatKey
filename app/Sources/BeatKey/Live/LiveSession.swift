@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Foundation
 
 // Live listening (plan §3): the mic / an input device / system audio, read as it plays.
@@ -76,7 +77,16 @@ enum LiveState: Equatable {
         }
     }
 
-    /// The lamp: the display colour while listening, then display colour / green with the key's confidence.
+    func respelled(choice: KeyChoice? = SpellingSettings.shared.manualKey,
+                   ruling: KeyRuling? = SpellingSettings.shared.ruling) -> LiveState {
+        switch self {
+        case .off, .listening, .failed: return self
+        case .reading(let r): return .reading(r.respelled(choice: choice, ruling: ruling))
+        case .held(let r): return .held(r.respelled(choice: choice, ruling: ruling))
+        case .stopped(let r): return .stopped(r.respelled(choice: choice, ruling: ruling))
+        }
+    }
+
     var lamp: Lamp? {
         switch self {
         case .listening: return .listening
@@ -134,7 +144,7 @@ struct LiveSession {
     func heldNote(ruling: KeyRuling? = nil) -> String? {
         guard let f = frozen else { return nil }
         if case .failed(let m) = current { return m }
-        func inUse(_ r: Result) -> String? { (ruling?.applied(to: r) ?? r).keyInUse?.name }
+        func inUse(_ r: Result) -> String? { r.ruled(by: ruling).keyInUse?.name }
         guard let c = current.result, let now = inUse(c), let was = inUse(f), now != was else { return nil }
         return "HELD · NOW HEARING \(now)"
     }
@@ -186,8 +196,8 @@ struct LiveSession {
         case .error(let m):
             fail(m)
         case .reading(var r):
-            r.bpmSteady = steady.feed(r.bpmExact)
-            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0)
+            r.bpmSteady = r.revote ? current.result?.bpmSteady : steady.feed(r.bpmExact)
+            r.keyLocked = lock.feed((ruling?.applied(to: r) ?? r).keys.first?.0, heard: !r.revote)
             current = .reading(r)
         }
     }
@@ -196,8 +206,6 @@ struct LiveSession {
 extension Faceplate {
     static let liveRetryHint = "READING › START LISTENING TO TRY AGAIN"
 
-    /// What the LCD shows while Listen is on (or just failed); nil = Listen is off, the engine's
-    /// readout stands. `reference` = the A the tuning line is measured against (Settings), as for files.
     static func liveReadout(_ s: LiveState, source: String, factor: TempoFactor,
                             onCycleTempo: (() -> Void)? = nil, held: Bool = false,
                             reference: Double = Tuning.defaultReference, notice: String? = nil) -> Readout? {
@@ -212,9 +220,10 @@ extension Faceplate {
             return .result(r, page: nil, download: false,
                            options: ResultOptions(factor: factor, onCycleTempo: onCycleTempo, live: (.listening, status, source)))
         case .reading(let r), .held(let r), .stopped(let r):
+            let shown = s.respelled()
             let opts = ResultOptions(factor: factor, tuning: Tuning.meter(r.tuningCents, reference: reference),
                                      onCycleTempo: onCycleTempo,
-                                     live: (s.lamp ?? .listening, notice ?? s.status(source: source, held: held) ?? "", source))
+                                     live: (shown.lamp ?? .listening, notice ?? shown.status(source: source, held: held) ?? "", source))
             return .result(r.respelled(), page: nil, download: false, options: opts)
         }
     }
@@ -340,9 +349,9 @@ final class LiveSettings: ObservableObject {
 
 // MARK: the analyzer
 
-/// Where the capture's samples go (CoreLive). write is called from audio threads.
 protocol LivePipe: SongSignal {
     func write(_ samples: [Float])
+    func setRuledOut(_ mask: UInt32)
     func close()
 }
 
@@ -431,6 +440,7 @@ final class LiveController: ObservableObject {
     private var windowSince = Date.distantPast
     private var stateLine = ChangeLine(last: LiveController.summary(.off))   // off at launch: nothing to say
     private var quitObserver: NSObjectProtocol?
+    private var rulingWatch: AnyCancellable?
     private let fillLock = NSLock()
     private var generation = 0
 
@@ -446,12 +456,15 @@ final class LiveController: ObservableObject {
         self.makeCapture = makeCapture
         self.now = now
         self.devices = devices
-        // App quit: say Listen stopped because of it (the log's last word on the session).
         quitObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
             guard let self = self, self.state.isActive else { return }
             self.stop(reason: "app quit")
             AppLog.flush()
+        }
+        rulingWatch = SpellingSettings.shared.$ruling.sink { [weak self] ruling in
+            guard let self = self else { return }
+            self.pipe?.setRuledOut(ruling?.file == self.session.songFile ? ruling?.mask ?? 0 : 0)
         }
     }
 
@@ -645,9 +658,8 @@ final class LiveController: ObservableObject {
 
     var heldNote: String? { session.heldNote(ruling: SpellingSettings.shared.ruling) }
 
-    /// Logs each change of what Listen shows (key, %, BPM, lamp), never a repeat.
     private func publish() {
-        let d = LiveController.summary(session.state) + (session.isHeld ? " (held)" : "")
+        let d = LiveController.summary(session.state.respelled()) + (session.isHeld ? " (held)" : "")
         if let line = stateLine.next(d) { AppLog.log("listen: \(line) · source \(sourceName)") }
         if session.hearing != songChange.to {
             songChange = LiveSongChange(from: songChange.to, to: session.hearing, why: session.songWhy)
@@ -730,8 +742,13 @@ final class LiveController: ObservableObject {
             if case .silence(let db) = e { noSound(db: db) }
             if case .sound(let db, let after) = e { soundBack(db: db, after: after) }
         }
-        if songs.observe(e) { return }
-        session.feed(e, ruling: SpellingSettings.shared.ruling)
+        if case .reading = e, !songs.buttonFlush {
+            session.feed(e, ruling: SpellingSettings.shared.ruling)
+            if let r = session.current.result { songs.observe(.reading(r)) }
+        } else {
+            if songs.observe(e) { return }
+            session.feed(e, ruling: SpellingSettings.shared.ruling)
+        }
         publish()
     }
 }

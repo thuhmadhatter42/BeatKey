@@ -8,6 +8,8 @@ import XCTest
 final class SongIdentityTests: XCTestCase {
     final class FakePipe: LivePipe {
         func write(_ samples: [Float]) {}
+        func setRuledOut(_ mask: UInt32) {}
+        func setRuledOut(_ mask: UInt32) {}
         func close() {}
         func newSong() {}
     }

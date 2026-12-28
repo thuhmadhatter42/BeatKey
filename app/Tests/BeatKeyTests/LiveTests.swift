@@ -287,7 +287,9 @@ final class LiveTests: XCTestCase {
         var written = 0
         var closed = false
         var newSongs = 0
+        var ruledOut: [UInt32] = []
         func write(_ samples: [Float]) { written += samples.count }
+        func setRuledOut(_ mask: UInt32) { ruledOut.append(mask) }
         func close() { closed = true }
         func newSong() { newSongs += 1 }
     }
@@ -477,6 +479,46 @@ final class LiveTests: XCTestCase {
         XCTAssertTrue(last.keys.map(\.0).contains("Am"))
     }
 
+    func testRulingAKeyOutMakesTheRealAnalyzerVoteWithoutIt() throws {
+        let weights = CoreTestSupport.weights
+        guard FileManager.default.fileExists(atPath: weights.path) else { throw XCTSkip("no core weights at \(weights.path)") }
+        var lines: [String] = []
+        let lock = NSLock()
+        let p = CoreLive(gap: 3, onLine: { l in lock.lock(); lines.append(l); lock.unlock() }, weights: weights)
+        defer { p.close() }
+        func last() -> Result? {
+            lock.lock(); let got = lines; lock.unlock()
+            return got.compactMap { l -> Result? in
+                guard case .reading(let r)? = LiveEvent.parse(line: l, song: LiveSession.songFile(1)) else { return nil }
+                return r
+            }.last
+        }
+        func wait(until done: () -> Bool) -> Bool {
+            let deadline = Date().addingTimeInterval(60)
+            while Date() < deadline, !done() { Thread.sleep(forTimeInterval: 0.05) }
+            return done()
+        }
+        for piece in 0..<140 {
+            p.write((0..<4410).map { i -> Float in
+                let t = Double(piece * 4410 + i) / 44100
+                return Float(0.08 * (sin(2 * .pi * 220 * t) + sin(2 * .pi * 261.63 * t) + sin(2 * .pi * 329.63 * t)))
+            })
+            Thread.sleep(forTimeInterval: 0.03)
+        }
+        XCTAssertTrue(wait { last().map { $0.ranking != nil } ?? false }, "no reading to rule a key out of")
+        Thread.sleep(forTimeInterval: 2)
+        let top = try XCTUnwrap(last()?.keys.first?.0)
+        let mask = KeyRanking.bit(try XCTUnwrap(KeyRanking.index(of: top)))
+        p.setRuledOut(mask)
+        XCTAssertTrue(wait { last()?.ruledOut == mask }, "the new vote never came")
+        let next = try XCTUnwrap(last())
+        XCTAssertNotEqual(next.keys.first?.0, top)
+        XCTAssertEqual(next.ranking?.entries.first.map { KeyRanking.name($0.key) }, next.keys.first?.0)
+        p.setRuledOut(0)
+        XCTAssertTrue(wait { last()?.ruledOut == 0 }, "bringing the key back never came")
+        XCTAssertEqual(last()?.keys.first?.0, top)
+    }
+
     func testNoWeightsIsTheIncompleteSentenceNeverSilence() {
         var lines: [String] = []
         let lock = NSLock()
@@ -566,6 +608,34 @@ final class LiveTests: XCTestCase {
                        ["boundary:title"])
         XCTAssertEqual(kinds(l.next(snap(seq: 6, song: 3, why: Int32(BK_SONG_ANNOUNCED), readings: 3, readingSong: 2, error: 1))),
                        ["error"])
+    }
+
+    func testANewRulingSendsTheSameSongsReadingAgain() {
+        var l = SnapshotLines()
+        XCTAssertEqual(kinds(l.next(snap(seq: 1, song: 1, readings: 1, readingSong: 1))), ["boundary:title", "reading"])
+        var ruled = snap(seq: 2, song: 1, readings: 1, readingSong: 1)
+        ruled.reading.ruled_out = 1 << 7
+        XCTAssertEqual(kinds(l.next(ruled)), ["reading"])
+        ruled.seq = 3
+        XCTAssertEqual(kinds(l.next(ruled)), [], "the ruling did not change")
+        XCTAssertEqual(kinds(l.next(snap(seq: 4, song: 2, why: Int32(BK_SONG_AUDIO), readings: 1, readingSong: 1))), ["boundary:audio"],
+                       "a new song clears the ruling and brings no reading of the old one")
+    }
+
+    func testTheResendForARulingIsNotCountedAsAnotherReading() {
+        var l = SnapshotLines()
+        var session = LiveSession()
+        session.begin(why: "test")
+        var lines: [String] = []
+        for i in 1..<UInt64(KeyLock.readings) { lines += l.next(snap(seq: i, song: 1, readings: i, readingSong: 1)) }
+        var ruled = snap(seq: 20, song: 1, readings: UInt64(KeyLock.readings - 1), readingSong: 1)
+        ruled.reading.ruled_out = 1
+        let resent = l.next(ruled)
+        XCTAssertEqual(kinds(resent), ["reading"])
+        for line in lines + resent {
+            if let e = LiveEvent.parse(line: line, song: session.songFile) { session.feed(e) }
+        }
+        XCTAssertEqual(session.current.result?.keyLocked, false)
     }
 
     func testSnapshotLinesParseAsTheStreamDid() {

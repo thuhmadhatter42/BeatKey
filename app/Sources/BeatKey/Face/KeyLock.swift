@@ -11,12 +11,12 @@ struct KeyLock {
         streak = 0
     }
 
-    mutating func feed(_ name: String?) -> Bool {
+    mutating func feed(_ name: String?, heard: Bool = true) -> Bool {
         guard let name else {
             reset()
             return false
         }
-        if name == top { streak += 1 } else { top = name; streak = 1 }
+        if name == top { if heard { streak += 1 } } else { top = name; streak = 1 }
         return streak >= KeyLock.readings
     }
 }

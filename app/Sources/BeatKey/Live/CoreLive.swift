@@ -25,8 +25,10 @@ struct SnapshotLines {
         } else if s.silent == 0 && last.silent != 0 {
             out.append(SnapshotLines.json(["event": "sound", "db": (s.level_db * 10).rounded() / 10, "after": s.sound_after]))
         }
-        let newReading = s.readings > last.readings && s.has_reading != 0
         let newSong = s.song > last.song
+        let heard = s.readings > last.readings
+        let revoted = !heard && !newSong && s.reading_song == s.song && s.reading.ruled_out != last.reading.ruled_out
+        let newReading = (heard || revoted) && s.has_reading != 0
         if newReading && newSong && s.reading_song < s.song { out.append(SnapshotLines.reading(s.reading)) }
         if newSong {
             switch s.song_why {
@@ -35,16 +37,14 @@ struct SnapshotLines {
             default: out.append(SnapshotLines.json(["event": "boundary", "reason": "title"]))
             }
         }
-        if newReading && !(newSong && s.reading_song < s.song) { out.append(SnapshotLines.reading(s.reading)) }
+        if newReading && !(newSong && s.reading_song < s.song) { out.append(SnapshotLines.reading(s.reading, revote: revoted)) }
         if s.error != 0 && last.error == 0 {
             out.append(SnapshotLines.json(["event": "error", "message": "The analyzer stopped."]))
         }
         return out
     }
 
-    /// bpm.py's reading line: whole percentages, "bpm" as bpm.py printed it ("128.0"), null for
-    /// what is not known yet.
-    static func reading(_ r: bk_reading) -> String {
+    static func reading(_ r: bk_reading, revote: Bool = false) -> String {
         var keys: [[Any]] = []
         withUnsafeBytes(of: r.keys) { raw in
             for k in raw.bindMemory(to: bk_key.self) {
@@ -57,7 +57,8 @@ struct SnapshotLines {
         return json(["event": "reading", "keys": keys, "ranking": ranking, "secs": r.secs, "chroma": chroma,
                      "bpm": r.has_bpm != 0 ? "\(r.bpm)" : NSNull(),
                      "bpm_exact": r.has_bpm_exact != 0 ? r.bpm_exact : NSNull(),
-                     "tuning_cents": r.has_tuning != 0 ? r.tuning_cents : NSNull()])
+                     "tuning_cents": r.has_tuning != 0 ? r.tuning_cents : NSNull(),
+                     "ruled_out": r.ruled_out, "revote": revote])
     }
 
     /// One stream line as JSON. A value JSON cannot hold (NaN, infinity) makes JSONSerialization
@@ -160,12 +161,18 @@ final class CoreLive: LivePipe, SongSignal {
         }
     }
 
-    /// The player's title changed: start over now (the core answers with a "title" boundary).
     func newSong() {
         queue.async { [self] in if let a = analyzer, !closed { bk_analyzer_new_song(a) } }
     }
 
-    /// Stop Listening wants it gone, not its last reading.
+    func setRuledOut(_ mask: UInt32) {
+        queue.async { [self] in
+            if let a = analyzer, !closed, bk_analyzer_set_ruled_out(a, mask) != BK_OK {
+                AppLog.log("ERROR ruleout: the analyzer refused mask \(String(mask, radix: 16)); it keeps voting on the keys it had")
+            }
+        }
+    }
+
     func close() {
         queue.async { [self] in
             guard !closed else { return }

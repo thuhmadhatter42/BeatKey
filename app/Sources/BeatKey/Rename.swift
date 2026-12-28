@@ -169,7 +169,7 @@ extension Result {
     func moved(to url: URL) -> Result {
         Result(file: url, name: url.lastPathComponent, bpm: bpm, keys: keys, readError: readError,
                bpmExact: bpmExact, tuningCents: tuningCents, chroma: chroma, pin: pin, tagged: true,
-               ranking: ranking, ruledOut: ruledOut, link: link)
+               keyLocked: keyLocked, ranking: ranking, ruledOut: ruledOut, link: link)
     }
 }
 
