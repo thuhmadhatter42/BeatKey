@@ -76,10 +76,12 @@ final class CoreFileTests: XCTestCase {
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [], ["Beat.wav"])
     }
 
-    func testTheDownloadPathMayOverwrite() throws {
+    func testTheDownloadRenameNeverReplacesAnOlderCopy() throws {
         let p = make("Beat.mp3", Data("new".utf8))
-        _ = make("Beat (142.0 BPM Cm).mp3", Data("old".utf8))
+        let old = make("Beat (142.0 BPM Cm).mp3", Data("old".utf8))
         let new = try FileTag.rename(p, bpm: "142.0", keys: ["Cm"], overwrite: true)
+        XCTAssertEqual(try Data(contentsOf: old), Data("old".utf8))
+        XCTAssertEqual(new.lastPathComponent, "Beat 2 (142.0 BPM Cm).mp3")
         XCTAssertEqual(try Data(contentsOf: new), Data("new".utf8))
     }
 

@@ -138,6 +138,16 @@ final class DownloaderTests: XCTestCase {
         XCTAssertEqual(calls().count, 2, "one metadata call, one download call")
     }
 
+    func testAFileAlreadyInDownloadsSurvivesADownloadOfTheSameName() throws {
+        let mine = dl.appendingPathComponent("Test Beat.mp3")
+        try Data("edited".utf8).write(to: mine)
+        let o = downloader("ok").download("https://example.com/v", cookiesFile: nil)
+        XCTAssertEqual(try Data(contentsOf: mine), Data("edited".utf8))
+        XCTAssertEqual(o, .downloaded(dl.appendingPathComponent("Test Beat 2.mp3")))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dl.path).sorted(),
+                       ["Test Beat 2.mp3", "Test Beat.mp3"])
+    }
+
     func testWeirdTitle() {
         guard case .downloaded(let f) = downloader("ok-weird-title").download("https://example.com/v", cookiesFile: nil)
         else { return XCTFail() }
