@@ -48,8 +48,8 @@ final class SongSourceTests: XCTestCase {
     }
 
     func testSpotifyTrackChangeCountsWhenItIsHeard() {
-        XCTAssertEqual(changes(source: .app(bundleID: "com.spotify.client")), ["Two"])
-        XCTAssertEqual(changes(source: .system), ["Two"])
+        XCTAssertEqual(changes(source: .app(bundleID: "com.spotify.client")), ["One", "Two"])
+        XCTAssertEqual(changes(source: .system), ["One", "Two"])
     }
 
     func testAskGivesNoNameFromAPlayerThatIsNotHeard() {

@@ -234,7 +234,7 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertNil(s.playing)
         s.heard(["Player State": "Playing", "Track ID": "spotify:track:1", "Name": "One", "Artist": "X"])
         s.heard(["Player State": "Playing", "Track ID": "spotify:track:2", "Name": "Two", "Artist": "X"])
-        XCTAssertEqual(changes, ["X - Two"])
+        XCTAssertEqual(changes, ["X - One", "X - Two"])
         XCTAssertEqual(s.playing?.title, "X - Two")
     }
 
@@ -259,7 +259,7 @@ final class SongBoundaryTests: XCTestCase {
         m.heard(["Player State": "Playing", "Name": "One", "Artist": "X", "PersistentID": 11])
         m.heard(["Player State": "Playing", "Name": "Two", "Artist": "X", "PersistentID": 12])
         m.heard(["Player State": "Stopped"])
-        XCTAssertEqual(changes, ["X - Two"])
+        XCTAssertEqual(changes, ["X - One", "X - Two"])
         XCTAssertTrue(lines.contains { $0.contains("songname: apple music playing Two") }, "\(lines)")
         XCTAssertTrue(lines.contains { $0.contains("songname: apple music paused One") }, "\(lines)")
         XCTAssertTrue(lines.contains { $0.contains("songname: apple music stopped -") }, "\(lines)")
@@ -287,9 +287,6 @@ final class SongBoundaryTests: XCTestCase {
         let tab = NowPlayingEntry(key: "brave:1.1", identity: "T", title: "Tab")
         let music = NowPlayingEntry(key: "music", identity: "1", title: "M")
         XCTAssertEqual(TitleTracker.current([tab, music]), "M")
-        var t = TitleTracker()
-        XCTAssertNil(t.update([music]))
-        XCTAssertEqual(t.update([NowPlayingEntry(key: "music", identity: "2", title: "M2")]), "M2")
     }
 
     /// The core reports song changes by snapshot, so a flush's title echo can be folded into a gap reset
@@ -328,18 +325,60 @@ final class SongBoundaryTests: XCTestCase {
         XCTAssertEqual(tracker.lastBoundary, LiveBoundary(reason: .audio, title: "Next Beat"))
     }
 
-    func testTitleTrackerSeesOnlyASlotChangingTrack() {
-        var t = TitleTracker()
-        let a = NowPlayingEntry(key: "brave:1", identity: "Beat A", title: "Beat A")
-        let other = NowPlayingEntry(key: "brave:2", identity: "Other", title: "Other")
-        XCTAssertNil(t.update([a]))
-        XCTAssertNil(t.update([a, other]))                       // a new tab is not a new song
-        XCTAssertNil(t.update([other]))                          // a slot gone (closed / paused)
-        XCTAssertNil(t.update([a, other]))                       // and back with the same track
-        XCTAssertEqual(t.update([NowPlayingEntry(key: "brave:1", identity: "Beat B", title: "Beat B"), other]), "Beat B")
-        let s1 = NowPlayingEntry(key: "spotify", identity: "id1", title: "X - One")
-        XCTAssertNil(t.update([s1]))
-        XCTAssertEqual(t.update([NowPlayingEntry(key: "spotify", identity: "id2", title: "X - Two")]), "X - Two")
+    private func track(_ name: String, _ state: String = "Playing") -> [AnyHashable: Any] {
+        ["Player State": state, "Name": name, "Artist": "X", "Track ID": "id-\(name)"]
+    }
+
+    func testTheFirstTrackAPlayerAnnouncesIsASongChange() {
+        let p = PlayerTrack(.spotify)
+        var changes: [String] = []
+        p.onChange = { changes.append($0) }
+        p.heard(track("Two"))
+        XCTAssertEqual(changes, ["X - Two"])
+        p.heard(track("Two"))
+        XCTAssertEqual(changes, ["X - Two"], "the same track again is not a new song")
+    }
+
+    func testPausingAndResumingTheFirstTrackIsNotASongChange() {
+        let p = PlayerTrack(.spotify)
+        var changes: [String] = []
+        p.onChange = { changes.append($0) }
+        p.heard(track("One", "Paused"))
+        p.heard(track("One"))
+        XCTAssertEqual(changes, [])
+        p.heard(track("Two", "Paused"))
+        p.heard(track("Two"))
+        XCTAssertEqual(changes, ["X - Two"], "a track picked while paused counts when it plays")
+    }
+
+    func testATrackHeardWhileListenIsOffIsKnownWhenListenStarts() {
+        let p = PlayerTrack(.spotify)
+        p.heard(track("One"))
+        var changes: [String] = []
+        p.onChange = { changes.append($0) }
+        p.heard(track("One"))
+        XCTAssertEqual(changes, [])
+        p.heard(track("Two"))
+        XCTAssertEqual(changes, ["X - Two"])
+    }
+
+    func testTheFirstSongChangeSpotifyAnnouncesStartsANewSongInListen() {
+        var clock = t0
+        let spotify = PlayerTrack(.spotify)
+        let sig = FakeSignal()
+        let recents = store()
+        let tracker = SongTracker(makeWatcher: { NowPlayingWatcher(source: .app(bundleID: "com.spotify.client"), tracks: [spotify]) },
+                                  now: { clock })
+        tracker.recents = recents
+        tracker.begin(signal: sig)
+        tracker.observe(.ready)
+        tracker.observe(.reading(reading("Ebm", 85)))
+        clock += 60
+        spotify.heard(track("Two"))
+        XCTAssertEqual(sig.count, 1, "the analyzer starts over")
+        XCTAssertEqual(tracker.title, "X - Two")
+        XCTAssertEqual(recents.readings.map { $0.keys.first?.name }, ["Ebm"], "the first song is saved on its own")
+        tracker.end()
     }
 
     func testCurrentTitleAndTabTitleCleanup() {
