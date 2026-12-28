@@ -85,7 +85,7 @@ enum HelpText {
     static var exportMidi: HelpTip { HelpTip(title: "EXPORT MIDI", body: withKeys("Export a MIDI file with tempo and key.", keys("exportMidi"))) }
 
     // the footer
-    static let recent = HelpTip(title: "RECENT", body: "Past readings. Pick one to bring it back.")
+    static var recent: HelpTip { HelpTip(title: "RECENT", body: recentBody()) }
     static var settings: HelpTip { HelpTip(title: "SETTINGS", body: withKeys("Open Beat Key Settings.", keys("settings"))) }
     static let color = HelpTip(title: "COLOR", body: "Pick the display colour. Reset to Amber.")
     static let report = HelpTip(title: "REPORT", body: "Email a report with log attached.")

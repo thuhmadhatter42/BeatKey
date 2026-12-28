@@ -41,7 +41,6 @@ extension HelpText {
         return d == "no shortcut" ? "" : d
     }
 
-    // The app's chord click plays and copies; its keyboard is a piano (PlayToFind).
     static func chordsBody() -> String { "Click to hear and copy. Drag into a track or MIDI editor." }
     static func chordTip(_ name: String) -> String {
         "\(name): click to hear and copy it. Drag it into a track or MIDI editor."
@@ -50,6 +49,7 @@ extension HelpText {
         "Plays the chord and copies it as MIDI. Drag it into a track or MIDI editor"
     }
     static func keyboardBody() -> String { "Click a key or play A W S E D F T G Y H U J K. Z X: octave." }
+    static func recentBody() -> String { "Past readings. Pick one to bring it back." }
 
     // Settings (the Settings window)
     static let settingsHighContrast = HelpTip(title: "HIGH CONTRAST", body: "Brighter text, no glow.")
